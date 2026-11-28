@@ -1,0 +1,146 @@
+# The strip format
+
+For contributors and agents: the bytes that the strip around a tier list holds, how they are
+protected, and how `lib/strip` writes and reads them.
+
+The strip is a thin border of small marks around a list. It holds the ranking, so that a
+screenshot or a video frame of the list can open as a list again. This doc covers the bytes
+only. The drawing of the marks and the reading of a picture are separate steps.
+
+The format is a contract, like the link format: a picture that exists must keep opening.
+Format version 1 never changes its meaning. The golden codes in `tests/fixtures/strip/` are
+append-only.
+
+## From a list to cells
+
+1. `writeStripData` (`lib/strip/format.ts`) writes the list as data bytes.
+2. `addCheckBytes` (`lib/strip/reedSolomon.ts`) appends the check bytes.
+3. `writeStrip` (`lib/strip/index.ts`) turns the code into cells: one bit per cell, the highest
+   bit of each byte first. A strip with more cells than the code has bits holds the code again,
+   from its first bit.
+
+The cells run clockwise from the top left corner of the list. A cell holds 0 or 1.
+
+`readStrip` goes the other way. It takes one value per cell: 0, 1, or `undefined` for a cell
+that could not be read. A cell without a value takes the value of its copy further along the
+strip when one exists. A byte with a cell that is still unknown counts as lost.
+
+## The size of the code
+
+`codeShape(cells)` gives the sizes for a strip:
+
+| Value | Rule |
+| --- | --- |
+| Code bytes | the number of cells divided by 8, rounded down, 255 at most |
+| Data bytes | half of the code bytes, rounded down |
+| Check bytes | the other code bytes |
+
+A strip needs 96 cells or more (12 code bytes, 6 data bytes). The writer and the reader both
+derive the sizes from the number of cells, so the code holds no length field.
+
+## Protection
+
+- Reed-Solomon over GF(256), with the field polynomial 0x11D and the generator element 2. The
+  generator polynomial has the roots 2^0 to 2^(check bytes - 1). The code is the data bytes
+  followed by the check bytes. These are the parameters of QR codes.
+- `recoverData` restores the data when twice the number of wrong bytes plus the number of
+  lost bytes is at most the number of check bytes. One whole side of the strip can be lost.
+- The last 2 data bytes are a CRC-16 of the data bytes before them (CRC-16/CCITT-FALSE:
+  polynomial 0x1021, start value 0xFFFF, high byte first). `readStripData` refuses bytes
+  with a wrong checksum as `damaged`.
+
+## The data bytes
+
+Numbers are written in 1 byte when they are below 128. A larger number, up to 16,383, takes
+2 bytes: the low 7 bits with the high bit set, then the other bits. A text is the number of its
+UTF-8 bytes, then the bytes.
+
+| # | Field | Present | Content |
+| --- | --- | --- | --- |
+| 1 | Version and flags | always | 1 byte. The 3 high bits are the version, 1. The 5 low bits are the flags below |
+| 2 | Rows | always | the number of ranked rows, 0 to 99 |
+| 3 | Items in each row | always | one number per ranked row, top to bottom |
+| 4 | Unranked items | always | one number |
+| 5 | Item numbers | flag 0x10 | the set number, then 1 byte with the bits per item (1 to 14), then one value per item, packed without gaps. 0 means that the item has no number; any other value is the item number plus 1 |
+| 6 | Ink map | flag 0x01 | 1 bit per item, 1 for an item with scribbles over it |
+| 7 | Title | always | a text. Flag 0x04 says that the title was cut to fit |
+| 8 | Row names | when flags 0x08 and 0x02 are both off | one text per ranked row |
+| 9 | Item names | when 1 byte or more is left | the number of names, then one text per name |
+| 10 | Checksum | always | 2 bytes |
+
+Items are in reading order everywhere: the rows from top to bottom, each from its first item
+to its last, then the unranked items. Bits are packed from the highest bit of each byte. Bytes
+between field 9 and the checksum are 0.
+
+| Flag | Meaning |
+| --- | --- |
+| 0x10 | field 5 is present |
+| 0x08 | the rows have the standard names: S, A, B for 3 rows; S, A, B, C, F for 5 rows; SS, S, A, B, C, D, F for 7 rows |
+| 0x04 | the title was cut |
+| 0x02 | the row names did not fit and are left out |
+| 0x01 | field 6 is present |
+
+### What the writer leaves out
+
+The room is known only when the strip is drawn, so the writer fills it in the order of the
+fields:
+
+- Fields 1 to 4 and the length byte of the title must fit. If they do not fit, the writer
+  returns `no-room` and the strip holds no list.
+- Field 5 and field 6 are written whole or left out.
+- The title is cut after a whole letter when it does not fit.
+- The row names are written whole or left out.
+- Item names are written one by one, in reading order, until the next name does not fit. In
+  a list with item numbers, only the items with the value 0 have names in field 9.
+
+`writeStripData` reports what it wrote in `written`.
+
+### Item numbers
+
+An item of an image set is written as a number. `registryItemNumbers` (`lib/strip/itemNumbers.ts`)
+derives the numbers from the order of the ids in `image-registry.lock.json`: a set has the
+number of its first appearance, and an item has its place among the ids of its set. New ids go
+at the end of that file, so a number never changes. `tests/fixtures/strip/item-numbers.json`
+records the number of every id, and the fixture test fails when an id moves.
+
+A list holds the numbers of one set: the set with the most items in the list, or the lower set
+number when two sets have the same count. Other items have the value 0.
+
+A reader that does not know a number returns that item without an id. This happens when the
+picture is newer than the reader.
+
+## What the reader checks
+
+A picture is untrusted input. `readStrip` and `readStripData` return a result and do not throw
+on any bytes.
+
+| Code | Meaning |
+| --- | --- |
+| `no-room` | the strip has fewer than 96 cells |
+| `damaged` | too many bytes are wrong or lost, or the checksum is wrong |
+| `version` | the checksum is right and the version is another one than 1 |
+| `malformed` | the checksum is right and the fields break a rule below |
+
+The reader refuses bytes as `malformed` when a field runs past the end, a number uses 2 bytes
+where 1 byte is enough, a text is invalid UTF-8, the list has more than 99 ranked rows or more
+than 5,000 items, the standard-names flag is set for another number of rows than 3, 5 or 7 or
+together with flag 0x02, the bits per item are wider than the largest value needs, every item
+number is 0, the ink map has every bit 0, a spare bit after the last item is 1, field 9 has
+more names than items without a number, or a byte of the padding is not 0.
+
+Every name and the title are plain text. Code that shows them renders them as text.
+
+## Limits
+
+`STRIP_LIMITS` equals the limits of the link format (`V3_LIMITS` in `lib/state/limits.ts`): 99
+ranked rows and the unranked row, and 5,000 items. A list beyond them gets `too-large` from the
+writer.
+
+## Tests
+
+- `tests/unit/lib/strip/`: one test file per source file. The Reed-Solomon tests hold three
+  codes from a reference encoder.
+- `tests/unit/fixtures/strip.test.ts`: every golden code of `tests/fixtures/strip/v1.json`
+  opens as its recorded list, also with half of the code lost.
+- `tests/unit/rules/plain-modules.test.ts`: `lib/strip` imports its own files only and uses no
+  browser or Node global, so it runs in the browser, on the server and in a worker.

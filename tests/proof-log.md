@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 130 |
+| RED: the walk failed on the changed value | 171 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN.
@@ -284,3 +284,53 @@ Recorded on 2026-11-28 on branch `feat/item-extractor`, against `tests/models/it
 | created.items (seven) | :29 `HEROES.slice(0, 7)` -> `HEROES.slice(1)` | RED | 30 steps: Unranked items (2 of 3 parts) |
 | created.items (one) | :30 `['plain 1']` -> `['Item 1']` | RED | 9 steps: Unranked items (1 of 3 parts) |
 | created.items (named) | :31 `['Ana', ...HEROES.slice(1)]` -> `HEROES` | RED | 26 steps: Unranked items (2 of 3 parts) |
+
+## strip-format
+
+Recorded on 2026-11-29 on branch `feat/strip-reader`. Each row changed one line of `lib/strip/`, and the run was the unit tests of `tests/unit/lib/strip/` with `tests/unit/fixtures/strip.test.ts`. The file was restored afterwards.
+
+Three checks that an earlier run found GREEN are gone from the code, since another check already covers each case: the count of roots in `recoverData`, the lower bound of the bits per item, and the count of lost bytes in `readStrip`. One GREEN row led to a new test case: a tie between two sets, with the lower set number first in the list.
+
+| File | Break | Result | Tests that turned red |
+|---|---|---|---|
+| `lib/strip/crc16.ts` | start value 0xffff -> 0x0000 | RED | 29 tests; first: "returns its recorded list when readStrip reads the cells of own-images-five-standard-rows" |
+| `lib/strip/crc16.ts` | polynomial 0x1021 -> 0x8005 | RED | 27 tests; first: "returns its recorded list when readStrip reads the cells of own-images-five-standard-rows" |
+| `lib/strip/gf256.ts` | field polynomial 0x11d -> 0x12b | RED | 32 tests; first: "returns its recorded list when readStrip reads the cells of own-images-five-standard-rows" |
+| `lib/strip/reedSolomon.ts` | generator roots start at 2^1 | RED | 18 tests; first: "returns the list when every cell of 880 is read right" |
+| `lib/strip/reedSolomon.ts` | no refusal of more lost bytes than check bytes | RED | 1 test; first: "returns ok false when 1 more byte is lost than the check bytes cover" |
+| `lib/strip/reedSolomon.ts` | no check of the repaired code | RED | 1 test; first: "returns ok false, or a code within reach of the damaged bytes, when 1 more byte is wrong than the check bytes cover" |
+| `lib/strip/reedSolomon.ts` | stop rule ignores the lost bytes | RED | 21 tests; first: "returns its recorded list when the first half of the code of own-images-five-standard-rows is lost" |
+| `lib/strip/format.ts` | standard names of 5 rows end in D | RED | 16 tests; first: "returns its recorded list when readStrip reads the cells of own-images-five-standard-rows" |
+| `lib/strip/format.ts` | maxRows 99 -> 100 | RED | 4 tests; first: "returns too-large when the list has 100 rows or 5,001 items" |
+| `lib/strip/format.ts` | writer: no room kept for the title's length byte | RED | 3 tests; first: "returns no-room when the counts, the length byte of the title and the checksum need 1 byte more than the room" |
+| `lib/strip/format.ts` | writer: item numbers may take the title's length byte | RED | 2 tests; first: "returns no item numbers when the item numbers and the length byte of the title need more than the room" |
+| `lib/strip/format.ts` | writer: the ink map may take the title's length byte | RED | 2 tests; first: "returns no ink flag when the ink map and the length byte of the title need more than the room" |
+| `lib/strip/format.ts` | writer: a tie between sets goes to the set seen last | RED | 1 test; first: "returns the lower set number when two sets have the same number of items" |
+| `lib/strip/format.ts` | writer: bits of a value packed lowest first | RED | 11 tests; first: "returns the set number, 8 bits per item and each item number plus 1, with 0 for other items, when the largest number is 199" |
+| `lib/strip/format.ts` | writer: a cut title leaves 1 byte unused | RED | 2 tests; first: "returns the title-cut flag and the title without its last letter when the title needs 1 byte more than the room" |
+| `lib/strip/format.ts` | writer: a title cut inside a 4-byte letter | RED | 2 tests; first: "returns a title cut between letters when the next letter has 3 bytes or is an emoji of 4 bytes" |
+| `lib/strip/format.ts` | writer: no title-cut flag | RED | 4 tests; first: "returns the title-cut flag and the title without its last letter when the title needs 1 byte more than the room" |
+| `lib/strip/format.ts` | writer: names for numbered items too | RED | 11 tests; first: "returns the set number, 8 bits per item and each item number plus 1, with 0 for other items, when the largest number is 199" |
+| `lib/strip/format.ts` | writer: item names ignore their count byte | RED | 2 tests; first: "returns no ink flag when the ink map and the length byte of the title need more than the room" |
+| `lib/strip/format.ts` | reader: no checksum check | RED | 2 tests; first: "returns damaged when any single bit of a written list flips" |
+| `lib/strip/format.ts` | reader: no version check | RED | 3 tests; first: "returns the version code with version 0 when the first 3 bits name that version" |
+| `lib/strip/format.ts` | reader: no row limit | RED | 1 test; first: "returns malformed when the bytes have 100 rows" |
+| `lib/strip/format.ts` | reader: no item limit | RED | 1 test; first: "returns malformed when the bytes have 5,001 items" |
+| `lib/strip/format.ts` | reader: a number in 2 bytes that fits in 1 passes | RED | 1 test; first: "returns malformed when the bytes have a count in 2 bytes that fits in 1 byte" |
+| `lib/strip/format.ts` | reader: no limit on the bits per item | RED | 1 test; first: "returns malformed when the bytes have item numbers of 15 bits" |
+| `lib/strip/format.ts` | reader: wider bits per item than needed pass | RED | 1 test; first: "returns malformed when the bytes have item numbers of 4 bits whose largest number fits in 3 bits" |
+| `lib/strip/format.ts` | reader: spare bits may be 1 | RED | 2 tests; first: "returns malformed when the bytes have a bit set after the last item number" |
+| `lib/strip/format.ts` | reader: item value read without the minus 1 | RED | 20 tests; first: "returns its recorded list when readStrip reads the cells of overwatch-every-hero-title-whole" |
+| `lib/strip/format.ts` | reader: an ink map of zeros passes | RED | 1 test; first: "returns malformed when the bytes have the ink flag with every bit 0" |
+| `lib/strip/format.ts` | reader: titleCut always false | RED | 6 tests; first: "returns its recorded list when readStrip reads the cells of overwatch-every-hero-title-cut" |
+| `lib/strip/format.ts` | reader: invalid UTF-8 passes | RED | 2 tests; first: "returns malformed when the bytes have a title that is not UTF-8" |
+| `lib/strip/format.ts` | reader: both name flags pass | RED | 1 test; first: "returns malformed when the bytes have the standard-names flag with the names-left-out flag" |
+| `lib/strip/format.ts` | reader: more names than open items pass | RED | 1 test; first: "returns malformed when the bytes have more item names than items without a number" |
+| `lib/strip/format.ts` | reader: non-zero padding passes | RED | 1 test; first: "returns malformed when the bytes have a non-zero byte in the padding" |
+| `lib/strip/index.ts` | data bytes rounded up | RED | 10 tests; first: "returns its recorded list when readStrip reads the cells of row-names-left-out" |
+| `lib/strip/index.ts` | cells written lowest bit first | RED | 9 tests; first: "returns the version bits 001 in the first 3 cells when a list is written" |
+| `lib/strip/index.ts` | no copy of the code after its end | RED | 2 tests; first: "returns the code again from its first cell when the strip has more cells than the code" |
+| `lib/strip/index.ts` | reader ignores the copies of a lost cell | RED | 1 test; first: "returns the list when a lost cell has a readable copy after the end of the code" |
+| `lib/strip/index.ts` | a cell value other than 0 and 1 reads as 1 | RED | 1 test; first: "returns the list when a lost cell has a value other than 0 and 1" |
+| `lib/strip/itemNumbers.ts` | an id listed twice gets a second number | RED | 1 test; first: "returns the first number when an id is listed twice" |
+| `lib/strip/itemNumbers.ts` | item numbers start at 1 | RED | 19 tests; first: "returns the recorded set number and item number when each recorded id is looked up in image-registry.lock.json" |

@@ -1,0 +1,1200 @@
+[
+  {
+    "id": "own-images-five-standard-rows",
+    "about": "Starry or Speed lines at a list width of 1,200 px",
+    "cells": 880,
+    "code": "28050201000301040942657374206d617073050444757374064d6972616765044e756b6507496e6665726e6f075665727469676f009906aa9358e7b07b64e2ec0f1dcdfad224310a53be0a35c5b77a0ab80a3f6fa3e53e97e5f211c319f6ffce79fa6205acffd9123565657b1ea2",
+    "list": {
+      "title": "Best maps",
+      "titleCut": false,
+      "rows": [
+        {
+          "name": "S",
+          "items": [
+            {
+              "name": "Dust",
+              "ink": false
+            },
+            {
+              "name": "Mirage",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "A",
+          "items": [
+            {
+              "name": "Nuke",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "items": []
+        },
+        {
+          "name": "C",
+          "items": [
+            {
+              "name": "Inferno",
+              "ink": false
+            },
+            {
+              "name": "Vertigo",
+              "ink": false
+            },
+            {
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "F",
+          "items": [
+            {
+              "ink": false
+            }
+          ]
+        }
+      ],
+      "unranked": [
+        {
+          "ink": false
+        },
+        {
+          "ink": false
+        },
+        {
+          "ink": false
+        },
+        {
+          "ink": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "own-images-three-named-rows",
+    "about": "Screentone at a list width of 1,200 px",
+    "cells": 1184,
+    "code": "20030201010006536e61636b73044c6f76650446696e65000405436869707307506f70636f726e08507265747a656c730752616973696e7300000000000000000000000000000000b4e6d4b074b50ee111d6448c68fcb511b9326b97013dcc62cac5a9340996c668f0244343e350411119e403ea41735105f02f5f5ef6e1322b78745d9513366c4b12e6a995ef93c7a97820a578",
+    "list": {
+      "title": "Snacks",
+      "titleCut": false,
+      "rows": [
+        {
+          "name": "Love",
+          "items": [
+            {
+              "name": "Chips",
+              "ink": false
+            },
+            {
+              "name": "Popcorn",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "Fine",
+          "items": [
+            {
+              "name": "Pretzels",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "",
+          "items": [
+            {
+              "name": "Raisins",
+              "ink": false
+            }
+          ]
+        }
+      ],
+      "unranked": []
+    }
+  },
+  {
+    "id": "overwatch-every-hero-title-whole",
+    "about": "every item of one image set in 7 standard rows",
+    "cells": 880,
+    "code": "3807030609090704020203060420c41461c824a2cc34e3d04524d45565d865a6dc75e7e08628e49669e8a6a008536561736f6e2039f937223b389cab72b255e87d4278b873cf3f3b29ac221bf1f03e21580aba4eefb6af73a073402dfae58b5eb9bdec23e97d95b0ca272892bcf5",
+    "list": {
+      "title": "Season 9",
+      "titleCut": false,
+      "rows": [
+        {
+          "name": "SS",
+          "items": [
+            {
+              "id": "image-overwatch-ana.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ash.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-bal.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "S",
+          "items": [
+            {
+              "id": "image-overwatch-bap.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-bas.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-brg.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-dfs.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-dva.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ech.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "A",
+          "items": [
+            {
+              "id": "image-overwatch-gen.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-han.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-hog.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-hzd.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ill.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-jqn.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-jun.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-kir.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-luc.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "items": [
+            {
+              "id": "image-overwatch-mau.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-mcr.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-mei.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-mer.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-moi.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ori.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-pha.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ram.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-rat.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "C",
+          "items": [
+            {
+              "id": "image-overwatch-rea.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-rei.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-s76.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-sig.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-soj.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-som.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-sym.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "D",
+          "items": [
+            {
+              "id": "image-overwatch-tob.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-tra.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ven.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-wdw.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "F",
+          "items": [
+            {
+              "id": "image-overwatch-wea.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-win.webp",
+              "ink": false
+            }
+          ]
+        }
+      ],
+      "unranked": [
+        {
+          "id": "image-overwatch-zar.webp",
+          "ink": false
+        },
+        {
+          "id": "image-overwatch-zen.webp",
+          "ink": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "overwatch-every-hero-title-cut",
+    "about": "the same list with a title that is 1 letter longer than the room",
+    "cells": 880,
+    "code": "3c07030609090704020203060420c41461c824a2cc34e3d04524d45565d865a6dc75e7e08628e49669e8a6a008536561736f6e2031678d7f51b371c6cbd8c630647e18e7316cd46a18725ea7952b9612e62330b96a9ffcb9adb1d1cd9bbd351ce417449f8f5e706209cc85125de2",
+    "list": {
+      "title": "Season 1",
+      "titleCut": true,
+      "rows": [
+        {
+          "name": "SS",
+          "items": [
+            {
+              "id": "image-overwatch-ana.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ash.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-bal.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "S",
+          "items": [
+            {
+              "id": "image-overwatch-bap.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-bas.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-brg.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-dfs.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-dva.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ech.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "A",
+          "items": [
+            {
+              "id": "image-overwatch-gen.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-han.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-hog.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-hzd.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ill.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-jqn.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-jun.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-kir.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-luc.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "items": [
+            {
+              "id": "image-overwatch-mau.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-mcr.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-mei.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-mer.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-moi.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ori.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-pha.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ram.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-rat.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "C",
+          "items": [
+            {
+              "id": "image-overwatch-rea.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-rei.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-s76.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-sig.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-soj.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-som.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-sym.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "D",
+          "items": [
+            {
+              "id": "image-overwatch-tob.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-tra.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-ven.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-wdw.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "F",
+          "items": [
+            {
+              "id": "image-overwatch-wea.webp",
+              "ink": false
+            },
+            {
+              "id": "image-overwatch-win.webp",
+              "ink": false
+            }
+          ]
+        }
+      ],
+      "unranked": [
+        {
+          "id": "image-overwatch-zar.webp",
+          "ink": false
+        },
+        {
+          "id": "image-overwatch-zen.webp",
+          "ink": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "the-finals-with-own-images",
+    "about": "items of one set and two own images with names",
+    "cells": 1184,
+    "code": "3803030201010107020269f4000300074c6f61646f757402074d7920736b696e074f6c642067756e0000000000000000000000000000000000000000000000000000000000000000600633f43be79f1648ad32e2926ff38aec31203438ec73e48993d2e8cc817bbc1d9804d76dc58270cf060382587a940f2ddfe95e0820459cad0ad37f54cec4f572c7e02ef76fe2308079bd06",
+    "list": {
+      "title": "Loadout",
+      "titleCut": false,
+      "rows": [
+        {
+          "name": "S",
+          "items": [
+            {
+              "id": "image-reachthefinals-50_Akimbo_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "name": "My skin",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Zipline_Rank_1.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "A",
+          "items": [
+            {
+              "id": "image-reachthefinals-Glitch_Grenade_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Glitch_Trap_Rank_1.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "items": [
+            {
+              "name": "Old gun",
+              "ink": false
+            }
+          ]
+        }
+      ],
+      "unranked": [
+        {
+          "id": "image-reachthefinals-Anti-Gravity_Cube_Rank_1.webp",
+          "ink": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "two-sets-most-items-win",
+    "about": "items of two sets: the set with more items has the numbers",
+    "cells": 880,
+    "code": "30020301010507037c00b0000003546f7006426f74746f6d0200000000000000000000000000000000000000000000000000000000fba257bf68c4f592fee511f9465ad0d1ab6366262f6b917ff3fb3796b30a2ae17a061ed1be4c90fdc9bcf8314b97950585eabf41bcc57de358",
+    "list": {
+      "title": "",
+      "titleCut": false,
+      "rows": [
+        {
+          "name": "Top",
+          "items": [
+            {
+              "id": "image-supervive-bee.webp",
+              "ink": false
+            },
+            {
+              "id": "image-supervive-zep.webp",
+              "ink": false
+            },
+            {
+              "name": "",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "Bottom",
+          "items": [
+            {
+              "id": "image-supervive-eq/eq_glide.webp",
+              "ink": false
+            }
+          ]
+        }
+      ],
+      "unranked": [
+        {
+          "name": "",
+          "ink": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "ink-on-three-items",
+    "about": "scribbles over three tiles",
+    "cells": 880,
+    "code": "2903020100066080064d61726b65640901610162016301640165016601670168016900000000000000000000000000000000000000739f57ff947a6f7f8cc120c8385c107308adead0663f88b7bd3031a24f30ad91c961371df47709b42d2ae67e5150c494715a95d14b9df22435",
+    "list": {
+      "title": "Marked",
+      "titleCut": false,
+      "rows": [
+        {
+          "name": "S",
+          "items": [
+            {
+              "name": "a",
+              "ink": false
+            },
+            {
+              "name": "b",
+              "ink": true
+            }
+          ]
+        },
+        {
+          "name": "A",
+          "items": [
+            {
+              "name": "c",
+              "ink": true
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "items": []
+        }
+      ],
+      "unranked": [
+        {
+          "name": "d",
+          "ink": false
+        },
+        {
+          "name": "e",
+          "ink": false
+        },
+        {
+          "name": "f",
+          "ink": false
+        },
+        {
+          "name": "g",
+          "ink": false
+        },
+        {
+          "name": "h",
+          "ink": false
+        },
+        {
+          "name": "i",
+          "ink": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "only-unranked-items",
+    "about": "a list without ranked rows",
+    "cells": 160,
+    "code": "20000300030000001f6af92a894ec61110109006",
+    "list": {
+      "title": "",
+      "titleCut": false,
+      "rows": [],
+      "unranked": [
+        {
+          "name": "",
+          "ink": false
+        },
+        {
+          "name": "",
+          "ink": false
+        },
+        {
+          "name": "",
+          "ink": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "title-cut-to-fit",
+    "about": "a small strip and a long title",
+    "cells": 160,
+    "code": "2c03010000010154d8b3fa8ff7d596ac18f48818",
+    "list": {
+      "title": "T",
+      "titleCut": true,
+      "rows": [
+        {
+          "name": "S",
+          "items": [
+            {
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "A",
+          "items": []
+        },
+        {
+          "name": "B",
+          "items": []
+        }
+      ],
+      "unranked": [
+        {
+          "ink": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "row-names-left-out",
+    "about": "a small strip and long row names",
+    "cells": 200,
+    "code": "22020000000154000000d5426e3d31ce5abac10e6ed55e79fd",
+    "list": {
+      "title": "T",
+      "titleCut": false,
+      "rows": [
+        {
+          "items": []
+        },
+        {
+          "items": []
+        }
+      ],
+      "unranked": []
+    }
+  },
+  {
+    "id": "names-in-many-scripts",
+    "about": "UTF-8 names",
+    "cells": 1184,
+    "code": "20030101010118e697a5e69cace8aa9ee381aee382bfe382a4e38388e383ab03e7a59e06e889afe3818404f09f9880020bc39c6ec3af63c3b664c3a909ed959ceab5adec96b40000334c9a67540dc94d1551fc0a882e731914c967569e197205f9f4da2a3caba43ee938f85ee8b4e61628eb04f8cd286bd0bf3648f13754e335d4e28f5b1d330fe4a75e3cbde36d6bb823ae7102",
+    "list": {
+      "title": "日本語のタイトル",
+      "titleCut": false,
+      "rows": [
+        {
+          "name": "神",
+          "items": [
+            {
+              "name": "Ünïcödé",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "良い",
+          "items": [
+            {
+              "name": "한국어",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "😀",
+          "items": [
+            {
+              "ink": false
+            }
+          ]
+        }
+      ],
+      "unranked": [
+        {
+          "ink": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "largest-code-255-bytes",
+    "about": "a strip with more cells than one code of 255 bytes",
+    "cells": 2600,
+    "code": "38050a0f140f0a07010702081840a18388122858c1a3879022489942a58b983268d9c3a78fa042891a44a993a852a95ac5ab97b062c99b46ad9bb872e9dbc7af9fc0830a1c48b1a3c8932a5cc9a01d412077696465206c697374206f6e2061206c617267652073637265656e00000000000000000000000000000000004e8554ee3bed6c75caeed4e3d1a4c59e3bbc686efa95ac28c69d321770fff7ae4c1c97ac788ca97ca391876ec17bca3f707d8c43c42951534133ea0590cd3d0e76371df70ccd13c30026ab1bf28d69d987db62cab9bc66ca9ff21ba5e703432bf5861c850702f7db5b56c3cb06dfac69d47d5aedba0567e655404f8b320dbe553ad6",
+    "list": {
+      "title": "A wide list on a large screen",
+      "titleCut": false,
+      "rows": [
+        {
+          "name": "S",
+          "items": [
+            {
+              "id": "image-reachthefinals-50_Akimbo_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-93R_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-AKM_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-APS_Turret_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-ARN-220_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Anti-Gravity_Cube_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Barricade_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Breach_Charge_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-C4_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-CB-01_Repeater_Rank_1.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "A",
+          "items": [
+            {
+              "id": "image-reachthefinals-CL-40_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Cerberus_12GA_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Charge_N_Slam_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Cloaking_Device_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Dagger_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Data_Reshaper_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Defibrillator_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Dematerializer_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Dome_Shield_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Dual_Blades_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Evasive_Dash_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Explosive_Mine_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-FAMAS_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-FCAR_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Flamethrower_Rank_1.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "items": [
+            {
+              "id": "image-reachthefinals-Flashbang_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Frag_Grenade_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Gas_Grenade_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Gas_Mine_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Gateway_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Glitch_Grenade_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Glitch_Trap_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Goo_Grenade_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Goo_Gun_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Grappling_Hook_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Gravity_Vortex_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Guardian_Turret_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Healing_Beam_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Jump_Pad_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-KS-23_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-LH1_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Lewis_Gun_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Lockbolt_Launcher_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-M11_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-M134_Minigun_Rank_1.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "C",
+          "items": [
+            {
+              "id": "image-reachthefinals-M26_Matter_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-M60_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-MGL32_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Mesh_Shield_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Model_1887_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Motion_Sensor_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Pike-556_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Pyro_Grenade_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Pyro_Mine_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-RPG-7_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-R_.357_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Recurve_Bow_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Riot_Shield_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-SA1216_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-SH1900_Rank_1.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "F",
+          "items": [
+            {
+              "id": "image-reachthefinals-SR-84_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-ShAK-50_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Sledgehammer_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Smoke_Grenade_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Sonar_Grenade_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Spear_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Stun_Gun_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Sword_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Thermal_Bore_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Thermal_Vision_Rank_1.webp",
+              "ink": false
+            }
+          ]
+        }
+      ],
+      "unranked": [
+        {
+          "id": "image-reachthefinals-Throwing_Knives_Rank_1.webp",
+          "ink": false
+        },
+        {
+          "id": "image-reachthefinals-Tracking_Dart_Rank_1.webp",
+          "ink": false
+        },
+        {
+          "id": "image-reachthefinals-V9S_Rank_1.webp",
+          "ink": false
+        },
+        {
+          "id": "image-reachthefinals-Vanishing_Bomb_Rank_1.webp",
+          "ink": false
+        },
+        {
+          "id": "image-reachthefinals-Winch_Claw_Rank_1.webp",
+          "ink": false
+        },
+        {
+          "id": "image-reachthefinals-XP-54_Rank_1.webp",
+          "ink": false
+        },
+        {
+          "id": "image-reachthefinals-Zipline_Rank_1.webp",
+          "ink": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "empty-list-smallest-strip",
+    "about": "the smallest strip, 96 cells",
+    "cells": 96,
+    "code": "20000000b38e4742627d3e39",
+    "list": {
+      "title": "",
+      "titleCut": false,
+      "rows": [],
+      "unranked": []
+    }
+  }
+]
