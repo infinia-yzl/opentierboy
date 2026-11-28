@@ -308,10 +308,14 @@ video frame can undo it and get the picture back.
   3. Red and Blue strokes, cut to the pictures, with `mix-blend-mode: color`. The result takes
      the hue and the saturation of the ink and keeps the brightness of layer 2. Contrast strokes
      are left out of this layer.
-- **WebKit.** On CI, WebKit showed the stroke under a pressed pen and showed no ink for a
-  finished note, in a first design with an SVG `mask` and `clipPath` and again with these CSS
-  shapes while the `svg` of a paint layer was sized by `height: 100%` alone. The cause is not
-  proven. The `svg` of a paint layer now has the classes of the top layer, which WebKit paints.
+- **A note's group only moves; each stroke holds the scale.** The `g` of a note has
+  `translate(x y)`, and each `path` in it has `scale(unit)`. Playwright's WebKit on Linux does
+  not paint a `path` inside a `g` whose transform has the scale: the pixels under a finished
+  note did not change there, in every layer, while the stroke under the pen (a `path` with its
+  own `scale`) showed. A probe on CI drew the same stroke in seven ways and confirmed it: the
+  three variants in a scaled group stayed blank, and the four with the scale on the path showed.
+  Safari on an iPhone paints both forms. No test read pixels before negative ink, so the old
+  form had gone unseen in the test browser.
 - The layer that takes the pen and holds the notes for screen readers and tests is a fourth one,
   on top. Its notes are transparent. The stroke under the pen is drawn there, solid, while the
   pen is down; when the pen lifts, the note shows in the paint layers. The paint layers do not

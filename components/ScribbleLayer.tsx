@@ -57,9 +57,9 @@ const InkPaint = memo(function InkPaint({clip, blend, strokeClass, notes, surfac
           const origin = originOf(surface, note.anchor);
           if (!origin) return null;
           return (
-            <g key={index} transform={`translate(${origin.x} ${origin.y}) scale(${origin.unit})`}>
+            <g key={index} transform={`translate(${origin.x} ${origin.y})`}>
               {note.strokes.map((stroke, strokeIndex) => (
-                <path key={strokeIndex} d={strokePath(stroke.points)} className={strokeClass(stroke.colour)}/>
+                <path key={strokeIndex} transform={`scale(${origin.unit})`} d={strokePath(stroke.points)} className={strokeClass(stroke.colour)}/>
               ))}
             </g>
           );
@@ -273,10 +273,10 @@ function ScribbleInk() {
                 key={index}
                 role="img"
                 aria-label={`Note ${index + 1} ${anchorPhrase(note.anchor, tiers)}`}
-                transform={`translate(${origin.x} ${origin.y}) scale(${origin.unit})`}
+                transform={`translate(${origin.x} ${origin.y})`}
               >
                 {note.strokes.map((stroke, strokeIndex) => (
-                  <path key={strokeIndex} d={strokePath(stroke.points)} className={INK_STROKE_CLASSES[stroke.colour]}/>
+                  <path key={strokeIndex} transform={`scale(${origin.unit})`} d={strokePath(stroke.points)} className={INK_STROKE_CLASSES[stroke.colour]}/>
                 ))}
               </g>
             );
