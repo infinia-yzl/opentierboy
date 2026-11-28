@@ -354,6 +354,58 @@ export class Scribble {
       (layer.firstElementChild as SVGElement | null)?.style.setProperty('opacity', '1', 'important');
     });
     steps.push(`with the notes of the top layer shown ${await centre()}`);
+    const variants = ['a copy of the note', 'the stroke with the whole transform on the path', 'the stroke ten times as wide', 'the stroke with butt caps',
+      'the stroke in a group that is only moved', 'a straight line in page pixels', 'the stroke as a child of the svg, as the pen draws it'];
+    for (const [index, variant] of variants.entries()) {
+      const fact = await this.layer.evaluate((layer, [which, samples]) => {
+        const svgNs = 'http://www.w3.org/2000/svg';
+        const paint = Array.from(layer.parentElement?.children ?? []).find((element) => element !== layer && element.getAttribute('aria-hidden') === 'true');
+        const group = paint?.firstElementChild?.firstElementChild;
+        const stroke = group?.firstElementChild;
+        if (!(group instanceof SVGGElement) || !(stroke instanceof SVGPathElement)) return 'no note to copy';
+        const transform = group.getAttribute('transform') ?? '';
+        const [move, scale] = [transform.slice(0, transform.indexOf(')') + 1), transform.slice(transform.indexOf(')') + 1).trim()];
+        const d = stroke.getAttribute('d') ?? '';
+        const mark = (element: SVGElement, attributes: Record<string, string>) => {
+          element.setAttribute('data-probe', '');
+          for (const [name, value] of Object.entries({stroke: 'rgb(255, 0, 255)', fill: 'none', ...attributes})) element.setAttribute(name, value);
+          return element;
+        };
+        const path = (attributes: Record<string, string>) => mark(document.createElementNS(svgNs, 'path'), {d, ...attributes});
+        const inGroup = (groupTransform: string, child: SVGElement) => {
+          const wrapper = document.createElementNS(svgNs, 'g');
+          wrapper.setAttribute('data-probe', '');
+          wrapper.setAttribute('transform', groupTransform);
+          wrapper.append(child);
+          return wrapper;
+        };
+        const base = layer.getBoundingClientRect();
+        const [first, last] = [samples[0], samples[samples.length - 1]];
+        const made = [
+          () => mark(group.cloneNode(true) as SVGElement, {}),
+          () => path({transform}),
+          () => inGroup(transform, path({'stroke-width': '0.5'})),
+          () => inGroup(transform, path({'stroke-linecap': 'butt', 'stroke-linejoin': 'miter', style: 'stroke-linecap: butt; stroke-linejoin: miter'})),
+          () => inGroup(move, path({transform: scale})),
+          () => mark(document.createElementNS(svgNs, 'line'), {x1: String(first.x - base.left), y1: String(first.y - base.top), x2: String(last.x - base.left), y2: String(last.y - base.top), 'stroke-width': '4'}),
+          () => path({transform: `${move} ${scale}`.trim()}),
+        ][which]();
+        layer.append(made);
+        if (which > 0) return '';
+        const ctm = stroke.getScreenCTM();
+        const inStroke = samples.map((sample) => {
+          if (!ctm) return 'no ctm';
+          const point = new DOMPoint(sample.x, sample.y).matrixTransform(ctm.inverse());
+          return stroke.isPointInStroke(point);
+        });
+        const box = stroke.getBBox();
+        return ` (length ${Math.round(stroke.getTotalLength() * 100) / 100}, box ${[box.x, box.y, box.width, box.height].join(' ')}, ctm ${ctm ? [ctm.a, ctm.b, ctm.c, ctm.d, ctm.e, ctm.f].join(' ') : 'none'}, sample points in the stroke ${JSON.stringify(inStroke)})`;
+      }, [index, points] as const);
+      steps.push(`with ${variant}${fact} ${await centre()}`);
+      await this.layer.evaluate((layer) => {
+        for (const element of Array.from(layer.children)) if (element.hasAttribute('data-probe')) element.remove();
+      });
+    }
     const facts = await this.layer.evaluate((layer) => {
       const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       for (const [name, value] of [['width', '100%'], ['height', '100%'], ['fill', 'rgb(0, 255, 0)'], ['stroke', 'none']]) rect.setAttribute(name, value);
