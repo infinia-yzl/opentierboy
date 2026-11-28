@@ -327,9 +327,8 @@ export class Scribble {
     const centre = async () => JSON.stringify((await this.pixelColumnsAt(points)).map((column) => column[1]));
     const onPaints = (change: 'clip' | 'blend') => this.layer.evaluate((layer, what) => {
       for (const element of Array.from(layer.parentElement?.children ?? [])) {
-        if (element === layer || element.getAttribute('aria-hidden') !== 'true' || !(element instanceof HTMLElement)) continue;
-        if (what === 'clip') element.style.clipPath = 'none';
-        else element.style.mixBlendMode = 'normal';
+        if (element === layer || element.getAttribute('aria-hidden') !== 'true') continue;
+        (element as HTMLElement).style.setProperty(what === 'clip' ? 'clip-path' : 'mix-blend-mode', what === 'clip' ? 'none' : 'normal', 'important');
       }
     }, change);
     const places = await this.layer.evaluate((layer) => {
@@ -352,10 +351,22 @@ export class Scribble {
     await onPaints('blend');
     steps.push(`without the clip and the blending ${await centre()}`);
     await this.layer.evaluate((layer) => {
-      const notes = layer.firstElementChild;
-      if (notes instanceof SVGElement) notes.style.opacity = '1';
+      (layer.firstElementChild as SVGElement | null)?.style.setProperty('opacity', '1', 'important');
     });
     steps.push(`with the notes of the top layer shown ${await centre()}`);
+    const facts = await this.layer.evaluate((layer) => {
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      for (const [name, value] of [['width', '100%'], ['height', '100%'], ['fill', 'rgb(0, 255, 0)'], ['stroke', 'none']]) rect.setAttribute(name, value);
+      layer.append(rect);
+      return `address ${location.search.slice(0, 40)}, history length ${history.length}`;
+    });
+    steps.push(`with a green rectangle drawn in the top layer (${facts}) ${await centre()}`);
+    await this.layer.evaluate((layer) => {
+      const cover = document.createElement('div');
+      cover.style.cssText = 'position: absolute; inset: 0; z-index: 40; background-color: rgb(0, 0, 255);';
+      layer.parentElement?.append(cover);
+    });
+    steps.push(`with a blue HTML box over the area ${await centre()}`);
     return steps.join('; ');
   }
 
