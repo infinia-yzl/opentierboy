@@ -19,11 +19,34 @@ append-only.
    bit of each byte first. A strip with more cells than the code has bits holds the code again,
    from its first bit.
 
-The cells run clockwise from the top left corner of the list. A cell holds 0 or 1.
+The cells run clockwise from the top left corner of the list (see "The cells of each look"). A cell holds 0 or 1.
 
 `readStrip` goes the other way. It takes one value per cell: 0, 1, or `undefined` for a cell
 that could not be read. A cell without a value takes the value of its copy further along the
 strip when one exists. A byte with a cell that is still unknown counts as lost.
+
+## The cells of each look
+
+`stripLayout(look, width, height)` (`lib/strip/layout.ts`) gives the place of every cell around a
+list of the given size. One unit is a twelfth of the thickness of the strip, so the strip is 12
+units thick at any zoom. The result is a card of the list size plus 12 units on each side, with a
+corner mark of 12 by 12 units in each corner.
+
+| Look | Columns | Cells of a column | Cells around a list of 1,176 by 648 units |
+| --- | --- | --- | --- |
+| `starry` | 4 units wide | 1 cell of 6 units: the outer row for even columns, the inner row for odd columns | 912 |
+| `screentone` | 6 units wide | 2 cells of 6 units: the outer cell, then the inner cell | 1,216 |
+| `speed` | 4 units wide | 1 cell of 12 units | 912 |
+
+- The sides follow each other clockwise: the top side from left to right, the right side from
+  top to bottom, the bottom side from right to left, the left side from bottom to top. Each side
+  is the top side turned around the card, so the outer row is at the edge of the card.
+- A side holds as many whole columns as its length allows. The columns then share the whole
+  side, so a column is a little wider than its nominal width when the length is not a multiple
+  of it. A reader that knows the corners of a side and the number of columns knows every cell.
+
+A list of 1,176 by 648 units is a card of 1,200 by 672: 912 cells are a code of 114 bytes with
+57 data bytes, and 1,216 cells are a code of 152 bytes with 76 data bytes.
 
 ## The size of the code
 

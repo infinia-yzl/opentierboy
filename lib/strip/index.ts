@@ -6,6 +6,8 @@ export type {ReadItem, ReadList, ReadResult, ReadRow, StripItem, StripList, Stri
 export {STANDARD_ROW_NAMES, STRIP_LIMITS, STRIP_VERSION} from './format';
 export type {ItemNumber, ItemNumbers, NumberedItem} from './itemNumbers';
 export {NO_ITEM_NUMBERS, createItemNumbers, registryItemNumbers} from './itemNumbers';
+export type {StripBox, StripCellPlace, StripLayout, StripLook, StripSide} from './layout';
+export {STRIP_LOOKS, STRIP_THICKNESS, stripCellCount, stripLayout} from './layout';
 
 export interface CodeShape {
   readonly total: number;

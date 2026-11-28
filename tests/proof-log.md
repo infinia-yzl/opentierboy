@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 171 |
+| RED: the walk failed on the changed value | 180 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN.
@@ -334,3 +334,14 @@ Three checks that an earlier run found GREEN are gone from the code, since anoth
 | `lib/strip/index.ts` | a cell value other than 0 and 1 reads as 1 | RED | 1 test; first: "returns the list when a lost cell has a value other than 0 and 1" |
 | `lib/strip/itemNumbers.ts` | an id listed twice gets a second number | RED | 1 test; first: "returns the first number when an id is listed twice" |
 | `lib/strip/itemNumbers.ts` | item numbers start at 1 | RED | 19 tests; first: "returns the recorded set number and item number when each recorded id is looked up in image-registry.lock.json" |
+| `lib/strip/layout.ts` | starry: every cell in the outer row | RED | 2 tests; first: "returns starry cells of 4 by 6 units that alternate between the outer row and the inner row when read along the top side" |
+| `lib/strip/layout.ts` | columns keep their nominal width on a side of any length | RED | 1 test; first: "returns columns that fill the whole side, each a little wider than 4 units, when the side is 1,001 units long" |
+| `lib/strip/layout.ts` | right side: the outer row at the inner edge | RED | 1 test; first: "returns the outer row at the edge of the card on every side when the cells of starry are read" |
+| `lib/strip/layout.ts` | bottom side runs left to right | RED | 2 tests; first: "returns the sides clockwise, each from its first corner, with the outer row first, when the cells of speed are read in order" |
+| `lib/strip/layout.ts` | bottom side: the outer row at the inner edge | RED | 1 test; first: "returns the outer row at the edge of the card on every side when the cells of starry are read" |
+| `lib/strip/layout.ts` | left side runs top to bottom | RED | 2 tests; first: "returns the sides clockwise, each from its first corner, with the outer row first, when the cells of speed are read in order" |
+| `lib/strip/layout.ts` | bottom side before the right side | RED | 2 tests; first: "returns the sides clockwise, each from its first corner, with the outer row first, when the cells of speed are read in order" |
+| `lib/strip/layout.ts` | screentone columns of 4 units | RED | 2 tests; first: "returns the cells of screentone as 1216 cells, a code of 152 bytes with 76 data bytes, when the list is 1,176 by 648" |
+| `lib/strip/layout.ts` | stripCellCount counts 2 cells per starry column | RED | 2 tests; first: "returns the cells of starry as 912 cells, a code of 114 bytes with 57 data bytes, when the list is 1,176 by 648" |
+
+The last 9 rows (`layout.ts`) ran against `tests/unit/lib/strip/layout.test.ts`. A guard for a side shorter than 1 column stayed GREEN and is gone from the code: such a side has 0 cells without it.
