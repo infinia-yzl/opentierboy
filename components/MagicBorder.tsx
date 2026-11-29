@@ -1,19 +1,11 @@
 'use client';
 
 import React, {useLayoutEffect, useMemo, useRef, useState} from 'react';
-import registry from '@/image-registry.lock.json';
+import {ITEM_NUMBERS, stripListOf} from '@/components/magicBorderList';
 import {useMagicBorder} from '@/components/useAppearance';
 import {useTierContext} from '@/contexts/TierContext';
-import {type StripList, type StripLook, type StripPart, type StripShape, registryItemNumbers, stripCellCount, stripDrawing, writeStrip} from '@/lib/strip';
+import {type StripLook, type StripPart, type StripShape, stripCellCount, stripDrawing, writeStrip} from '@/lib/strip';
 import {cn} from '@/lib/utils';
-import type Tier from '@/models/Tier';
-
-const ITEM_NUMBERS = registryItemNumbers(registry);
-
-function stripListOf(title: string, tiers: readonly Tier[]): StripList {
-  const rows = tiers.map(tier => ({name: tier.name, items: tier.items.map(item => ({id: item.id, name: item.content, ink: false}))}));
-  return {title, rows: rows.slice(0, -1), unranked: rows[rows.length - 1]?.items ?? []};
-}
 
 const STARRY_INK: Record<StripPart, string> = {
   one: 'fill-[#152f63] dark:fill-white',

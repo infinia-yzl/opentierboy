@@ -200,6 +200,12 @@ Every name and the title are plain text. Code that shows them renders them as te
 - A row grip stays hidden until the pointer is over its row, as without the strip. Its dots
   then show to the left of the strip. With the pointer on the grip, the grip takes the colour
   of the row across the strip (`components/RowHandle.tsx`).
+- **Freeze Frame.** The picture has the strip around the rows of the list card, in the look of
+  the setting and in the dark-mode colours, since the card is dark. `components/ShareButton.tsx`
+  measures the rows of the card and `drawStripOnCanvas` (`components/magicBorderCanvas.ts`) draws
+  the paths onto the captured canvas, so both capture methods give the same strip. The strip holds
+  the whole list, also when the card shows a part of it ("+2 more rows"). Link previews have no
+  strip. With Off the picture has none either.
 - Items of an image set are written by their numbers. Scribbles are not in the ink map yet.
 
 ## Limits
@@ -216,6 +222,7 @@ writer.
   opens as its recorded list, also with half of the code lost.
 - `tests/e2e/magic-border.spec.ts`: a screenshot of the editor is read back by
   `tests/support/strip-pictures.ts` in each look, and the list equals the list on the page. The
+  same reader opens the downloaded Freeze Frame picture, whole and in each picture frame. The
   machine `tests/machines/magic-border.ts` describes the setting and the warning.
 - `tests/unit/rules/plain-modules.test.ts`: `lib/strip` imports its own files only and uses no
   browser or Node global, so it runs in the browser, on the server and in a worker.

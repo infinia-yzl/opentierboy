@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 213 |
+| RED: the walk failed on the changed value | 216 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN.
@@ -395,3 +395,11 @@ The next 2 rows were recorded on 2026-11-29 after the strip lost its band and th
 |---|---|---|---|
 | test reader: ink is taken as the brighter side only | `tests/support/strip-pictures.ts` second reading removed | RED | 12 tests; first: "renders a starry strip with the title, the rows and each item in it when the user chooses Starry" |
 | app: the grip keeps its width of 24 px and lies over the strip | `components/RowHandle.tsx` without `magic-border:w-9 magic-border:pr-3` | RED | 1 tests; first: "renders the grip of row A to the left of the strip, and the list in the strip, when the pointer is over row A" |
+
+The next 3 rows were recorded on 2026-11-29 for the strip in the Freeze Frame picture, with the "freeze frame" tests of `tests/e2e/magic-border.spec.ts` and a new build for each break.
+
+| Field | Edit | Result | First failing message, or note |
+|---|---|---|---|
+| app: the strip is drawn 12 px to the right and down in the picture | `components/magicBorderCanvas.ts` | RED | 7 tests; first: "renders a starry strip with the list in it in the Freeze Frame picture when the user chooses Starry" |
+| app: the picture has a strip with Magic Border off | `components/ShareButton.tsx` | RED | 1 tests; first: "renders a picture without a strip when Magic Border is off" |
+| app: the strip of the picture holds an empty title | `components/magicBorderCanvas.ts` | RED | 7 tests; first: "renders a starry strip with the list in it in the Freeze Frame picture when the user chooses Starry" |

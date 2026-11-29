@@ -102,6 +102,41 @@ test.describe('magic border', () => {
     });
   });
 
+  test.describe('freeze frame', () => {
+    for (const look of LOOKS) {
+      test(`renders a ${look} strip with the list in it in the Freeze Frame picture when the user chooses ${LOOK_NAMES[look]}`, async ({site, tierList}) => {
+        await tierList.goto(TANKS, LIST);
+        await site.appearanceMenuReady();
+        if (look !== 'starry') await site.chooseMagicBorder(LOOK_NAMES[look]);
+        await tierList.share.capturePreview();
+        expect(await tierList.share.stripInDownloadedPicture(look)).toEqual(HELD_LIST);
+      });
+    }
+
+    for (const [frame, name] of [['Landscape 1200×675', 'landscape'], ['Square 1080×1080', 'square'], ['Portrait 1080×1350', 'portrait']] as const) {
+      test(`renders a strip with the list in it in the ${frame} picture when the user captures that frame`, async ({tierList}) => {
+        await tierList.goto(TANKS, LIST);
+        await tierList.share.capturePreview(undefined, frame);
+        expect(await tierList.share.stripInDownloadedPicture('starry', name)).toEqual(HELD_LIST);
+      });
+    }
+
+    test('renders a strip with the list in it when the user captures with the method Original html2canvas', async ({tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await tierList.share.capturePreview('Original html2canvas');
+      expect(await tierList.share.stripInDownloadedPicture('starry')).toEqual(HELD_LIST);
+    });
+
+    test('renders a picture without a strip when Magic Border is off', async ({site, tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await site.appearanceMenuReady();
+      await site.chooseMagicBorder('Off');
+      await site.turnMagicBorderOffButton.click();
+      await tierList.share.capturePreview();
+      for (const look of LOOKS) expect((await tierList.share.stripInDownloadedPicture(look)).ok, `the picture read as ${look}`).toBe(false);
+    });
+  });
+
   test.describe('warning', () => {
     test('renders the warning with the focus on the button that leaves the border on when the user chooses Off', async ({site, tierList}) => {
       await tierList.goto(TANKS, LIST);

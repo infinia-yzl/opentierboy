@@ -122,7 +122,7 @@ function Rows({card, layout}: {card: ListCardData; layout: RowsLayout}) {
   const {tile} = card;
   const showNames = tile >= LIST_CARD.labelTileMin;
   return (
-    <div style={{display: 'flex', flexDirection: 'column'}}>
+    <div data-list-card-rows="" style={{display: 'flex', flexDirection: 'column'}}>
       {card.rows.map((row) => <Row key={row.key} row={row} tile={tile} showNames={showNames} layout={layout}/>)}
       {card.extraRows > 0 && (
         <div style={{
