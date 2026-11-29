@@ -9,29 +9,20 @@ import {
   stripSideLength,
 } from './layout';
 
-export interface StripColours {
-  readonly band: string;
-  readonly one: string;
-  readonly zero: string;
-}
+export type StripPart = 'corner' | 'zero' | 'one';
 
-export const STRIP_COLOURS: Readonly<Record<StripLook, StripColours>> = Object.freeze({
-  starry: {band: '#152f63', one: '#ffffff', zero: '#8bb5ee'},
-  screentone: {band: '#fafaf9', one: '#111114', zero: '#111114'},
-  speed: {band: '#fafaf9', one: '#111114', zero: '#111114'},
-});
+export type StripPaint = 'fill' | 'stroke';
 
 export interface StripShape {
+  readonly part: StripPart;
   readonly d: string;
-  readonly fill?: string;
-  readonly stroke?: string;
+  readonly paint: StripPaint;
   readonly strokeWidth?: number;
 }
 
 export interface StripDrawing {
   readonly width: number;
   readonly height: number;
-  readonly band: StripShape;
   readonly corners: StripShape;
   readonly marks: readonly StripShape[];
 }
@@ -93,7 +84,6 @@ function sideMarks(look: StripLook, side: StripSide, width: number, height: numb
 
 export function stripDrawing(look: StripLook, width: number, height: number, cells: ArrayLike<number>): StripDrawing {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width < 0 || height < 0) throw new RangeError('The size of the list must be 0 or more.');
-  const colours = STRIP_COLOURS[look];
   const outerWidth = width + 2 * STRIP_THICKNESS;
   const outerHeight = height + 2 * STRIP_THICKNESS;
   const paths: MarkPaths = {ones: [], zeros: []};
@@ -107,14 +97,11 @@ export function stripDrawing(look: StripLook, width: number, height: number, cel
     {x: outerWidth - half, y: outerHeight - half},
     {x: half, y: outerHeight - half},
   ];
-  const inner = `M${rounded(STRIP_THICKNESS)} ${rounded(STRIP_THICKNESS)}v${rounded(height)}h${rounded(width)}v${rounded(-height)}Z`;
-  const stroked = look === 'speed';
-  const shape = (d: string, colour: string): StripShape => (stroked ? {d, stroke: colour, strokeWidth: STROKE_WIDTH} : {d, fill: colour});
+  const mark = (part: StripPart, d: string): StripShape => (look === 'speed' ? {part, d, paint: 'stroke', strokeWidth: STROKE_WIDTH} : {part, d, paint: 'fill'});
   return {
     width: outerWidth,
     height: outerHeight,
-    band: {d: `M0 0h${rounded(outerWidth)}v${rounded(outerHeight)}h${rounded(-outerWidth)}Z${inner}`, fill: colours.band},
-    corners: {d: corners.map(corner => sparkle(corner, CORNER_RADIUS)).join(''), fill: colours.one},
-    marks: [shape(paths.zeros.join(''), colours.zero), shape(paths.ones.join(''), colours.one)].filter(mark => mark.d !== ''),
+    corners: {part: 'corner', d: corners.map(corner => sparkle(corner, CORNER_RADIUS)).join(''), paint: 'fill'},
+    marks: [mark('zero', paths.zeros.join('')), mark('one', paths.ones.join(''))].filter(shape => shape.d !== ''),
   };
 }

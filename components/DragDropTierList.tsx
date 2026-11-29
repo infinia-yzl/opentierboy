@@ -383,8 +383,8 @@ const RowList: React.FC<{children: React.ReactNode}> = ({children}) => {
     // In a frame layout the rows keep their size; only when they alone are taller than the frame
     // do they scroll inside it (owner decision, 2026-11-01).
     <div className="w-full stage:min-h-0 stage:overflow-y-auto stage:overflow-x-hidden magic-border:stage:-m-3 magic-border:stage:w-[calc(100%+24px)]" data-dragging={dragging || undefined}>
-      <MagicBorder className="[--row-gutter:28px] pointer-coarse:[--row-gutter:44px]">
-        <div className="border-t border-black/10 dark:border-white/10 ml-[max(0px,calc(var(--row-gutter)-(100vw-100%)/2))] magic-border:ml-(--row-gutter) stage:ml-0">
+      <MagicBorder className="[--row-gutter:28px] pointer-coarse:[--row-gutter:44px] ml-[max(0px,calc(var(--row-gutter)-(100vw-100%)/2))] stage:ml-0">
+        <div className="border-t border-black/10 dark:border-white/10">
           {children}
         </div>
       </MagicBorder>

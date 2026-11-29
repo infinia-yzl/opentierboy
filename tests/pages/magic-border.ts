@@ -5,7 +5,6 @@ import {expect} from '../support/test';
 import type {TierListPage} from './tier-list-page';
 
 const ITEM_NUMBERS = registryItemNumbers(registry);
-const ROW_GUTTER = 28;
 const STRIP = 12;
 const ROWS_TOP_LINE = 1;
 
@@ -31,9 +30,9 @@ export class MagicBorder {
   async stripBox(): Promise<PageBox> {
     const rows = await this.rankedRowsBox();
     return {
-      x: rows.x - ROW_GUTTER - STRIP,
+      x: rows.x - STRIP,
       y: rows.y - ROWS_TOP_LINE - STRIP,
-      width: rows.width + ROW_GUTTER + 2 * STRIP,
+      width: rows.width + 2 * STRIP,
       height: rows.height + ROWS_TOP_LINE + 2 * STRIP,
     };
   }

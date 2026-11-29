@@ -56,16 +56,25 @@ A list of 1,176 by 648 units is a card of 1,200 by 672: 912 cells are a code of 
 ## The marks
 
 `stripDrawing(look, width, height, cells)` (`lib/strip/marks.ts`) gives the SVG paths of a
-strip: the band, a sparkle in each corner, and one mark per cell. Sizes are in units.
+strip: a sparkle in each corner and one mark per cell. Sizes are in units. The strip has no
+band: the marks lie on the colour of the page.
 
-| Look | Band | Value 1 | Value 0 |
-| --- | --- | --- | --- |
-| `starry` | navy `#152f63` | a white sparkle with 4 points, radius 3 | a dot of radius 0.85 in `#8bb5ee` |
-| `screentone` | paper `#fafaf9` | an ink dot (`#111114`) of radius 2.7 | an ink dot of radius 1.1 |
-| `speed` | paper `#fafaf9` | a slanted ink stroke of 11 units from the outer edge | the same stroke with 4.5 units |
+| Look | Value 1 | Value 0 |
+| --- | --- | --- |
+| `starry` | a sparkle with 4 points, radius 3 | a dot of radius 0.85 in a paler colour |
+| `screentone` | a dot of radius 2.7 | a dot of radius 1.1 |
+| `speed` | a slanted stroke of 11 units from the outer edge | the same stroke with 4.5 units |
 
-The colours are the same in light and dark mode. Value 1 is the brighter mark in `starry`
-and the mark with more ink in the two paper looks.
+`components/MagicBorder.tsx` colours the marks by the mode of the page:
+
+| Look | Light mode | Dark mode |
+| --- | --- | --- |
+| `starry` | sparkles `#152f63`, dots `#9db4d8` | sparkles `#ffffff`, dots `#5f7396` |
+| `screentone`, `speed` | ink `#111114` | ink `#fafaf9` |
+
+In every look the cell of value 1 has more ink than the cell of value 0. The ink is darker
+than the page in light mode and brighter in dark mode, so a reader tries both. `starry` and
+`speed` have the same columns, and a reader that takes a whole column as one cell reads both.
 
 ## The size of the code
 
@@ -185,9 +194,12 @@ Every name and the title are plain text. Code that shows them renders them as te
   (`components/DragDropTierList.tsx`). It measures the rows, writes the list of the page into
   that many cells and draws them again when the list or the size changes. The strip is 12 CSS
   pixels thick, is hidden from assistive technology and takes no pointer events.
-- Outside Zen's frame layouts the strip surrounds the row grips and the rows, and the rows are
-  inset by the gutter of the grips. In a frame layout the rows keep their designed size and the
-  strip lies in the 12 pixels around them.
+- The strip lies directly around the rows. Outside Zen's frame layouts the rows are inset by its
+  12 pixels; in a frame layout they keep their designed size and the strip lies in the 12
+  pixels around them.
+- A row grip stays hidden until the pointer is over its row, as without the strip. Its dots
+  then show to the left of the strip. With the pointer on the grip, the grip takes the colour
+  of the row across the strip (`components/RowHandle.tsx`).
 - Items of an image set are written by their numbers. Scribbles are not in the ink map yet.
 
 ## Limits

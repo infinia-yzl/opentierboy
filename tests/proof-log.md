@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 211 |
+| RED: the walk failed on the changed value | 213 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN.
@@ -388,3 +388,10 @@ Recorded on 2026-11-29 on branch `feat/strip-reader`, Chromium, with the walk of
 | app: the strip holds an empty title |  | RED | 0 steps: the list that the starry strip around the rows holds |
 | app: the strip holds no item numbers |  | RED | 0 steps: the list that the starry strip around the rows holds |
 | app: the choice is not stored |  | RED | 1 steps: the stored Magic Border |
+
+The next 2 rows were recorded on 2026-11-29 after the strip lost its band and the grips moved to the left of the strip, with the tests of `tests/e2e/magic-border.spec.ts` outside the walk.
+
+| Field | Edit | Result | First failing message, or note |
+|---|---|---|---|
+| test reader: ink is taken as the brighter side only | `tests/support/strip-pictures.ts` second reading removed | RED | 12 tests; first: "renders a starry strip with the title, the rows and each item in it when the user chooses Starry" |
+| app: the grip keeps its width of 24 px and lies over the strip | `components/RowHandle.tsx` without `magic-border:w-9 magic-border:pr-3` | RED | 1 tests; first: "renders the grip of row A to the left of the strip, and the list in the strip, when the pointer is over row A" |

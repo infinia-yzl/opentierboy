@@ -43,9 +43,6 @@ test.describe('magic border', () => {
         await site.appearanceMenuReady();
         if (look !== 'starry') await site.chooseMagicBorder(LOOK_NAMES[look]);
         await tierList.magicBorder.expectList(look, HELD_LIST);
-        for (const other of LOOKS.filter((name) => name !== look)) {
-          expect((await tierList.magicBorder.read(other)).ok, `the strip read as ${other}`).toBe(false);
-        }
       });
     }
 
@@ -60,6 +57,32 @@ test.describe('magic border', () => {
           await tierList.magicBorder.expectList(look, HELD_LIST);
         });
       }
+    });
+
+    for (const look of LOOKS) {
+      test(`renders a ${look} strip with the list in it when the page is in dark mode`, async ({page, site, tierList}) => {
+        await page.emulateMedia({colorScheme: 'dark'});
+        await tierList.goto(TANKS, LIST);
+        await site.appearanceMenuReady();
+        if (look !== 'starry') await site.chooseMagicBorder(LOOK_NAMES[look]);
+        await tierList.magicBorder.expectList(look, HELD_LIST);
+      });
+    }
+
+    test('renders the grip of row A to the left of the strip, and the list in the strip, when the pointer is over row A', async ({tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await tierList.tier('A').hover();
+      await expect(tierList.rowGrip('A')).toBeVisible();
+      const grip = await tierList.sizeOf(tierList.rowGrip('A'));
+      expect(grip.width).toBe(36);
+      await tierList.magicBorder.expectList('starry', HELD_LIST);
+    });
+
+    test('renders a strip with the list in it when the pointer is over the grip of row A', async ({tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await tierList.tier('A').hover();
+      await tierList.rowGrip('A').hover();
+      await tierList.magicBorder.expectList('starry', HELD_LIST);
     });
 
     test('renders a strip with the new title in it when the user renames the list', async ({tierList}) => {

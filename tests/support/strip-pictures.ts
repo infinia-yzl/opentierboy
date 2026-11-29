@@ -1,8 +1,6 @@
 import {PNG} from 'pngjs';
 import {type ItemNumbers, type StripLook, type StripReading, readStrip, stripLayout} from '@/lib/strip';
 
-const BRIGHT_IS_ONE: Readonly<Record<StripLook, boolean>> = {starry: true, screentone: false, speed: false};
-
 function threshold(scores: readonly number[]): number {
   let low = Math.min(...scores);
   let high = Math.max(...scores);
@@ -40,5 +38,6 @@ export function readStripInPicture(picture: Buffer, look: StripLook, numbers: It
   });
   if (scores.length === 0) return {ok: false, code: 'no-room'};
   const middle = threshold(scores);
-  return readStrip(scores.map(score => ((score > middle) === BRIGHT_IS_ONE[look] ? 1 : 0)), numbers);
+  const brightIsInk = readStrip(scores.map(score => (score > middle ? 1 : 0)), numbers);
+  return brightIsInk.ok ? brightIsInk : readStrip(scores.map(score => (score > middle ? 0 : 1)), numbers);
 }
