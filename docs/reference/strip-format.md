@@ -15,9 +15,14 @@ append-only.
 
 1. `writeStripData` (`lib/strip/format.ts`) writes the list as data bytes.
 2. `addCheckBytes` (`lib/strip/reedSolomon.ts`) appends the check bytes.
-3. `writeStrip` (`lib/strip/index.ts`) turns the code into cells: one bit per cell, the highest
-   bit of each byte first. A strip with more cells than the code has bits holds the code again,
-   from its first bit.
+3. `writeStrip` (`lib/strip/index.ts`) combines each byte of the code with the byte of the mask
+   at the same place (XOR), and turns the result into cells: one bit per cell, the highest bit
+   of each byte first. A strip with more cells than the code has bits holds the same bytes
+   again, from the first bit.
+
+The mask gives every list an even pattern of both marks, also a list whose data bytes are
+mostly 0. `STRIP_MASK` holds its 255 bytes: the low 8 bits of each state of a 32-bit xorshift
+generator (shifts 13, 17 and 5) that starts at 0x4F544231. Its first bytes are 184, 58, 75, 241.
 
 The cells run clockwise from the top left corner of the list (see "The cells of each look"). A cell holds 0 or 1.
 
@@ -47,6 +52,20 @@ corner mark of 12 by 12 units in each corner.
 
 A list of 1,176 by 648 units is a card of 1,200 by 672: 912 cells are a code of 114 bytes with
 57 data bytes, and 1,216 cells are a code of 152 bytes with 76 data bytes.
+
+## The marks
+
+`stripDrawing(look, width, height, cells)` (`lib/strip/marks.ts`) gives the SVG paths of a
+strip: the band, a sparkle in each corner, and one mark per cell. Sizes are in units.
+
+| Look | Band | Value 1 | Value 0 |
+| --- | --- | --- | --- |
+| `starry` | navy `#152f63` | a white sparkle with 4 points, radius 3 | a dot of radius 0.85 in `#8bb5ee` |
+| `screentone` | paper `#fafaf9` | an ink dot (`#111114`) of radius 2.7 | an ink dot of radius 1.1 |
+| `speed` | paper `#fafaf9` | a slanted ink stroke of 11 units from the outer edge | the same stroke with 4.5 units |
+
+The colours are the same in light and dark mode. Value 1 is the brighter mark in `starry`
+and the mark with more ink in the two paper looks.
 
 ## The size of the code
 
@@ -153,6 +172,24 @@ more names than items without a number, or a byte of the padding is not 0.
 
 Every name and the title are plain text. Code that shows them renders them as text.
 
+## Magic Border: the strip in the app
+
+- The setting is "Magic Border" in the Appearance menu: Starry (the default), Screentone,
+  Speed lines and Off. It is a view setting of this browser, like the font: a class on `<html>`
+  (`magic-border-screentone`, `magic-border-speed`, `magic-border-off`), kept in local storage
+  under `otb-magic-border` and set before the page paints by `APPEARANCE_SCRIPT`. It writes no
+  link and no history entry.
+- Choosing Off opens the warning "Turn Magic Border off?" with the focus on Keep. "Don't remind
+  me again" is saved under `otb-magic-border-reminder` only together with "Turn off".
+- `components/MagicBorder.tsx` draws the strip around the ranked rows of the editor
+  (`components/DragDropTierList.tsx`). It measures the rows, writes the list of the page into
+  that many cells and draws them again when the list or the size changes. The strip is 12 CSS
+  pixels thick, is hidden from assistive technology and takes no pointer events.
+- Outside Zen's frame layouts the strip surrounds the row grips and the rows, and the rows are
+  inset by the gutter of the grips. In a frame layout the rows keep their designed size and the
+  strip lies in the 12 pixels around them.
+- Items of an image set are written by their numbers. Scribbles are not in the ink map yet.
+
 ## Limits
 
 `STRIP_LIMITS` equals the limits of the link format (`V3_LIMITS` in `lib/state/limits.ts`): 99
@@ -165,5 +202,8 @@ writer.
   codes from a reference encoder.
 - `tests/unit/fixtures/strip.test.ts`: every golden code of `tests/fixtures/strip/v1.json`
   opens as its recorded list, also with half of the code lost.
+- `tests/e2e/magic-border.spec.ts`: a screenshot of the editor is read back by
+  `tests/support/strip-pictures.ts` in each look, and the list equals the list on the page. The
+  machine `tests/machines/magic-border.ts` describes the setting and the warning.
 - `tests/unit/rules/plain-modules.test.ts`: `lib/strip` imports its own files only and uses no
   browser or Node global, so it runs in the browser, on the server and in a worker.

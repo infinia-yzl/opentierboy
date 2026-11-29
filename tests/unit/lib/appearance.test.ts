@@ -1,5 +1,15 @@
 import {describe, expect, it} from 'vitest';
-import {APPEARANCE_SCRIPT, COMPACT_TILES_CLASS, modeOf, showsDark, TILE_SIZE_STORAGE_KEY} from '@/lib/appearance';
+import {
+  APPEARANCE_SCRIPT,
+  COMPACT_TILES_CLASS,
+  MAGIC_BORDER_CHOICES,
+  MAGIC_BORDER_CLASSES,
+  MAGIC_BORDER_STORAGE_KEY,
+  magicBorderOf,
+  modeOf,
+  showsDark,
+  TILE_SIZE_STORAGE_KEY,
+} from '@/lib/appearance';
 
 describe('modeOf', () => {
   it('returns light, dark or system when the theme is a retired theme or undefined', () => {
@@ -55,9 +65,39 @@ describe('APPEARANCE_SCRIPT', () => {
     expect(runHeadScript({})).toEqual({classes: [], attributes: {}});
   });
 
+  it.each(['screentone', 'speed', 'off'] as const)('writes the class magic-border-%s when local storage has that Magic Border choice', choice => {
+    expect(runHeadScript({storage: {[MAGIC_BORDER_STORAGE_KEY]: choice}}).classes).toEqual([`magic-border-${choice}`]);
+    expect(MAGIC_BORDER_CLASSES[choice]).toBe(`magic-border-${choice}`);
+  });
+
+  it.each(['starry', 'on', '', 'off magic-border-speed', '<b>'])('writes no class when local storage has the Magic Border value %j', value => {
+    expect(runHeadScript({storage: {[MAGIC_BORDER_STORAGE_KEY]: value}}).classes).toEqual([]);
+  });
+
   it('writes nothing and throws nothing when local storage throws', () => {
     const run = new Function('document', 'localStorage', APPEARANCE_SCRIPT);
     const throwing = {getItem: () => { throw new Error('denied'); }};
     expect(() => run({documentElement: {classList: {add: () => {}}, setAttribute: () => {}}}, throwing)).not.toThrow();
+  });
+});
+
+describe('magicBorderOf', () => {
+  const classes = (...names: string[]) => ({contains: (name: string) => names.includes(name)});
+
+  it('returns starry when the page has no Magic Border class', () => {
+    expect(magicBorderOf(classes())).toBe('starry');
+    expect(magicBorderOf(classes('dark', 'font-classic'))).toBe('starry');
+  });
+
+  it.each(['screentone', 'speed', 'off'] as const)('returns %s when the page has the class of that choice', choice => {
+    expect(magicBorderOf(classes('dark', MAGIC_BORDER_CLASSES[choice]))).toBe(choice);
+  });
+
+  it('returns off when the page has the class of off and the class of another look', () => {
+    expect(magicBorderOf(classes(MAGIC_BORDER_CLASSES.speed, MAGIC_BORDER_CLASSES.off))).toBe('off');
+  });
+
+  it('returns the 4 choices in menu order when MAGIC_BORDER_CHOICES is read', () => {
+    expect(MAGIC_BORDER_CHOICES).toEqual(['starry', 'screentone', 'speed', 'off']);
   });
 });

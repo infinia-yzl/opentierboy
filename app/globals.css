@@ -9,6 +9,7 @@
 @custom-variant compact (.tiles-compact &:not([data-zen-stage] *));
 /* Zen's frame layouts, 16:9, 9:16 and the stream overlay: inside the frame (lib/zen/layouts.ts,
    components/ZenStage.tsx), whose CSS variables hold every size in frame pixels. */
+@custom-variant magic-border (:where(html:not(.magic-border-off)) &);
 @custom-variant stage ([data-zen-stage] &);
 @custom-variant stage-wide ([data-zen-stage='wide'] &);
 @custom-variant stage-tall ([data-zen-stage='tall'] &);

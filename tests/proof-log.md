@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 180 |
+| RED: the walk failed on the changed value | 211 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN.
@@ -345,3 +345,46 @@ Three checks that an earlier run found GREEN are gone from the code, since anoth
 | `lib/strip/layout.ts` | stripCellCount counts 2 cells per starry column | RED | 2 tests; first: "returns the cells of starry as 912 cells, a code of 114 bytes with 57 data bytes, when the list is 1,176 by 648" |
 
 The last 9 rows (`layout.ts`) ran against `tests/unit/lib/strip/layout.test.ts`. A guard for a side shorter than 1 column stayed GREEN and is gone from the code: such a side has 0 cells without it.
+
+The next 12 rows were recorded on 2026-11-29 for the mask, the marks and the Magic Border setting, with the unit tests of `tests/unit/lib/strip/`, `tests/unit/fixtures/strip.test.ts` and `tests/unit/lib/appearance.test.ts`.
+
+| File | Break | Result | Tests that turned red |
+|---|---|---|---|
+| `lib/strip/index.ts` | reader does not remove the mask | RED | 34 tests; first: "returns its recorded list when readStrip reads the cells of own-images-five-standard-rows" |
+| `lib/strip/index.ts` | mask seed changed by 1 | RED | 28 tests; first: "returns its recorded list when readStrip reads the cells of own-images-five-standard-rows" |
+| `lib/strip/index.ts` | mask uses a signed shift | RED | 27 tests; first: "returns its recorded list when readStrip reads the cells of own-images-five-standard-rows" |
+| `lib/strip/marks.ts` | sparkle radius 3 -> 2.5 | RED | 1 test; first: "returns a white sparkle of radius 3 in a starry cell of value 1 and a faint dot of radius 0.85 in a cell of value 0" |
+| `lib/strip/marks.ts` | large dot radius 2.7 -> 2 | RED | 1 test; first: "returns ink dots of radius 2.7 for value 1 and of radius 1.1 for value 0 when the look is screentone" |
+| `lib/strip/marks.ts` | long and short stroke swapped | RED | 2 tests; first: "returns a slanted stroke of 11 units for value 1 and of 4.5 units for value 0, from the outer edge, when the look is speed" |
+| `lib/strip/marks.ts` | any non-zero cell value draws the mark of 1 | RED | 1 test; first: "returns a mark of value 0 when a cell has another value than 1 or the cells end early" |
+| `lib/strip/marks.ts` | marks of value 1 before marks of value 0 | RED | 5 tests; first: "returns a white sparkle of radius 3 in a starry cell of value 1 and a faint dot of radius 0.85 in a cell of value 0" |
+| `lib/strip/layout.ts` | right side: outer row at the inner edge | RED | 2 tests; first: "returns the outer row at the edge of the card on every side when the cells of starry are read" |
+| `lib/appearance.ts` | head script ignores a stored Off | RED | 1 test; first: "writes the class magic-border-off when local storage has that Magic Border choice" |
+| `lib/appearance.ts` | head script adds a class for any stored value | RED | 4 tests; first: "writes no class when local storage has the Magic Border value "starry"" |
+| `lib/appearance.ts` | magicBorderOf does not know Off | RED | 2 tests; first: "returns off when the page has the class of that choice" |
+
+## magic-border
+
+Recorded on 2026-11-29 on branch `feat/strip-reader`, Chromium, with the walk of `tests/e2e/magic-border.spec.ts` ("magic border machine", 3 parts). The first 12 rows changed one value of `tests/models/magic-border.ts` or one transition of `tests/machines/magic-border.ts`. The last 7 rows changed the expected list of the spec or one line of the app, with a new build for each app break. Every file was restored afterwards.
+
+| Field | Edit | Result | First failing message, or note |
+|---|---|---|---|
+| look (shown) | `region.shown` -> 'starry' | RED | 1 steps: the list that the starry strip around the rows holds |
+| look (off) | 'off' -> 'starry' | RED | 3 steps: the list that the starry strip around the rows holds |
+| warning (open vs closed) | `region.asking` -> 'closed' | RED | 2 steps: expect(locator).toBeHidden() failed |
+| warning (ticked vs unticked) | swapped | RED | 2 steps: expect(locator).toBeChecked() failed |
+| look (while the warning is open) | `lastLook` -> 'starry' | RED | 2 steps: the stored Magic Border |
+| reminds | always true | RED | 7 steps: the stored reminder |
+| STORED_LOOK.speed | 'speed' -> 'screentone' | RED | 4 steps: the stored Magic Border |
+| LOOK_NAMES.screentone | 'Screentone' -> 'Starry' | RED | 1 steps: the checked Magic Border choice |
+| machine: TURN_OFF from ticked | -> reminding.off | RED | 7 steps: the stored reminder |
+| machine: KEEP | -> shown.starry | RED | 17 steps: the list that the starry strip around the rows holds |
+| machine: TURN_OFF from unticked | -> silenced.off | RED | 2 steps: the stored reminder |
+| machine: RELOAD while reminding | -> starry | RED | 18 steps: the list that the starry strip around the rows holds |
+| spec: HELD_LIST.title | 'Tanks, season 9' -> 'Tanks, season 8' | RED | 0 steps: the list that the starry strip around the rows holds |
+| spec: HELD_LIST rows | Zarya in row B | RED | 0 steps: the list that the starry strip around the rows holds |
+| app: the warning opens also after "Don't remind me again" |  | RED | 14 steps: expect(locator).toBeHidden() failed |
+| app: "Turn off" silences the reminder without the tick |  | RED | 3 steps: the stored reminder |
+| app: the strip holds an empty title |  | RED | 0 steps: the list that the starry strip around the rows holds |
+| app: the strip holds no item numbers |  | RED | 0 steps: the list that the starry strip around the rows holds |
+| app: the choice is not stored |  | RED | 1 steps: the stored Magic Border |

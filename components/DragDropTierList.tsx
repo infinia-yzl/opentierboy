@@ -6,6 +6,7 @@ import Item from "@/models/Item";
 import EditableLabel from '../components/EditableLabel';
 import {RowGrip, RowStack} from '../components/RowHandle';
 import ItemTile from "@/components/ItemTile";
+import {MagicBorder} from "@/components/MagicBorder";
 import {FirstDragHint} from "@/components/EditorTips";
 import {getTierColour, getTierGradient} from "@/lib/utils";
 import {findItemToDelete} from "@/lib/tierList";
@@ -381,10 +382,12 @@ const RowList: React.FC<{children: React.ReactNode}> = ({children}) => {
     // transitions back to the blur made the drop animation slow.
     // In a frame layout the rows keep their size; only when they alone are taller than the frame
     // do they scroll inside it (owner decision, 2026-11-01).
-    <div className="w-full stage:min-h-0 stage:overflow-y-auto stage:overflow-x-hidden" data-dragging={dragging || undefined}>
-      <div className="border-t border-black/10 dark:border-white/10 [--row-gutter:28px] pointer-coarse:[--row-gutter:44px] ml-[max(0px,calc(var(--row-gutter)-(100vw-100%)/2))] stage:ml-0">
-        {children}
-      </div>
+    <div className="w-full stage:min-h-0 stage:overflow-y-auto stage:overflow-x-hidden magic-border:stage:-m-3 magic-border:stage:w-[calc(100%+24px)]" data-dragging={dragging || undefined}>
+      <MagicBorder className="[--row-gutter:28px] pointer-coarse:[--row-gutter:44px]">
+        <div className="border-t border-black/10 dark:border-white/10 ml-[max(0px,calc(var(--row-gutter)-(100vw-100%)/2))] magic-border:ml-(--row-gutter) stage:ml-0">
+          {children}
+        </div>
+      </MagicBorder>
     </div>
   );
 };

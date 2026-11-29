@@ -11,6 +11,7 @@ import {DeviceImages} from './device-images';
 import {SnapshotFiles} from './snapshot-files';
 import {SharePanel} from './share-panel';
 import {Zen} from './zen';
+import {MagicBorder} from './magic-border';
 import {Extractor} from './extractor';
 
 export interface Size {
@@ -53,6 +54,7 @@ export class TierListPage {
   readonly files: SnapshotFiles;
   readonly share: SharePanel;
   readonly zen: Zen;
+  readonly magicBorder: MagicBorder;
 
   constructor(page: Page) {
     this.page = page;
@@ -78,6 +80,7 @@ export class TierListPage {
     this.files = new SnapshotFiles(this);
     this.share = new SharePanel(this);
     this.zen = new Zen(this);
+    this.magicBorder = new MagicBorder(this);
   }
 
   async goto(path: string, state?: string) {

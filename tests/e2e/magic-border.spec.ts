@@ -1,0 +1,169 @@
+import type {Page, TestInfo} from '@playwright/test';
+import type {StripReading} from '@/lib/strip';
+import {
+  LOOK_NAMES, magicBorderModel, magicBorderViewOf, STORED_LOOK, type MagicBorderEvent, type MagicBorderLook, type MagicBorderSnapshot, type MagicBorderView,
+} from '../models/magic-border';
+import type {SitePage} from '../pages/site-page';
+import type {TierListPage} from '../pages/tier-list-page';
+import {packageItemId, rankingState} from '../support/links';
+import {attachCoverage, MODEL_PART_TIMEOUT, walkModel, walkParts} from '../support/machines';
+import {modelSut} from '../support/model-sut';
+import {expect, test} from '../support/test';
+
+const TANKS = '/rank/overwatch/tank';
+const TITLE = 'Tanks, season 9';
+const RANKED = {S: ['Winston', 'D.Va'], A: ['Zarya'], C: ['Roadhog', 'Orisa', 'Sigma']};
+const UNRANKED = ['Ramattra', 'Mauga'];
+const LIST = rankingState('image-overwatch', {...RANKED, '': UNRANKED}, TITLE);
+const LOOKS: MagicBorderLook[] = ['starry', 'screentone', 'speed'];
+
+const items = (names: readonly string[]) => names.map((name) => ({id: packageItemId('image-overwatch', name), ink: false}));
+
+const HELD_LIST: StripReading = {
+  ok: true,
+  list: {
+    title: TITLE,
+    titleCut: false,
+    rows: [
+      {name: 'S', items: items(RANKED.S)},
+      {name: 'A', items: items(RANKED.A)},
+      {name: 'B', items: []},
+      {name: 'C', items: items(RANKED.C)},
+      {name: 'F', items: []},
+    ],
+    unranked: items(UNRANKED),
+  },
+};
+
+test.describe('magic border', () => {
+  test.describe('strip', () => {
+    for (const look of LOOKS) {
+      test(`renders a ${look} strip with the title, the rows and each item in it when the user chooses ${LOOK_NAMES[look]}`, async ({site, tierList}) => {
+        await tierList.goto(TANKS, LIST);
+        await site.appearanceMenuReady();
+        if (look !== 'starry') await site.chooseMagicBorder(LOOK_NAMES[look]);
+        await tierList.magicBorder.expectList(look, HELD_LIST);
+        for (const other of LOOKS.filter((name) => name !== look)) {
+          expect((await tierList.magicBorder.read(other)).ok, `the strip read as ${other}`).toBe(false);
+        }
+      });
+    }
+
+    test('renders a strip with the new title in it when the user renames the list', async ({tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await tierList.magicBorder.expectList('starry', HELD_LIST);
+      await tierList.setTitle('Tanks, season 10');
+      await tierList.magicBorder.expectList('starry', {ok: true, list: {...(HELD_LIST.ok ? HELD_LIST.list : null)!, title: 'Tanks, season 10'}});
+    });
+
+    test('renders a strip with the list in it at its new size when the window becomes 900 px wide', async ({page, tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await tierList.magicBorder.expectList('starry', HELD_LIST);
+      const before = await tierList.magicBorder.stripBox();
+      await page.setViewportSize({width: 900, height: 720});
+      await expect.poll(async () => (await tierList.magicBorder.stripBox()).width).toBeLessThan(before.width);
+      await tierList.magicBorder.expectList('starry', HELD_LIST);
+    });
+  });
+
+  test.describe('warning', () => {
+    test('renders the warning with the focus on the button that leaves the border on when the user chooses Off', async ({site, tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await site.appearanceMenuReady();
+      await site.chooseMagicBorder('Off');
+      await expect(site.magicBorderWarning).toBeVisible();
+      await expect(site.magicBorderWarning).toContainText('Some features will stop working.');
+      await expect(site.keepMagicBorderButton).toBeFocused();
+      await expect(site.dontRemindCheckbox).not.toBeChecked();
+      await site.keepMagicBorderButton.click();
+      await expect(site.magicBorderWarning).toBeHidden();
+      await tierList.magicBorder.expectList('starry', HELD_LIST);
+    });
+
+    test('renders no strip and no warning on the next Off when the user ticks the checkbox and turns the border off', async ({site, tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await site.appearanceMenuReady();
+      await site.chooseMagicBorder('Off');
+      await site.dontRemindCheckbox.check();
+      await site.turnMagicBorderOffButton.click();
+      await tierList.magicBorder.expectNoStrip();
+      await site.chooseMagicBorder('Screentone');
+      await tierList.magicBorder.expectList('screentone', HELD_LIST);
+      await site.chooseMagicBorder('Off');
+      await expect(site.magicBorderWarning).toBeHidden();
+      await tierList.magicBorder.expectNoStrip();
+    });
+
+    test('renders the strip and Starry checked when the user closes the warning with Escape', async ({page, site, tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await site.appearanceMenuReady();
+      await site.chooseMagicBorder('Off');
+      await expect(site.magicBorderWarning).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(site.magicBorderWarning).toBeHidden();
+      await tierList.magicBorder.expectList('starry', HELD_LIST);
+      expect(await site.checkedMagicBorder()).toEqual(['Starry']);
+    });
+  });
+
+  test.describe('model', () => {
+    const expectMagicBorder = async (site: SitePage, tierList: TierListPage, view: MagicBorderView) => {
+      if (view.warning === 'closed') {
+        await expect(site.magicBorderWarning).toBeHidden();
+      } else {
+        await expect(site.magicBorderWarning).toBeVisible();
+        await expect(site.keepMagicBorderButton).toBeVisible();
+        if (view.warning === 'ticked') await expect(site.dontRemindCheckbox).toBeChecked();
+        else await expect(site.dontRemindCheckbox).not.toBeChecked();
+      }
+      if (view.warning === 'closed') {
+        if (view.look === 'off') await tierList.magicBorder.expectNoStrip();
+        else await tierList.magicBorder.expectList(view.look, HELD_LIST);
+      }
+      expect(await site.storedValue('otb-magic-border'), 'the stored Magic Border').toBe(STORED_LOOK[view.look]);
+      expect(await site.storedValue('otb-magic-border-reminder'), 'the stored reminder').toBe(view.reminds ? null : 'off');
+      if (view.warning === 'closed') expect(await site.checkedMagicBorder(), 'the checked Magic Border choice').toEqual([LOOK_NAMES[view.look]]);
+    };
+
+    const magicBorderSut = (site: SitePage, tierList: TierListPage, page: Page, testInfo: TestInfo) => {
+      const inAppearanceMenu = (choose: () => Promise<void>) => async () => {
+        await site.appearanceMenuReady();
+        await choose();
+      };
+      return modelSut<MagicBorderSnapshot, MagicBorderEvent>(page, {
+        reset: async () => {
+          await tierList.openAsNewBrowser(TANKS, LIST);
+          await site.appearanceMenuReady();
+        },
+        events: {
+          CHOOSE_STARRY: inAppearanceMenu(() => site.chooseMagicBorder('Starry')),
+          CHOOSE_SCREENTONE: inAppearanceMenu(() => site.chooseMagicBorder('Screentone')),
+          CHOOSE_SPEED_LINES: inAppearanceMenu(() => site.chooseMagicBorder('Speed lines')),
+          CHOOSE_OFF: inAppearanceMenu(() => site.chooseMagicBorder('Off')),
+          TICK_DONT_REMIND: () => site.dontRemindCheckbox.check(),
+          UNTICK_DONT_REMIND: () => site.dontRemindCheckbox.uncheck(),
+          KEEP: () => site.keepMagicBorderButton.click(),
+          TURN_OFF: () => site.turnMagicBorderOffButton.click(),
+          RELOAD: async () => {
+            await tierList.reload();
+            await site.appearanceMenuReady();
+          },
+        },
+        states: {
+          '*': (_page, snapshot) => expectMagicBorder(site, tierList, magicBorderViewOf(snapshot)),
+        },
+        testInfo,
+        step: (name, body) => test.step(name, body),
+      });
+    };
+
+    test.describe.configure({retries: 0});
+    for (const part of walkParts(magicBorderModel)) {
+      test(`renders each state of the magic border machine when the user walks every transition (${part.name})`, async ({site, tierList, page}, testInfo) => {
+        test.setTimeout(MODEL_PART_TIMEOUT);
+        const coverage = await walkModel(magicBorderModel, magicBorderSut(site, tierList, page, testInfo), part);
+        await attachCoverage(testInfo, magicBorderModel, coverage, part);
+      });
+    }
+  });
+});
