@@ -36,21 +36,39 @@ const SHAPES: Readonly<Record<StripLook, LookShape>> = Object.freeze({
   speed: {along: 4, rows: 1, zigzag: false},
 });
 
-const SIDES: readonly StripSide[] = ['top', 'right', 'bottom', 'left'];
-
-interface LocalBox {
+export interface StripLocalBox {
   readonly from: number;
   readonly to: number;
   readonly near: number;
   readonly far: number;
 }
 
-function sideCells(look: StripLook, length: number): LocalBox[] {
+export interface StripPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+export const STRIP_SIDES: readonly StripSide[] = ['top', 'right', 'bottom', 'left'];
+
+export function stripSideLength(side: StripSide, width: number, height: number): number {
+  return side === 'top' || side === 'bottom' ? width : height;
+}
+
+export function stripPoint(side: StripSide, along: number, across: number, width: number, height: number): StripPoint {
+  const outerWidth = width + 2 * STRIP_THICKNESS;
+  const outerHeight = height + 2 * STRIP_THICKNESS;
+  if (side === 'top') return {x: STRIP_THICKNESS + along, y: across};
+  if (side === 'right') return {x: outerWidth - across, y: STRIP_THICKNESS + along};
+  if (side === 'bottom') return {x: STRIP_THICKNESS + width - along, y: outerHeight - across};
+  return {x: across, y: STRIP_THICKNESS + height - along};
+}
+
+export function stripSideCells(look: StripLook, length: number): StripLocalBox[] {
   const shape = SHAPES[look];
   const columns = Math.floor(length / shape.along);
   const pitch = length / columns;
   const depth = STRIP_THICKNESS / shape.rows;
-  const cells: LocalBox[] = [];
+  const cells: StripLocalBox[] = [];
   for (let column = 0; column < columns; column++) {
     const rows = shape.zigzag ? [column % shape.rows] : Array.from({length: shape.rows}, (_, row) => row);
     for (const row of rows) {
@@ -60,15 +78,10 @@ function sideCells(look: StripLook, length: number): LocalBox[] {
   return cells;
 }
 
-function placed(side: StripSide, box: LocalBox, width: number, height: number): StripCellPlace {
-  const outerWidth = width + 2 * STRIP_THICKNESS;
-  const outerHeight = height + 2 * STRIP_THICKNESS;
-  const along = box.to - box.from;
-  const across = box.far - box.near;
-  if (side === 'top') return {side, x: STRIP_THICKNESS + box.from, y: box.near, width: along, height: across};
-  if (side === 'right') return {side, x: outerWidth - box.far, y: STRIP_THICKNESS + box.from, width: across, height: along};
-  if (side === 'bottom') return {side, x: STRIP_THICKNESS + width - box.to, y: outerHeight - box.far, width: along, height: across};
-  return {side, x: box.near, y: STRIP_THICKNESS + height - box.to, width: across, height: along};
+function placed(side: StripSide, box: StripLocalBox, width: number, height: number): StripCellPlace {
+  const first = stripPoint(side, box.from, box.near, width, height);
+  const second = stripPoint(side, box.to, box.far, width, height);
+  return {side, x: Math.min(first.x, second.x), y: Math.min(first.y, second.y), width: Math.abs(second.x - first.x), height: Math.abs(second.y - first.y)};
 }
 
 export function stripLayout(look: StripLook, width: number, height: number): StripLayout {
@@ -80,7 +93,7 @@ export function stripLayout(look: StripLook, width: number, height: number): Str
     width: outerWidth,
     height: outerHeight,
     corners: [corner(0, 0), corner(outerWidth - STRIP_THICKNESS, 0), corner(outerWidth - STRIP_THICKNESS, outerHeight - STRIP_THICKNESS), corner(0, outerHeight - STRIP_THICKNESS)],
-    cells: SIDES.flatMap(side => sideCells(look, side === 'top' || side === 'bottom' ? width : height).map(box => placed(side, box, width, height))),
+    cells: STRIP_SIDES.flatMap(side => stripSideCells(look, stripSideLength(side, width, height)).map(box => placed(side, box, width, height))),
   };
 }
 

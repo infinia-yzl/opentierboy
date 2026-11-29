@@ -6,7 +6,7 @@ append-only: `npm run check:fixtures` fails when an entry changes, moves or disa
 
 | File | Holds |
 | --- | --- |
-| `v1.json` | Codes of format version 1 and the list that each one stands for. `cells` is the number of cells of the strip, `code` is the code in hex (data bytes, then check bytes), `list` is what `readStrip` returns. |
+| `v1.json` | Codes of format version 1 and the list that each one stands for. `cells` is the number of cells of the strip, `code` is the bytes that the cells hold, in hex (the data bytes and the check bytes, combined with the mask), `list` is what `readStrip` returns. |
 | `item-numbers.json` | The set number and the item number of every item id, as the strip writes them. The numbers come from the order of the ids in `image-registry.lock.json`. |
 
 `tests/unit/fixtures/strip.test.ts` reads both files.

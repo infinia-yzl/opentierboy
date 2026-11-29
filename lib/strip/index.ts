@@ -8,6 +8,8 @@ export type {ItemNumber, ItemNumbers, NumberedItem} from './itemNumbers';
 export {NO_ITEM_NUMBERS, createItemNumbers, registryItemNumbers} from './itemNumbers';
 export type {StripBox, StripCellPlace, StripLayout, StripLook, StripSide} from './layout';
 export {STRIP_LOOKS, STRIP_THICKNESS, stripCellCount, stripLayout} from './layout';
+export type {StripColours, StripDrawing, StripShape} from './marks';
+export {STRIP_COLOURS, stripDrawing} from './marks';
 
 export interface CodeShape {
   readonly total: number;
@@ -23,6 +25,22 @@ export type StripCells =
 
 export type StripReading = ReadResult | {readonly ok: false; readonly code: 'no-room'};
 
+const MASK_SEED = 0x4f544231;
+
+function maskBytes(): Uint8Array {
+  const bytes = new Uint8Array(MAX_CODE_BYTES);
+  let state = MASK_SEED;
+  for (let index = 0; index < bytes.length; index++) {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    bytes[index] = state & 0xff;
+  }
+  return bytes;
+}
+
+export const STRIP_MASK: Uint8Array = maskBytes();
+
 export function codeShape(cells: number): CodeShape | undefined {
   if (!Number.isInteger(cells) || cells < 0) throw new RangeError('The number of cells must be a whole number.');
   const total = Math.min(MAX_CODE_BYTES, Math.floor(cells / 8));
@@ -35,7 +53,7 @@ export function writeStrip(list: StripList, cells: number, numbers: ItemNumbers 
   if (shape === undefined) return {ok: false, code: 'no-room'};
   const data = writeStripData(list, shape.data, numbers);
   if (!data.ok) return data;
-  const code = addCheckBytes(data.bytes, shape.check);
+  const code = addCheckBytes(data.bytes, shape.check).map((byte, index) => byte ^ STRIP_MASK[index]);
   const bits = shape.total * 8;
   const values = Uint8Array.from({length: cells}, (_, index) => {
     const bit = index % bits;
@@ -63,6 +81,7 @@ export function readStrip(cells: ArrayLike<number | undefined>, numbers: ItemNum
       if (value === undefined) known = false;
       else code[byte] |= value << (7 - place);
     }
+    code[byte] ^= STRIP_MASK[byte];
     if (!known) lost.push(byte);
   }
   const recovered = recoverData(code, shape.check, lost);

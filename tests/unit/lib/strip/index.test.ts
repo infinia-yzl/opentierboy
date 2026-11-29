@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {type Cell, type StripList, codeShape, createItemNumbers, readStrip, writeStrip} from '@/lib/strip';
+import {type Cell, type StripList, STRIP_MASK, codeShape, createItemNumbers, readStrip, writeStrip} from '@/lib/strip';
 import {seededRandom} from '../../support/random-states';
 
 const NUMBERS = createItemNumbers(Array.from({length: 30}, (_, index) => ({id: `image-game-${index}.webp`, set: 'image-game'})));
@@ -52,6 +52,14 @@ describe('codeShape', () => {
   });
 });
 
+describe('STRIP_MASK', () => {
+  it('returns 255 bytes that start with 184, 58, 75, 241, 197, 147, 133, 55 and end with 59 when read', () => {
+    expect(STRIP_MASK.length).toBe(255);
+    expect(Array.from(STRIP_MASK.subarray(0, 8))).toEqual([184, 58, 75, 241, 197, 147, 133, 55]);
+    expect(STRIP_MASK[254]).toBe(59);
+  });
+});
+
 describe('writeStrip', () => {
   it('returns 1 value of 0 or 1 per cell and the shape of the code when a list is written into 880 cells', () => {
     const result = writeStrip(LIST, 880, NUMBERS);
@@ -61,8 +69,15 @@ describe('writeStrip', () => {
     expect(result.ok && result.written).toEqual({itemIds: true, ink: true, title: true, rowNames: true, itemNames: 0});
   });
 
-  it('returns the version bits 001 in the first 3 cells when a list is written', () => {
-    expect(Array.from(cellsOf(LIST, 880).subarray(0, 3))).toEqual([0, 0, 1]);
+  it('returns the first byte 0x39 XOR the mask byte 184, highest bit first, in the first 8 cells when a list is written', () => {
+    expect(Array.from(cellsOf(LIST, 880).subarray(0, 8))).toEqual([1, 0, 0, 0, 0, 0, 0, 1]);
+  });
+
+  it('returns between 45% and 55% of the cells as 1 when an empty list is written into 2,040 cells', () => {
+    const cells = cellsOf({title: '', rows: [], unranked: []}, 2040);
+    const ones = cells.reduce((sum, value) => sum + value, 0);
+    expect(ones / cells.length).toBeGreaterThan(0.45);
+    expect(ones / cells.length).toBeLessThan(0.55);
   });
 
   it('returns the code again from its first cell when the strip has more cells than the code', () => {
