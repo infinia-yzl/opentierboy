@@ -2,7 +2,7 @@ import {createMachine} from 'xstate';
 
 export const writeLineMachine = createMachine({
   id: 'write-line',
-  description: 'The line of waiting history writes, with a budget of 2 writes per window. A change shows on screen at once. The first 2 changes of a window are saved at once, and a later change waits until the window has passed. Each change becomes its own version in the tab’s history. Back undoes the newest waiting change. Versions are numbered from 1, the list as opened.',
+  description: 'The line of waiting history writes, with a budget of 2 writes per window. A change shows on screen at once. The first 2 changes of a window are saved at once, and a later change waits until the window has passed. Each change becomes its own version in the tab’s history. Back undoes the newest waiting change. While a change waits, the toast "Saving changes" shows a bar with the share of the waiting changes that are saved; the toast closes when no change waits. Versions are numbered from 1, the list as opened.',
   initial: 'opened',
   states: {
     opened: {
@@ -65,7 +65,7 @@ export const writeLineMachine = createMachine({
       on: {WINDOW_PASSES: {target: 'halfSaved'}},
     },
     halfSaved: {
-      description: 'After one window: version 5 on screen, version 4 in the address, 4 entries. Version 5 waits for the next window.',
+      description: 'After one window: version 5 on screen, version 4 in the address, 4 entries. Version 5 waits for the next window, and the bar of the toast stands at 2 of 3.',
       on: {WINDOW_PASSES: {target: 'fiveSaved'}},
     },
     plainBack: {

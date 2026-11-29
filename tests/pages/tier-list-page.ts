@@ -180,6 +180,20 @@ export class TierListPage {
     await this.page.clock.fastForward(HISTORY_WINDOW_MS);
   }
 
+  get savingToast(): Locator {
+    return this.toast('Saving changes');
+  }
+
+  async expectSavingToast(saving: readonly [sent: number, total: number] | null) {
+    if (!saving) {
+      await expect(this.savingToast, 'the toast "Saving changes" should be closed while no change waits').toHaveCount(0);
+      return;
+    }
+    const bar = this.savingToast.getByRole('progressbar', {name: 'Changes saved'});
+    await expect(bar, `the bar should say that ${saving[0]} of ${saving[1]} changes are saved`).toHaveAttribute('aria-valuenow', String(saving[0]));
+    await expect(bar, `the bar should count ${saving[1]} waiting changes in all`).toHaveAttribute('aria-valuemax', String(saving[1]));
+  }
+
   async hidePage() {
     await this.page.evaluate(() => {
       Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});

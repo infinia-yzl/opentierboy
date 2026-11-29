@@ -10,33 +10,34 @@ export interface WriteLineView {
   readonly screen: number;
   readonly address: number;
   readonly entries: number;
+  readonly saving: readonly [sent: number, total: number] | null;
 }
 
 export const WRITES_PER_WINDOW = 2;
 
 const VIEWS: Readonly<Record<string, WriteLineView>> = {
-  opened: {screen: 1, address: 1, entries: 1},
-  oneSaved: {screen: 2, address: 2, entries: 2},
-  twoSaved: {screen: 3, address: 3, entries: 3},
-  oneWaits: {screen: 4, address: 3, entries: 3},
-  twoWait: {screen: 5, address: 3, entries: 3},
-  fourSaved: {screen: 4, address: 4, entries: 4},
-  fiveSaved: {screen: 5, address: 5, entries: 5},
-  threeSaved: {screen: 3, address: 3, entries: 3},
-  backWithOne: {screen: 3, address: 2, entries: 3},
-  forwardOntoWaiting: {screen: 3, address: 3, entries: 3},
-  backWithTwo: {screen: 4, address: 2, entries: 3},
-  backTwice: {screen: 3, address: 1, entries: 3},
-  forwardWithTwo: {screen: 4, address: 3, entries: 3},
-  changeAfterBack: {screen: 5, address: 2, entries: 3},
-  halfSaved: {screen: 5, address: 4, entries: 4},
-  plainBack: {screen: 2, address: 2, entries: 3},
-  waitsAfterPlainBack: {screen: 3, address: 2, entries: 3},
-  reloaded: {screen: 3, address: 3, entries: 3},
-  savedWhenHidden: {screen: 5, address: 5, entries: 4},
-  shownAgain: {screen: 5, address: 5, entries: 4},
-  backAfterHidden: {screen: 3, address: 3, entries: 4},
-  savedWhenHiddenAfterBack: {screen: 4, address: 4, entries: 3},
+  opened: {screen: 1, address: 1, entries: 1, saving: null},
+  oneSaved: {screen: 2, address: 2, entries: 2, saving: null},
+  twoSaved: {screen: 3, address: 3, entries: 3, saving: null},
+  oneWaits: {screen: 4, address: 3, entries: 3, saving: [0, 1]},
+  twoWait: {screen: 5, address: 3, entries: 3, saving: [0, 2]},
+  fourSaved: {screen: 4, address: 4, entries: 4, saving: null},
+  fiveSaved: {screen: 5, address: 5, entries: 5, saving: null},
+  threeSaved: {screen: 3, address: 3, entries: 3, saving: null},
+  backWithOne: {screen: 3, address: 2, entries: 3, saving: [0, 1]},
+  forwardOntoWaiting: {screen: 3, address: 3, entries: 3, saving: [0, 1]},
+  backWithTwo: {screen: 4, address: 2, entries: 3, saving: [0, 2]},
+  backTwice: {screen: 3, address: 1, entries: 3, saving: [0, 2]},
+  forwardWithTwo: {screen: 4, address: 3, entries: 3, saving: [0, 2]},
+  changeAfterBack: {screen: 5, address: 2, entries: 3, saving: [0, 3]},
+  halfSaved: {screen: 5, address: 4, entries: 4, saving: [2, 3]},
+  plainBack: {screen: 2, address: 2, entries: 3, saving: null},
+  waitsAfterPlainBack: {screen: 3, address: 2, entries: 3, saving: [0, 1]},
+  reloaded: {screen: 3, address: 3, entries: 3, saving: null},
+  savedWhenHidden: {screen: 5, address: 5, entries: 4, saving: null},
+  shownAgain: {screen: 5, address: 5, entries: 4, saving: null},
+  backAfterHidden: {screen: 3, address: 3, entries: 4, saving: null},
+  savedWhenHiddenAfterBack: {screen: 4, address: 4, entries: 3, saving: null},
 };
 
 export function writeLineViewOf(snapshot: WriteLineSnapshot): WriteLineView {

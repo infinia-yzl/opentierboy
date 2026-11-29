@@ -314,6 +314,7 @@ test.describe('history', () => {
             await expectAddress(page, opened, view.address);
             await expect.poll(() => tierList.historyLength(), {message: `the tab's history should hold ${view.entries} entries of the list`})
               .toBe(entries + view.entries - 1);
+            await tierList.expectSavingToast(view.saving);
           },
         },
         testInfo,
@@ -391,8 +392,10 @@ test.describe('history', () => {
       await tierList.drag.dragFirstUnrankedItemToTierOnScreen('A');
       await expectScreen(tierList, 2);
       expect(page.url()).toBe(opened);
+      await tierList.expectSavingToast([0, 1]);
       await tierList.passHistoryWindow();
       await expectAddress(page, opened, 2);
+      await tierList.expectSavingToast(null);
       await tierList.goBack();
       await expectScreen(tierList, 1);
       await expect(page).toHaveURL(opened);

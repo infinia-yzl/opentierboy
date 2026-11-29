@@ -225,6 +225,8 @@ them, and it does not check how they do it.
   use the actions whose names end in `OnScreen` (`dragFirstUnrankedItemToTierOnScreen`,
   `setTitleOnScreen`, `chooseLabelPositionOnScreen`): they return when the screen shows the
   change, and the test then asserts the screen and the address one by one.
+  `tierList.expectSavingToast([sent, total])` asserts the bar of the toast "Saving changes", and
+  `expectSavingToast(null)` asserts that the toast is closed.
   `tierList.hidePage()` and `tierList.showPage()` tell the page that its tab is hidden or shown,
   and `prepareListWriteRefusals` with `refuseNextListWrite` makes the browser refuse or ignore
   the next write.
