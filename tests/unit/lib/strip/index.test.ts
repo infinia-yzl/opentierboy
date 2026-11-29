@@ -15,6 +15,7 @@ const LIST: StripList = {
 
 const READ = {
   title: 'Weapons, season 9',
+  titleCut: false,
   rows: LIST.rows.map(row => ({name: row.name, items: row.items.map(item => ({id: item.id, ink: item.ink}))})),
   unranked: LIST.unranked.map(item => ({id: item.id, ink: false})),
 };
@@ -88,8 +89,8 @@ describe('writeStrip', () => {
 
   it('returns no-room when the strip has 95 cells or the counts need more than the data bytes', () => {
     expect(writeStrip(LIST, 95, NUMBERS)).toEqual({ok: false, code: 'no-room'});
-    expect(writeStrip(LIST, 159, NUMBERS)).toEqual({ok: false, code: 'no-room'});
-    expect(writeStrip(LIST, 160, NUMBERS).ok).toBe(true);
+    expect(writeStrip(LIST, 175, NUMBERS)).toEqual({ok: false, code: 'no-room'});
+    expect(writeStrip(LIST, 176, NUMBERS).ok).toBe(true);
   });
 
   it('returns too-large when the list has 100 rows', () => {

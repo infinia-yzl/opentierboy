@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 214 |
+| RED: the walk failed on the changed value | 219 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN.
@@ -317,14 +317,19 @@ Three checks that an earlier run found GREEN are gone from the code, since anoth
 | `lib/strip/format.ts` | reader: invalid UTF-8 passes | RED | 2 tests; first: "returns malformed when the bytes have a title that is not UTF-8" |
 | `lib/strip/format.ts` | reader: both name flags pass | RED | 1 test; first: "returns malformed when the bytes have the standard-names flag with the names-left-out flag" |
 | `lib/strip/format.ts` | reader: non-zero padding passes | RED | 1 test; first: "returns malformed when the bytes have a non-zero byte in the padding" |
-| `lib/strip/format.ts` | writer: no title-left-out flag | RED | 6 tests; first: "returns the title-left-out flag and no title when the title needs 1 byte more than the room" |
-| `lib/strip/format.ts` | writer: the title is written without a look at the room | RED | 8 tests; first: "returns the title-left-out flag and no title when the title needs 1 byte more than the room" |
-| `lib/strip/format.ts` | writer: no-room when the counts end at the checksum | RED | 3 tests; first: "returns the title-left-out flag when the counts and the checksum fill the room" |
-| `lib/strip/format.ts` | writer: no refusal of a room under 6 bytes | RED | 1 test; first: "returns damaged when given fewer than 6 bytes" |
-| `lib/strip/format.ts` | writer: a field may end 1 byte past the room | RED | 5 tests; first: "returns the title-left-out flag and no title when the title needs 1 byte more than the room" |
-| `lib/strip/format.ts` | reader: a title is read after the title-left-out flag | RED | 7 tests; first: "returns its recorded list when readStrip reads the cells of overwatch-every-hero-title-left-out" |
-| `lib/strip/format.ts` | reader: a title that was left out is returned as an empty title | RED | 6 tests; first: "returns its recorded list when readStrip reads the cells of overwatch-every-hero-title-left-out" |
-| `lib/strip/format.ts` | reader: the title-left-out flag has another bit | RED | 12 tests; first: "returns its recorded list when readStrip reads the cells of overwatch-every-hero-title-left-out" |
+| `lib/strip/format.ts` | writer: no title-cut flag | RED | 6 tests; first: "returns the title-cut flag and the title without its last letter when the title needs 1 byte more than the room" |
+| `lib/strip/format.ts` | writer: a title cut inside a letter of 4 bytes | RED | 2 tests; first: "returns a title cut between letters when the next letter has 3 bytes or is an emoji of 4 bytes" |
+| `lib/strip/format.ts` | writer: a cut title leaves 1 byte unused | RED | 3 tests; first: "returns the title-cut flag and the title without its last letter when the title needs 1 byte more than the room" |
+| `lib/strip/format.ts` | writer: no room kept for the title's length byte | RED | 4 tests; first: "returns no-room when the counts, the length byte of the title and the checksum need 1 byte more than the room" |
+| `lib/strip/format.ts` | writer: item numbers and the ink map may take the title's length byte | RED | 3 tests; first: "returns no item numbers when the item numbers and the length byte of the title need more than the room" |
+| `lib/strip/format.ts` | writer: the title keeps 15 bytes before the row names | RED | 1 test; first: "returns the whole title and the names-left-out flag when the names and 16 bytes for the title pass the room by 1 byte" |
+| `lib/strip/format.ts` | writer: the title keeps 17 bytes before the row names | RED | 1 test; first: "returns the row names and a title cut to 15 letters when the names and 16 bytes for the title end at the checksum" |
+| `lib/strip/format.ts` | writer: row names only beside a whole title | RED | 1 test; first: "returns the row names and a title cut to 15 letters when the names and 16 bytes for the title end at the checksum" |
+| `lib/strip/format.ts` | writer: a short title keeps 16 bytes too | RED | 6 tests; first: "returns a title of 2 letters whole with the row names, or without them, when the room shrinks by 1 byte" |
+| `lib/strip/format.ts` | writer: the title takes the room of the row names | RED | 2 tests; first: "returns the row names and a title cut to 15 letters when the names and 16 bytes for the title end at the checksum" |
+| `lib/strip/format.ts` | reader: titleCut always false | RED | 8 tests; first: "returns its recorded list when readStrip reads the cells of overwatch-every-hero-title-cut" |
+| `lib/strip/format.ts` | shownTitle: a space stays before the dots | RED | 1 test; first: "returns the title with three dots and without a space before them when the title was cut" |
+| `lib/strip/format.ts` | shownTitle: dots on a whole title | RED | 2 tests; first: "returns the title with three dots and without a space before them when the title was cut" |
 | `lib/strip/index.ts` | data bytes rounded up | RED | 10 tests; first: "returns its recorded list when readStrip reads the cells of row-names-left-out" |
 | `lib/strip/index.ts` | cells written lowest bit first | RED | 9 tests; first: "returns the version bits 001 in the first 3 cells when a list is written" |
 | `lib/strip/index.ts` | no copy of the code after its end | RED | 2 tests; first: "returns the code again from its first cell when the strip has more cells than the code" |

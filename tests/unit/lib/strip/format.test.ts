@@ -10,6 +10,7 @@ import {
   STRIP_LIMITS,
   STRIP_VERSION,
   readStripData,
+  shownTitle,
   writeStripData,
 } from '@/lib/strip/format';
 import {createItemNumbers} from '@/lib/strip/itemNumbers';
@@ -70,22 +71,47 @@ describe('writeStripData', () => {
     });
   });
 
-  it('returns the title-left-out flag and no title when the title needs 1 byte more than the room', () => {
+  it('returns the title-cut flag and the title without its last letter when the title needs 1 byte more than the room', () => {
     expect(writeStripData(FIVE_ROWS, 19)).toEqual({
       ok: true,
-      bytes: sealed([0x2c, ...FIVE_ROWS_HEAD.slice(1)], 19),
+      bytes: sealed([0x2c, ...FIVE_ROWS_HEAD.slice(1), 8, ...utf8('Best map')], 19),
       written: {itemIds: false, ink: false, title: false, rowNames: true},
     });
   });
 
-  it('returns the title-left-out flag when the counts and the checksum fill the room', () => {
-    expect(Array.from(written(FIVE_ROWS, 10))).toEqual(Array.from(sealed([0x2c, ...FIVE_ROWS_HEAD.slice(1)], 10)));
+  it('returns the title-cut flag and a title of 0 letters when only the length byte of the title has room', () => {
+    expect(Array.from(written(FIVE_ROWS, 11))).toEqual(Array.from(sealed([0x2c, ...FIVE_ROWS_HEAD.slice(1), 0], 11)));
   });
 
-  it('returns a title of 3 letters of 3 bytes whole, or the title-left-out flag, when the room shrinks by 1 byte', () => {
-    const list: StripList = {title: '日本語', rows: [], unranked: []};
-    expect(Array.from(written(list, 15))).toEqual(Array.from(sealed([0x20, 0, 0, 9, ...utf8('日本語')], 15)));
-    expect(Array.from(written(list, 14))).toEqual(Array.from(sealed([0x24, 0, 0], 14)));
+  it('returns a title cut between letters when the next letter has 3 bytes or is an emoji of 4 bytes', () => {
+    const list = (title: string): StripList => ({title, rows: [], unranked: []});
+    expect(Array.from(written(list('日本語'), 11))).toEqual(Array.from(sealed([0x24, 0, 0, 3, ...utf8('日'), 0, 0], 11)));
+    expect(Array.from(written(list('a😀b'), 10))).toEqual(Array.from(sealed([0x24, 0, 0, 1, 0x61, 0, 0, 0], 10)));
+    expect(Array.from(written(list('a😀b'), 11))).toEqual(Array.from(sealed([0x24, 0, 0, 5, ...utf8('a😀'), 0], 11)));
+  });
+
+  it('returns the row names and a title cut to 15 letters when the names and 16 bytes for the title end at the checksum', () => {
+    const list: StripList = {title: 'Twenty letters long!', rows: [{name: 'Top', items: []}, {name: 'Low', items: []}], unranked: []};
+    expect(writeStripData(list, 31)).toEqual({
+      ok: true,
+      bytes: sealed([0x24, 2, 0, 0, 0, 15, ...utf8('Twenty letters '), 3, ...utf8('Top'), 3, ...utf8('Low')], 31),
+      written: {itemIds: false, ink: false, title: false, rowNames: true},
+    });
+  });
+
+  it('returns the whole title and the names-left-out flag when the names and 16 bytes for the title pass the room by 1 byte', () => {
+    const list: StripList = {title: 'Twenty letters long!', rows: [{name: 'Top', items: []}, {name: 'Low', items: []}], unranked: []};
+    expect(writeStripData(list, 30)).toEqual({
+      ok: true,
+      bytes: sealed([0x22, 2, 0, 0, 0, 20, ...utf8('Twenty letters long!')], 30),
+      written: {itemIds: false, ink: false, title: true, rowNames: false},
+    });
+  });
+
+  it('returns a title of 2 letters whole with the row names, or without them, when the room shrinks by 1 byte', () => {
+    const list: StripList = {title: 'Hi', rows: [{name: 'Top', items: []}, {name: 'Low', items: []}], unranked: []};
+    expect(Array.from(written(list, 18))).toEqual(Array.from(sealed([0x20, 2, 0, 0, 0, 2, ...utf8('Hi'), 3, ...utf8('Top'), 3, ...utf8('Low')], 18)));
+    expect(Array.from(written(list, 17))).toEqual(Array.from(sealed([0x22, 2, 0, 0, 0, 2, ...utf8('Hi')], 17)));
   });
 
   it('returns zero bytes between the last field and the checksum when room is left', () => {
@@ -160,20 +186,16 @@ describe('writeStripData', () => {
     expect(Array.from(written(list, 12)).slice(3, 5)).toEqual([1, width]);
   });
 
-  it('returns the item numbers and the title-left-out flag when the item numbers end at the checksum', () => {
+  it('returns no item numbers when the item numbers and the length byte of the title need more than the room', () => {
     const list: StripList = {title: 'T', rows: [], unranked: Array.from({length: 10}, (_, index) => fromSet(`image-game-${index}.webp`))};
-    expect(writeStripData(list, 12, NUMBERS)).toEqual({
+    expect(writeStripData(list, 13, NUMBERS)).toEqual({
       ok: true,
-      bytes: sealed([0x34, 0, 10, 1, 4, 0x12, 0x34, 0x56, 0x78, 0x9a], 12),
+      bytes: sealed([0x34, 0, 10, 1, 4, 0x12, 0x34, 0x56, 0x78, 0x9a, 0], 13),
       written: {itemIds: true, ink: false, title: false, rowNames: true},
     });
-  });
-
-  it('returns the title and no item numbers when the item numbers need 1 byte more than the room', () => {
-    const list: StripList = {title: 'T', rows: [], unranked: Array.from({length: 10}, (_, index) => fromSet(`image-game-${index}.webp`))};
-    expect(writeStripData(list, 11, NUMBERS)).toEqual({
+    expect(writeStripData(list, 12, NUMBERS)).toEqual({
       ok: true,
-      bytes: sealed([0x20, 0, 10, 1, 84], 11),
+      bytes: sealed([0x20, 0, 10, 1, 84], 12),
       written: {itemIds: false, ink: false, title: true, rowNames: true},
     });
   });
@@ -192,14 +214,10 @@ describe('writeStripData', () => {
     expect(Array.from(written(list, 14)).slice(0, 7)).toEqual([0x21, 1, 3, 7, 0b01000001, 0b10000000, 0]);
   });
 
-  it('returns the ink map before the title when the room has space for one of them', () => {
+  it('returns no ink flag when the ink map and the length byte of the title need more than the room', () => {
     const list: StripList = {title: '', rows: [], unranked: Array.from({length: 20}, (_, index) => own(index === 3))};
     expect(Array.from(written(list, 9))).toEqual(Array.from(sealed([0x21, 0, 20, 0b00010000, 0, 0, 0], 9)));
-    expect(writeStripData(list, 8)).toEqual({
-      ok: true,
-      bytes: sealed([0x25, 0, 20, 0b00010000, 0, 0], 8),
-      written: {itemIds: false, ink: true, title: false, rowNames: true},
-    });
+    expect(written(list, 8)[0]).toBe(0x20);
     expect(writeStripData(list, 7)).toEqual({
       ok: true,
       bytes: sealed([0x20, 0, 20, 0, 0], 7),
@@ -212,9 +230,9 @@ describe('writeStripData', () => {
     expect(Array.from(written(list, 12)).slice(0, 5)).toEqual([0x20, 1, 0xac, 0x02, 0]);
   });
 
-  it('returns no-room when the counts and the checksum need 1 byte more than the room', () => {
-    expect(writeStripData(FIVE_ROWS, 9)).toEqual({ok: false, code: 'no-room'});
-    expect(writeStripData(FIVE_ROWS, 10).ok).toBe(true);
+  it('returns no-room when the counts, the length byte of the title and the checksum need 1 byte more than the room', () => {
+    expect(writeStripData(FIVE_ROWS, 10)).toEqual({ok: false, code: 'no-room'});
+    expect(writeStripData(FIVE_ROWS, 11).ok).toBe(true);
     expect(writeStripData(FIVE_ROWS, 0)).toEqual({ok: false, code: 'no-room'});
   });
 
@@ -229,6 +247,17 @@ describe('writeStripData', () => {
   it('throws a RangeError when the room is a fraction or negative', () => {
     expect(() => writeStripData(FIVE_ROWS, 20.5)).toThrow(RangeError);
     expect(() => writeStripData(FIVE_ROWS, -1)).toThrow(RangeError);
+  });
+});
+
+describe('shownTitle', () => {
+  it('returns the title with three dots and without a space before them when the title was cut', () => {
+    expect(shownTitle({title: 'Twenty letters ', titleCut: true})).toBe('Twenty letters...');
+    expect(shownTitle({title: '', titleCut: true})).toBe('...');
+  });
+
+  it('returns the title unchanged when the title is whole', () => {
+    expect(shownTitle({title: 'Twenty letters ', titleCut: false})).toBe('Twenty letters ');
   });
 });
 
@@ -247,6 +276,7 @@ describe('readStripData', () => {
       ok: true,
       list: {
         title: 'Best maps',
+        titleCut: false,
         rows: [
           {name: 'S', items: [none, none]},
           {name: 'A', items: [none]},
@@ -259,10 +289,10 @@ describe('readStripData', () => {
     });
   });
 
-  it('returns rows without names and a list without a title when the names-left-out flag and the title-left-out flag are set', () => {
-    expect(readStripData(sealed([0x26, 2, 1, 0, 1], 12))).toEqual({
+  it('returns rows without names and titleCut true when the names-left-out flag and the title-cut flag are set', () => {
+    expect(readStripData(sealed([0x26, 2, 1, 0, 1, 3, ...utf8('Bes')], 12))).toEqual({
       ok: true,
-      list: {rows: [{items: [{ink: false}]}, {items: []}], unranked: [{ink: false}]},
+      list: {title: 'Bes', titleCut: true, rows: [{items: [{ink: false}]}, {items: []}], unranked: [{ink: false}]},
     });
   });
 
@@ -272,6 +302,7 @@ describe('readStripData', () => {
       ok: true,
       list: {
         title: '',
+        titleCut: false,
         rows: [{name: 'Top', items: [{id: 'image-game-0.webp', ink: false}, {ink: false}, {id: 'image-game-199.webp', ink: false}]}],
         unranked: [{ink: false}, {id: 'image-game-126.webp', ink: false}, {id: 'image-game-127.webp', ink: false}],
       },
@@ -281,7 +312,7 @@ describe('readStripData', () => {
   it('returns an item without an id when its number is unknown to this reader', () => {
     expect(readStripData(sealed([0x30, 0, 2, 1, 8, 1, 201, 0, 0], 12), NUMBERS)).toEqual({
       ok: true,
-      list: {title: '', rows: [], unranked: [{id: 'image-game-0.webp', ink: false}, {ink: false}]},
+      list: {title: '', titleCut: false, rows: [], unranked: [{id: 'image-game-0.webp', ink: false}, {ink: false}]},
     });
   });
 
@@ -301,7 +332,7 @@ describe('readStripData', () => {
       return {ink: pick(5) === 0};
     };
     let whole = 0;
-    let withoutTitle = 0;
+    let cut = 0;
     for (let index = 0; index < 400; index++) {
       const standard = pick(2) === 0 ? STANDARD_ROW_NAMES[[3, 5, 7][pick(2)]] : undefined;
       const rowNames = standard ?? Array.from({length: pick(6)}, () => words[pick(words.length - 1)]);
@@ -325,8 +356,10 @@ describe('readStripData', () => {
       const got = [...read.list.rows.flatMap(row => row.items), ...read.list.unranked];
       expect(read.list.rows.map(row => row.items.length)).toEqual(list.rows.map(row => row.items.length));
       expect(read.list.unranked.length).toBe(list.unranked.length);
-      expect(read.list.title, `list ${index}`).toBe(result.written.title ? list.title : undefined);
-      if (!result.written.title) withoutTitle++;
+      expect(read.list.titleCut).toBe(!result.written.title);
+      if (result.written.title) expect(read.list.title).toBe(list.title);
+      else expect(list.title.startsWith(read.list.title) && read.list.title.length < list.title.length, `list ${index}`).toBe(true);
+      if (!result.written.title) cut++;
       expect(read.list.rows.map(row => row.name)).toEqual(list.rows.map(row => (result.written.rowNames ? row.name : undefined)));
       expect(got.map(entry => entry.ink)).toEqual(sent.map(entry => result.written.ink && entry.ink));
       expect(got.some(entry => entry.id !== undefined)).toBe(result.written.itemIds);
@@ -336,7 +369,7 @@ describe('readStripData', () => {
       if (result.written.itemIds && result.written.title && result.written.rowNames) whole++;
     }
     expect(whole).toBeGreaterThan(50);
-    expect(withoutTitle).toBeGreaterThan(5);
+    expect(cut).toBeGreaterThan(5);
   });
 
   it('returns damaged when any single bit of a written list flips', () => {
@@ -351,7 +384,7 @@ describe('readStripData', () => {
   it('returns damaged when given fewer than 6 bytes', () => {
     expect(readStripData(sealed([0x20, 0, 0], 5))).toEqual({ok: false, code: 'damaged'});
     expect(readStripData(new Uint8Array())).toEqual({ok: false, code: 'damaged'});
-    expect(readStripData(sealed([0x20, 0, 0, 0], 6))).toEqual({ok: true, list: {title: '', rows: [], unranked: []}});
+    expect(readStripData(sealed([0x20, 0, 0, 0], 6))).toEqual({ok: true, list: {title: '', titleCut: false, rows: [], unranked: []}});
     expect(writeStripData({title: '', rows: [], unranked: []}, 6)).toMatchObject({ok: true, bytes: sealed([0x20, 0, 0, 0], 6)});
     expect(writeStripData({title: '', rows: [], unranked: []}, 5)).toEqual({ok: false, code: 'no-room'});
   });
@@ -380,7 +413,6 @@ describe('readStripData', () => {
     ['a title longer than the room', [0x22, 0, 0, 40, 65, 66]],
     ['a title that is not UTF-8', [0x22, 0, 0, 2, 0xc3, 0x28]],
     ['a row name longer than the room', [0x20, 1, 0, 0, 0, 30, 65]],
-    ['a title after the title-left-out flag', [0x24, 0, 0, 1, 65]],
     ['an item name after the row names', [0x20, 0, 1, 0, 1, 1, 65]],
   ])('returns malformed when the bytes have %s', (_, body) => {
     expect(readStripData(sealed(body, Math.max(body.length + 4, 12)))).toEqual({ok: false, code: 'malformed'});
