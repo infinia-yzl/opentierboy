@@ -12,6 +12,7 @@ import {listAddressWritten} from "@/components/useListSteps";
 import {rankPageTitle} from "@/lib/rankRoute";
 import type {ItemPosition} from "@/lib/dnd/model";
 import {createBrowserLine, storedBudget} from "@/lib/history/browserLine";
+import type {LineProgress} from "@/lib/history/writeLine";
 import {
   createListStore,
   DEFAULT_LAYOUT,
@@ -33,6 +34,7 @@ export interface TierContext {
   linkWrites: number;
   writeLink: (link: string) => void;
   shownLink: string | null;
+  saving: LineProgress | undefined;
 
   setTitle: (title: string) => void;
   moveItem: (from: ItemPosition, to: ItemPosition) => void;
@@ -95,6 +97,7 @@ export function TierListProvider({initialItemSet, pageTitle, children}: TierList
   const address = useSyncExternalStore(line.subscribeToSteps, addressNow, () => routerAddress);
   const waitingLink = useSyncExternalStore(line.subscribe, line.newest, () => undefined);
   const shown = waitingLink === undefined ? address : waitingLink;
+  const saving = useSyncExternalStore(line.subscribe, line.progress, () => undefined);
   const list = lists.read(shown);
 
   const [layout, setLayout] = useState<ListLayout>(() => list.layout ?? DEFAULT_LAYOUT);
@@ -167,8 +170,9 @@ export function TierListProvider({initialItemSet, pageTitle, children}: TierList
     linkWrites,
     writeLink,
     shownLink: shown,
+    saving,
     ...actions,
-  }), [tierCortex, list.tiers, list.title, layout, urlLength, shareLink, linkWrites, writeLink, shown, actions]);
+  }), [tierCortex, list.tiers, list.title, layout, urlLength, shareLink, linkWrites, writeLink, shown, saving, actions]);
 
   return (
     <TierContext.Provider value={value}>

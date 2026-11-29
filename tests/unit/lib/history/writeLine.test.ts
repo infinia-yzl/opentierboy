@@ -352,6 +352,75 @@ describe('createWriteLine: flush and clear', () => {
   });
 });
 
+describe('createWriteLine: progress', () => {
+  it('returns no progress when every write is sent at once', () => {
+    const test = bench();
+    test.line.add(push('a'));
+    test.line.add(push('b'));
+    expect(test.line.progress()).toBeUndefined();
+  });
+
+  it('returns 0 of 1 when the first write joins the waiting ones', () => {
+    const test = bench();
+    ['a', 'b', 'c'].forEach(link => test.line.add(push(link)));
+    expect(test.line.progress()).toEqual({sent: 0, total: 1});
+  });
+
+  it('returns 2 of 3, and then no progress, when the windows pass while 3 writes wait', () => {
+    const test = bench();
+    ['a', 'b', 'c', 'd', 'e'].forEach(link => test.line.add(push(link)));
+    expect(test.line.progress()).toEqual({sent: 0, total: 3});
+    test.advanceTo(WINDOW);
+    expect(test.line.progress()).toEqual({sent: 2, total: 3});
+    test.advanceTo(2 * WINDOW);
+    expect(test.line.progress()).toBeUndefined();
+  });
+
+  it('returns a larger total when a write is added while others wait', () => {
+    const test = bench();
+    ['a', 'b', 'c', 'd', 'e'].forEach(link => test.line.add(push(link)));
+    test.advanceTo(WINDOW);
+    test.line.add(push('f'));
+    expect(test.line.progress()).toEqual({sent: 2, total: 4});
+  });
+
+  it('returns the count from 0 again when writes wait a second time', () => {
+    const test = bench();
+    ['a', 'b', 'c'].forEach(link => test.line.add(push(link)));
+    test.advanceTo(WINDOW);
+    expect(test.line.progress()).toBeUndefined();
+    ['d', 'e', 'f'].forEach(link => test.line.add(push(link)));
+    expect(test.line.progress()).toEqual({sent: 0, total: 2});
+  });
+
+  it('returns the same total when Back swaps the newest waiting write for the left step', () => {
+    const test = bench();
+    ['a', 'b', 'c', 'd'].forEach(link => test.line.add(push(link)));
+    test.line.stepped({left: 'b', direction: -1});
+    expect(test.line.progress()).toEqual({sent: 0, total: 2});
+  });
+
+  it('returns no progress when the line is flushed or cleared while writes wait', () => {
+    const flushed = bench();
+    ['a', 'b', 'c'].forEach(link => flushed.line.add(push(link)));
+    flushed.line.flush();
+    expect(flushed.line.progress()).toBeUndefined();
+    const cleared = bench();
+    ['a', 'b', 'c'].forEach(link => cleared.line.add(push(link)));
+    cleared.line.clear();
+    expect(cleared.line.progress()).toBeUndefined();
+  });
+
+  it('returns the same object when the line changes and the counts stay the same', () => {
+    const test = bench();
+    ['a', 'b', 'c'].forEach(link => test.line.add(push(link)));
+    const first = test.line.progress();
+    test.line.stepped({left: 'b', direction: -1});
+    expect(test.told.count).toBeGreaterThan(3);
+    expect(test.line.progress()).toBe(first);
+  });
+});
+
 describe('createWriteLine: subscribe', () => {
   it('returns one call of the listener per change of the line, and none for a Forward, when a listener subscribes and leaves', () => {
     const calls: number[] = [];

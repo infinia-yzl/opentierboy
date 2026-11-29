@@ -1,11 +1,12 @@
 import {stateParam} from '../tierList';
 import {type BudgetLimit, HISTORY_BUDGET_KEY, createHistoryBudget, lowerBudget} from './budget';
 import {createTrail} from './trail';
-import {type LineWrite, createWriteLine} from './writeLine';
+import {type LineProgress, type LineWrite, createWriteLine} from './writeLine';
 
 export interface BrowserLine {
   write(link: string | null, mode: LineWrite['mode']): void;
   newest(): string | null | undefined;
+  progress(): LineProgress | undefined;
   subscribe(listener: () => void): () => void;
   subscribeToSteps(listener: () => void): () => void;
   listen(path: string, onSent: (mode: LineWrite['mode']) => void): () => void;
@@ -108,6 +109,7 @@ export function createBrowserLine(limit: BudgetLimit): BrowserLine {
   return {
     write: (link, mode) => line.add({link, mode}),
     newest: line.newest,
+    progress: line.progress,
     subscribe: line.subscribe,
     subscribeToSteps(listener) {
       stepListeners.add(listener);

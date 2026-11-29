@@ -17,10 +17,16 @@ export interface WriteLineOptions {
   readonly wake: (at: number, run: () => void) => () => void;
 }
 
+export interface LineProgress {
+  readonly sent: number;
+  readonly total: number;
+}
+
 export interface WriteLine {
   add(write: LineWrite): void;
   waiting(): readonly LineWrite[];
   newest(): string | null | undefined;
+  progress(): LineProgress | undefined;
   stepped(step: HistoryStep): void;
   flush(): void;
   clear(): void;
@@ -32,7 +38,16 @@ export function createWriteLine({budget, send, now, wake}: WriteLineOptions): Wr
   let cancelWake: (() => void) | undefined;
   const listeners = new Set<() => void>();
 
-  const tell = (): void => listeners.forEach(listener => listener());
+  let sentWhileWaiting = 0;
+  let progress: LineProgress | undefined;
+
+  const tell = (): void => {
+    if (waiting.length === 0) sentWhileWaiting = 0;
+    const total = sentWhileWaiting + waiting.length;
+    if (waiting.length === 0) progress = undefined;
+    else if (progress?.sent !== sentWhileWaiting || progress.total !== total) progress = {sent: sentWhileWaiting, total};
+    listeners.forEach(listener => listener());
+  };
 
   const rest = (): void => {
     cancelWake?.();
@@ -49,6 +64,7 @@ export function createWriteLine({budget, send, now, wake}: WriteLineOptions): Wr
       }
       budget.spend(HISTORY_COSTS.write, now());
       waiting = waiting.slice(1);
+      sentWhileWaiting++;
     }
     if (waiting.length > 0) cancelWake = wake(budget.roomAt(HISTORY_COSTS.write, now()), drain);
     tell();
@@ -61,6 +77,7 @@ export function createWriteLine({budget, send, now, wake}: WriteLineOptions): Wr
     },
     waiting: () => waiting,
     newest: () => (waiting.length > 0 ? waiting[waiting.length - 1].link : undefined),
+    progress: () => progress,
     stepped({left, direction}) {
       budget.spend(HISTORY_COSTS.step, now());
       if (waiting.length === 0 || direction === 1) return;
