@@ -36,6 +36,13 @@ const HELD_LIST: StripReading = {
 };
 
 test.describe('magic border', () => {
+  test('renders the facts of the strip when the probe runs in WebKit', async ({page, tierList, browserName}) => {
+    test.skip(browserName !== 'webkit', 'A probe for the red WebKit job.');
+    await tierList.goto(TANKS, LIST);
+    const facts = await tierList.magicBorder.probe();
+    throw new Error(`PROBE ${JSON.stringify({...facts, viewport: page.viewportSize()})}`);
+  });
+
   test.describe('strip', () => {
     for (const look of LOOKS) {
       test(`renders a ${look} strip with the title, the rows and each item in it when the user chooses ${LOOK_NAMES[look]}`, async ({site, tierList}) => {
