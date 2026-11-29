@@ -317,20 +317,83 @@ out of links.
 address and the history as they are, also when the app would write that list differently
 (every v0, v1 and v2 link, and v3 links with defaults written out).
 
-**The address is the list.** The editor keeps one copy of the list: the one in the address
-(`contexts/TierContext.tsx`). Each render reads the `state` value from the window
+**The address is the saved list.** The editor keeps one copy of the saved list: the one in the
+address (`contexts/TierContext.tsx`). Each render reads the `state` value from the window
 (`useSyncExternalStore`, which also renders again on `popstate`), and `createListStore`
 (`lib/tierList.ts`) gives the list of that value. Next.js applies its own copy of the address
 in a transition, a frame or more later, so the editor never waits for it. It decodes a value once and
 keeps the last 64 lists, with the link of each, so Back and Forward within them decode nothing.
-An edit takes the list of the current address, changes it, encodes the result once and writes it
-with `history.pushState`; the store keeps the written list under its link, so the render after the
-write decodes nothing either.
+An edit takes the list on screen, changes it, encodes the result once and hands the link to the
+write line (next section); the store keeps the written list under its link, so the render after
+the write decodes nothing either. While a link waits in the write line, the screen shows the
+newest waiting list. At every other moment the screen shows the list of the address.
 
 Uploads load in an effect, after the page has started, so the server and the browser render
 the same list and an upload shows its image right after a page load.
 
 `encodeState(list, {format: 2})` and `encodeTierStateForURL` (`lib/listLink.ts`) still write v2.
+
+## The write line: one history entry per change
+
+Every change to the list gets its own entry in the tab's history, so Back undoes one change.
+`lib/history/` writes those entries. It is the only code that calls `history.pushState` and
+`history.replaceState`.
+
+**Why a line exists.** Browsers count the calls to `history.pushState` and
+`history.replaceState`, and they refuse calls above a limit:
+
+| Browser | Limit | A call above the limit | Source |
+|---|---|---|---|
+| Safari (WebKit) | 100 calls in 30 seconds; 100 calls in 10 seconds in newer versions | throws `SecurityError` | [older `History.cpp`](https://opensource.apple.com/source/WebCore/WebCore-7611.2.7.0.4/page/History.cpp.auto.html), [WebKit bug 257269](https://bugs.webkit.org/show_bug.cgi?id=257269) |
+| Firefox | 200 calls in 10 seconds | threw an error in older versions; newer versions ignore the call | [bug 2077709](https://bugzilla.mozilla.org/show_bug.cgi?id=2077709), [bug 1995636](https://bugzilla.mozilla.org/show_bug.cgi?id=1995636) |
+| Chrome | about 200 calls in a short span | ignores the call without an error | [Blink notice](https://groups.google.com/a/chromium.org/g/Blink-dev/c/TyvBybEFIKU) |
+
+Next.js doubles the cost. It wraps both history functions: the wrapper first tells its router
+the new address and then calls the browser, and the router answers with a `replaceState` of its
+own (`node_modules/next/dist/client/components/app-router.js`, Next.js 16). So one saved change
+costs two calls, and a call that the browser refuses leaves the router with an address that the
+browser did not accept.
+
+**The budget** (`lib/history/budget.ts`). The editor allows itself 80 calls in any 30 seconds
+(`HISTORY_BUDGET`), below the strictest browser limit. A write costs 2 calls and a Back or
+Forward step costs 1 (`HISTORY_COSTS`), so 40 changes fit in 30 seconds. The 20 calls between
+the budget and the strictest limit are a reserve, for example for the write of a hidden page.
+
+**The line** (`lib/history/writeLine.ts`, plain code without a browser).
+
+- A change shows on screen at once, in every case.
+- While the budget has room, the write is sent at once: the address holds the change in the
+  event that made it.
+- With the budget used up, the write waits in a line. A timer sends the waiting writes, oldest
+  first, as soon as the 30 seconds have room again. Each write stays an entry of its own.
+- A layout setting (label position, label visibility) is a write that replaces the current
+  entry (A3). It waits in the same line and keeps its place in the order.
+
+**Steps while writes wait** (`lib/history/browserLine.ts`, `lib/history/trail.ts`).
+
+| The visitor does this while writes wait | What happens |
+|---|---|
+| Presses Back | The newest waiting change leaves the line, so the screen shows the list before it. The browser moved one entry back, so the entry that it left joins the front of the line and is written again later. |
+| Presses Back with only a layout setting waiting | The waiting setting leaves the line, and the screen shows the entry that Back reached. |
+| Presses Forward | The line stays as it is. A waiting write that equals the address is skipped when its turn comes, so the history gets a single entry of that list. |
+| Switches to another tab or app (the page becomes hidden) | The newest waiting list is written at once as one entry, outside the budget. The address then holds what the screen showed, in case the browser closes the hidden tab. The waiting changes share that one entry. |
+| Reloads or closes the page | The waiting changes are lost: the page loads the address again. A history write while a page unloads does not reach the reloaded page (measured in Chromium), so the editor writes nothing while the page unloads, in every browser. |
+| Leaves the editor for another page of the site | The line is emptied. Back to the editor shows the last written list. |
+
+`createTrail` keeps the links of the entries that the editor wrote, which tells a Back step
+from a Forward step in every browser. Where the browser has the Navigation API, its entry
+index decides the cases that the links leave open (the same list on both sides).
+
+**A write that the browser refuses anyway.** Another script or an extension can use up the
+browser's limit. `send` in `browserLine.ts` catches the error, and it also compares the address
+with the link after each call, since Chrome and newer Firefox versions ignore the call without
+an error. A refused write stays at the front of the line, the budget counts as full for one
+whole window, and the router is told the address that the window really has. The change stays
+on screen and is written after the window.
+
+**For tests.** `localStorage['otb-history-budget']` lowers the call budget (a whole number
+from 2 to 79; other values are ignored), so a test reaches a full budget with 2 changes. The
+key cannot raise the budget.
 
 ## Fixtures
 
