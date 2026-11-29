@@ -8,14 +8,13 @@ const LIST: StripList = {
   title: 'Weapons, season 9',
   rows: ['S', 'A', 'B', 'C', 'F'].map((name, row) => ({
     name,
-    items: Array.from({length: 4}, (_, index) => ({id: `image-game-${row * 4 + index}.webp`, name: '', ink: row === 1 && index === 2})),
+    items: Array.from({length: 4}, (_, index) => ({id: `image-game-${row * 4 + index}.webp`, ink: row === 1 && index === 2})),
   })),
-  unranked: Array.from({length: 6}, (_, index) => ({id: `image-game-${20 + index}.webp`, name: '', ink: false})),
+  unranked: Array.from({length: 6}, (_, index) => ({id: `image-game-${20 + index}.webp`, ink: false})),
 };
 
 const READ = {
   title: 'Weapons, season 9',
-  titleCut: false,
   rows: LIST.rows.map(row => ({name: row.name, items: row.items.map(item => ({id: item.id, ink: item.ink}))})),
   unranked: LIST.unranked.map(item => ({id: item.id, ink: false})),
 };
@@ -66,7 +65,7 @@ describe('writeStrip', () => {
     expect(result.ok && result.shape).toEqual({total: 110, data: 55, check: 55});
     expect(result.ok && result.cells.length).toBe(880);
     expect(result.ok && Array.from(new Set(result.cells)).sort()).toEqual([0, 1]);
-    expect(result.ok && result.written).toEqual({itemIds: true, ink: true, title: true, rowNames: true, itemNames: 0});
+    expect(result.ok && result.written).toEqual({itemIds: true, ink: true, title: true, rowNames: true});
   });
 
   it('returns the first byte 0x39 XOR the mask byte 184, highest bit first, in the first 8 cells when a list is written', () => {
@@ -89,8 +88,8 @@ describe('writeStrip', () => {
 
   it('returns no-room when the strip has 95 cells or the counts need more than the data bytes', () => {
     expect(writeStrip(LIST, 95, NUMBERS)).toEqual({ok: false, code: 'no-room'});
-    expect(writeStrip(LIST, 175, NUMBERS)).toEqual({ok: false, code: 'no-room'});
-    expect(writeStrip(LIST, 176, NUMBERS).ok).toBe(true);
+    expect(writeStrip(LIST, 159, NUMBERS)).toEqual({ok: false, code: 'no-room'});
+    expect(writeStrip(LIST, 160, NUMBERS).ok).toBe(true);
   });
 
   it('returns too-large when the list has 100 rows', () => {

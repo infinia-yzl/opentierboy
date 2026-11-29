@@ -5,7 +5,7 @@ import type Tier from '@/models/Tier';
 export const ITEM_NUMBERS = registryItemNumbers(registry);
 
 export function stripListOf(title: string, tiers: readonly Tier[]): StripList {
-  const rows = tiers.map(tier => ({name: tier.name, items: tier.items.map(item => ({id: item.id, name: item.content, ink: false}))}));
+  const rows = tiers.map(tier => ({name: tier.name, items: tier.items.map(item => ({id: item.id, ink: false}))}));
   return {title, rows: rows.slice(0, -1), unranked: rows[rows.length - 1]?.items ?? []};
 }
 

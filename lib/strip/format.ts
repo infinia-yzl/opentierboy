@@ -16,18 +16,17 @@ export const STANDARD_ROW_NAMES: Readonly<Record<number, readonly string[]>> = O
 
 const FLAG_SET = 0x10;
 const FLAG_STANDARD_NAMES = 0x08;
-const FLAG_TITLE_CUT = 0x04;
+const FLAG_TITLE_LEFT_OUT = 0x04;
 const FLAG_NAMES_LEFT_OUT = 0x02;
 const FLAG_INK = 0x01;
 const CHECKSUM_BYTES = 2;
 const MAX_VARINT = 0x3fff;
 const MAX_NUMBER_BITS = 14;
 
-export const MIN_DATA_BYTES = 4 + CHECKSUM_BYTES;
+export const MIN_DATA_BYTES = 6;
 
 export interface StripItem {
   readonly id?: string;
-  readonly name: string;
   readonly ink: boolean;
 }
 
@@ -44,7 +43,6 @@ export interface StripList {
 
 export interface ReadItem {
   readonly id?: string;
-  readonly name?: string;
   readonly ink: boolean;
 }
 
@@ -54,8 +52,7 @@ export interface ReadRow {
 }
 
 export interface ReadList {
-  readonly title: string;
-  readonly titleCut: boolean;
+  readonly title?: string;
   readonly rows: readonly ReadRow[];
   readonly unranked: readonly ReadItem[];
 }
@@ -65,7 +62,6 @@ export interface Written {
   readonly ink: boolean;
   readonly title: boolean;
   readonly rowNames: boolean;
-  readonly itemNames: number;
 }
 
 export type WriteResult =
@@ -85,15 +81,6 @@ function varint(value: number): number[] {
 function text(value: string): number[] {
   const bytes = new TextEncoder().encode(value);
   return bytes.length > MAX_VARINT ? [] : [...varint(bytes.length), ...bytes];
-}
-
-function cutText(value: string, room: number): number[] {
-  const letters = Array.from(value);
-  for (let count = letters.length; count > 0; count--) {
-    const field = text(letters.slice(0, count).join(''));
-    if (field.length > 0 && field.length <= room) return field;
-  }
-  return [0];
 }
 
 function sameNames(rows: readonly StripRow[]): boolean {
@@ -140,27 +127,24 @@ export function writeStripData(list: StripList, room: number, numbers: ItemNumbe
 
   const bytes: number[] = [0, ...varint(list.rows.length), ...list.rows.flatMap(row => varint(row.items.length)), ...varint(list.unranked.length)];
   const end = room - CHECKSUM_BYTES;
-  if (bytes.length + 1 > end) return {ok: false, code: 'no-room'};
+  if (room < MIN_DATA_BYTES || bytes.length > end) return {ok: false, code: 'no-room'};
   let flags = 0;
-  const add = (field: readonly number[], keep = 0): boolean => {
-    if (field.length === 0 || bytes.length + field.length + keep > end) return false;
+  const add = (field: readonly number[]): boolean => {
+    if (field.length === 0 || bytes.length + field.length > end) return false;
     bytes.push(...field);
     return true;
   };
 
   const numbered = itemNumbersOf(items, numbers);
   const width = bitsNeeded(Math.max(0, ...(numbered?.values ?? [])));
-  const itemIds = numbered !== undefined && add([...varint(numbered.set), width, ...packed(numbered.values, width)], 1);
+  const itemIds = numbered !== undefined && add([...varint(numbered.set), width, ...packed(numbered.values, width)]);
   if (itemIds) flags |= FLAG_SET;
 
-  const ink = items.some(item => item.ink) && add(packed(items.map(item => (item.ink ? 1 : 0)), 1), 1);
+  const ink = items.some(item => item.ink) && add(packed(items.map(item => (item.ink ? 1 : 0)), 1));
   if (ink) flags |= FLAG_INK;
 
   const title = add(text(list.title));
-  if (!title) {
-    flags |= FLAG_TITLE_CUT;
-    bytes.push(...cutText(list.title, end - bytes.length));
-  }
+  if (!title) flags |= FLAG_TITLE_LEFT_OUT;
 
   let rowNames = true;
   if (sameNames(list.rows)) {
@@ -171,25 +155,13 @@ export function writeStripData(list: StripList, room: number, numbers: ItemNumbe
     if (!rowNames) flags |= FLAG_NAMES_LEFT_OUT;
   }
 
-  const setValues = itemIds && numbered !== undefined ? numbered.values : undefined;
-  const unnamed = items.filter((_, index) => setValues === undefined || setValues[index] === 0);
-  const names: number[] = [];
-  let itemNames = 0;
-  for (const item of unnamed) {
-    const name = text(item.name);
-    if (name.length === 0 || bytes.length + varint(itemNames + 1).length + names.length + name.length > end) break;
-    names.push(...name);
-    itemNames++;
-  }
-  if (bytes.length < end) bytes.push(...varint(itemNames), ...names);
-
   const data = new Uint8Array(room);
   data.set(bytes);
   data[0] = (STRIP_VERSION << 5) | flags;
   const checksum = crc16(data.subarray(0, end));
   data[end] = checksum >> 8;
   data[end + 1] = checksum & 0xff;
-  return {ok: true, bytes: data, written: {itemIds, ink, title, rowNames, itemNames}};
+  return {ok: true, bytes: data, written: {itemIds, ink, title, rowNames}};
 }
 
 interface Cursor {
@@ -261,7 +233,6 @@ export function readStripData(data: Uint8Array, numbers: ItemNumbers = NO_ITEM_N
   if (cursor.failed || total > STRIP_LIMITS.maxItems) return malformed;
 
   let ids: (string | undefined)[] = new Array<string | undefined>(total).fill(undefined);
-  let fromSet: boolean[] = new Array<boolean>(total).fill(false);
   if ((flags & FLAG_SET) !== 0) {
     const set = readVarint(cursor);
     const width = readByte(cursor);
@@ -269,7 +240,6 @@ export function readStripData(data: Uint8Array, numbers: ItemNumbers = NO_ITEM_N
     const values = readBits(cursor, total, width);
     if (cursor.failed || values === undefined || bitsNeeded(Math.max(0, ...values)) !== width || values.every(value => value === 0)) return malformed;
     ids = values.map(value => (value === 0 ? undefined : numbers.idOf(set, value - 1)));
-    fromSet = values.map(value => value !== 0);
   }
 
   let inked: boolean[] = new Array<boolean>(total).fill(false);
@@ -279,8 +249,7 @@ export function readStripData(data: Uint8Array, numbers: ItemNumbers = NO_ITEM_N
     inked = marks.map(value => value === 1);
   }
 
-  const title = readText(cursor);
-  const titleCut = (flags & FLAG_TITLE_CUT) !== 0;
+  const title = (flags & FLAG_TITLE_LEFT_OUT) === 0 ? readText(cursor) : undefined;
   if (cursor.failed) return malformed;
 
   let rowNames: readonly (string | undefined)[] = new Array<string | undefined>(rowCount).fill(undefined);
@@ -293,23 +262,14 @@ export function readStripData(data: Uint8Array, numbers: ItemNumbers = NO_ITEM_N
     if (cursor.failed) return malformed;
   }
 
-  const itemNames: (string | undefined)[] = new Array<string | undefined>(total).fill(undefined);
-  if (cursor.at < end) {
-    const named = readVarint(cursor);
-    const open = fromSet.flatMap((isFromSet, index) => (isFromSet ? [] : [index]));
-    if (cursor.failed || named > open.length) return malformed;
-    for (let index = 0; index < named; index++) itemNames[open[index]] = readText(cursor);
-    if (cursor.failed) return malformed;
-  }
   if (data.subarray(cursor.at, end).some(byte => byte !== 0)) return malformed;
 
   const items: ReadItem[] = Array.from({length: total}, (_, index) => ({
     ...(ids[index] === undefined ? {} : {id: ids[index]}),
-    ...(itemNames[index] === undefined ? {} : {name: itemNames[index]}),
     ink: inked[index],
   }));
   const starts = counts.map((_, index) => counts.slice(0, index).reduce((sum, count) => sum + count, 0));
   const itemsOf = (index: number): ReadItem[] => items.slice(starts[index], starts[index] + counts[index]);
   const rows: ReadRow[] = rowNames.map((name, index) => ({...(name === undefined ? {} : {name}), items: itemsOf(index)}));
-  return {ok: true, list: {title, titleCut, rows, unranked: itemsOf(rowCount)}};
+  return {ok: true, list: {...(title === undefined ? {} : {title}), rows, unranked: itemsOf(rowCount)}};
 }

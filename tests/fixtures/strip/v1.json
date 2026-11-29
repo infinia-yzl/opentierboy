@@ -3,20 +3,17 @@
     "id": "own-images-five-standard-rows",
     "about": "Starry or Speed lines around a list 1,200 px wide and 672 px high",
     "cells": 912,
-    "code": "903f49f0c59084339310ea4a5a7f43591cf1e7921df0b04077c0494ca3873b8e1dc8d0d2e829f70415dd2f858a216c0dbc3ce7b4d1d8124522c4b0936fc2b8143d6c84d5066c43c67ce84d961aa463db53fdf71e27e69b9b22780bbcedbc912fa65d3e06621dc2c2522cc2ce59fab724bf22",
+    "code": "903f49f0c59084339310ea4a5a7f43591cf1e2965985c334718d203ec2e05e8a53bdbbb7ef60996270af41ea8d77097fc85580dbd1d812bea2956417bdc8019fa5cb3a8712819ac05d42b015f7d3f731d2dce16733480f62f5e85af0df0b3d879afb692772c484964b370d80d5a7a22182eb",
     "list": {
       "title": "Best maps",
-      "titleCut": false,
       "rows": [
         {
           "name": "S",
           "items": [
             {
-              "name": "Dust",
               "ink": false
             },
             {
-              "name": "Mirage",
               "ink": false
             }
           ]
@@ -25,7 +22,6 @@
           "name": "A",
           "items": [
             {
-              "name": "Nuke",
               "ink": false
             }
           ]
@@ -38,11 +34,9 @@
           "name": "C",
           "items": [
             {
-              "name": "Inferno",
               "ink": false
             },
             {
-              "name": "Vertigo",
               "ink": false
             },
             {
@@ -79,20 +73,17 @@
     "id": "own-images-three-named-rows",
     "about": "Screentone around a list 1,200 px wide and 672 px high",
     "cells": 1216,
-    "code": "983949f0c4938364f433ec525d5b62571ae7e6d030eba63475886356ab902d8d03d2cbd48012f76a20dd249ef712650ccf07e1b2a2b17cf497f67dc62ec290f31469fb4bae003fe31887355f48fc7319415061533da1bce970bd26b909891bee46e93a95c331240e8eceb5b7517a88dc34d3118d9b1c61db472e30dedc81cba49334d390c9509b5816b9bbc2bf153257627bad606ec04feb",
+    "code": "983949f0c4938364f433ec525d5b62571ae7e6d030eba634718d203ec2e05e8a53bdbbb7ef60996270af41ea8d77097fc85580dbd1d8128797f67dc62ec290f31469fb4bae003fe31887eb022e5d7fc13b967d1649dedd94bd5d228e5f19df751704ded22ff820efa7c1b6f4feea25a2c019ae1d8d5b681c656b04295206dffbfdb54ede3a55f005d98690a4059147a1f2cb4a1913538b22",
     "list": {
       "title": "Snacks",
-      "titleCut": false,
       "rows": [
         {
           "name": "Love",
           "items": [
             {
-              "name": "Chips",
               "ink": false
             },
             {
-              "name": "Popcorn",
               "ink": false
             }
           ]
@@ -101,7 +92,6 @@
           "name": "Fine",
           "items": [
             {
-              "name": "Pretzels",
               "ink": false
             }
           ]
@@ -110,7 +100,6 @@
           "name": "",
           "items": [
             {
-              "name": "Raisins",
               "ink": false
             }
           ]
@@ -126,7 +115,6 @@
     "code": "803d48f7cc9a823398508c3f2a7fea2c0d4ac63495b120e434a9f46ba7383b2c8fc85c5769487df41947e74a84246c1ebb3aeefbe0eb1249549cd126c023eab39cc7849b0d8cf3d1941581dbfcce291ad313870b6da0ac6215b0069676052681492d130bb29a48c655ab84957c3ba1f1b458",
     "list": {
       "title": "Season 13",
-      "titleCut": false,
       "rows": [
         {
           "name": "SS",
@@ -337,13 +325,11 @@
     }
   },
   {
-    "id": "overwatch-every-hero-title-cut",
+    "id": "overwatch-every-hero-title-left-out",
     "about": "the same list with a title that is 1 letter longer than the room",
     "cells": 912,
-    "code": "843d48f7cc9a823398508c3f2a7fea2c0d4ac63495b120e434a9f46ba7383b2c8fc85c5769487df41947e74a87246c1ebb3aeefbe3e820bf68f03786a01cdc84a1bd8610ab5b3b3c0c2fdf9df7d95b567339372c232833f473f1692ae4202ee26eceff001d3fff542cf1ef1aebe552f7ca22",
+    "code": "843d48f7cc9a823398508c3f2a7fea2c0d4ac63495b120e434a9f46ba7383b2c8fc85c5769487df41947e74a8d77097fc85580dbd1d8123017c52c69c581f9610fe66791929f4ef4aad66d377c447a55d8610ddf60b2aa0bb06c01ae1ffdc55c7f6a43e62526854ef2a1097ae6447054ba0d",
     "list": {
-      "title": "Season 202",
-      "titleCut": true,
       "rows": [
         {
           "name": "SS",
@@ -555,12 +541,11 @@
   },
   {
     "id": "the-finals-with-own-images",
-    "about": "items of one set and two own images with names",
+    "about": "items of one set and two own images",
     "cells": 1216,
-    "code": "803948f3c49284309850e6cd2e5c2e3f20ed83f236f0b73676c0591eb18b37e454f2d7d3cf07ec0c70af41ea8d77097fc85580dbd1d8128797f67dc62ec290f31469fb4bae003fe31887119292a7b8226c4300b0938c752c30b7effdb63bf446c497b7a47fc244d28aec103e0e9c743f7ef7a5c99c6f44300515eb267a9b07a4feb5a960e8b64266a45d773bf7c3330d09f1147ed07270db",
+    "code": "803948f3c49284309850e6cd2e5c2e3f20ed83f236f0b734718d203ec2e05e8a53bdbbb7ef60996270af41ea8d77097fc85580dbd1d8128797f67dc62ec290f31469fb4bae003fe318871503b017b80213fc714dac7075b99ef810b4331794fca6eabd0d44ad8543933d696b14ad2ba32839ab477367c9bc4289fa52279f85bbed6f1d400590b9a176492fb8801a1414b168c4a99c6ade1b",
     "list": {
       "title": "Loadout",
-      "titleCut": false,
       "rows": [
         {
           "name": "S",
@@ -570,7 +555,6 @@
               "ink": false
             },
             {
-              "name": "My skin",
               "ink": false
             },
             {
@@ -596,7 +580,6 @@
           "name": "B",
           "items": [
             {
-              "name": "Old gun",
               "ink": false
             }
           ]
@@ -614,10 +597,9 @@
     "id": "two-sets-most-items-win",
     "about": "items of two sets: the set with more items has the numbers",
     "cells": 912,
-    "code": "883848f0c4968234e6523f392e5c7a571c84a0f92df1ac59738d203ec2e05e8a53bdbbb7ef60996270af41ea8d77097fc85580dbd1d812dd04f73546688b079d96142a9238792014bac552ebdf4cec6861be026178d61e77f167116b7015c1028675b64565a86bcae15c4744cf00fde517de",
+    "code": "883848f0c4968234e6523f392e5c7a571c84a0f92df1ac59718d203ec2e05e8a53bdbbb7ef60996270af41ea8d77097fc85580dbd1d812d1770fe4ae17e4d4d3766b98c7b6d143778561314806d9ba113da6798d5e5d094c3cfe0744a320ce868f466e9c82cd8f5fa581891395a225827330",
     "list": {
       "title": "",
-      "titleCut": false,
       "rows": [
         {
           "name": "Top",
@@ -631,7 +613,6 @@
               "ink": false
             },
             {
-              "name": "",
               "ink": false
             }
           ]
@@ -648,7 +629,6 @@
       ],
       "unranked": [
         {
-          "name": "",
           "ink": false
         }
       ]
@@ -658,20 +638,17 @@
     "id": "ink-on-three-items",
     "about": "scribbles over three tiles",
     "cells": 912,
-    "code": "913949f0c595e5b79c1fee4b453a4a316de3e3f458e6c25070e82158c3875fe252d4bbb7ef60996270af41ea8d77097fc85580dbd1d812a8cb3e34329a421f11a6fbc5692f453500c9b17b1e1ce9dc91b77cc8a0afbf2c7ade546a33b09510b7c1bf7b49f07d1c93c60b267ede0511c4872c",
+    "code": "913949f0c595e5b79c1fee4b453a4a386c82e2965985c334718d203ec2e05e8a53bdbbb7ef60996270af41ea8d77097fc85580dbd1d81209698c3b554d0af4e8ba1a6144f536aed65638a25caf87aad793a86f54144903a547bf16918bcb1024376fe9c4142fa1645e4434f590153f39684c",
     "list": {
       "title": "Marked",
-      "titleCut": false,
       "rows": [
         {
           "name": "S",
           "items": [
             {
-              "name": "a",
               "ink": false
             },
             {
-              "name": "b",
               "ink": true
             }
           ]
@@ -680,7 +657,6 @@
           "name": "A",
           "items": [
             {
-              "name": "c",
               "ink": true
             }
           ]
@@ -692,27 +668,21 @@
       ],
       "unranked": [
         {
-          "name": "d",
           "ink": false
         },
         {
-          "name": "e",
           "ink": false
         },
         {
-          "name": "f",
           "ink": false
         },
         {
-          "name": "g",
           "ink": false
         },
         {
-          "name": "h",
           "ink": false
         },
         {
-          "name": "i",
           "ink": true
         }
       ]
@@ -722,35 +692,29 @@
     "id": "only-unranked-items",
     "about": "a list without ranked rows",
     "cells": 160,
-    "code": "983a48f1c693853785387613a711e8297c927290",
+    "code": "983a48f1c59385371ee403094da5e3c0fb630003",
     "list": {
       "title": "",
-      "titleCut": false,
       "rows": [],
       "unranked": [
         {
-          "name": "",
           "ink": false
         },
         {
-          "name": "",
           "ink": false
         },
         {
-          "name": "",
           "ink": false
         }
       ]
     }
   },
   {
-    "id": "title-cut-to-fit",
+    "id": "title-left-out",
     "about": "a small strip and a long title",
     "cells": 160,
-    "code": "94394af1c592846342e175b6d98ab89474766a8e",
+    "code": "94394af1c59285376ba1b0057c1907d746cddf32",
     "list": {
-      "title": "T",
-      "titleCut": true,
       "rows": [
         {
           "name": "S",
@@ -783,7 +747,6 @@
     "code": "9a384bf1c592d1379a525a7b40621ff63638239837509d4d8c",
     "list": {
       "title": "T",
-      "titleCut": false,
       "rows": [
         {
           "items": []
@@ -799,16 +762,14 @@
     "id": "names-in-many-scripts",
     "about": "UTF-8 names",
     "cells": 1216,
-    "code": "98394af0c4929dd10df769a582b784a68f034c75db3a20b6d56ea3b62163f589b41825b107e93681f12b451a12ef897dc3961cb5127771442192be6f272f056ffedc56a738b43fe31887a3f0dd1f1ac1f6f3efbd70f65eb25ccd2f9ced0b0f6f802afb8ee2592e483de3e3f2892b800dfd322259b7e61d6c5331890191c4420eb9554c0284449508a40889a19d905db43853bb1ea03b46af",
+    "code": "98394af0c4929dd10df769a582b784a68f034c75db3a20b6d56ea3b62163f589b41825b107e93681f12b451a12ef897fc85580dbd1d8128797f67dc62ec290f31469fb4bae003fe31887e76243a0f82da2798a58115fcd817cfdc064b51864510cd6d571c2d3ff18a0bba2b3065dfa96d23c8be308c2329bf20c9ac6c774e3b54cad15068d55da9b960cb5bf26ac9797eb76738defb62697",
     "list": {
       "title": "日本語のタイトル",
-      "titleCut": false,
       "rows": [
         {
           "name": "神",
           "items": [
             {
-              "name": "Ünïcödé",
               "ink": false
             }
           ]
@@ -817,7 +778,6 @@
           "name": "良い",
           "items": [
             {
-              "name": "한국어",
               "ink": false
             }
           ]
@@ -845,7 +805,6 @@
     "code": "803f41fed19c8f309b558d31361f8fbbe490cace982644a453c5b97c676bc6b83b64781060c0dbeb6aebe8792525a0250dfe176bb31189c13a6dc5b4c719575c8ba97841b2488e40d01450227b139040181efc9ff872752e43f96e26d11283578410d444dd18cd45d76930d74c0db1174d444ea36d0632129ac372736ff54b8bd0d7b6d4073f2ab18517f01fe32348d54b9f7e549be2d3c7232b5d81f0ce4ed738f7ff3ca1454c5071ca2565d28caed133223f7ede496a3a0d034aa3d0f08ca961c2bb949fad9cfd6a90de78e26c10f7b190fed0e5c537a6c4c8198b8b2ad4dd3d66fd2ea79916a6a2902bda0d9165fa16957532321e420ec994666b6372ed",
     "list": {
       "title": "A wide list on a large screen",
-      "titleCut": false,
       "rows": [
         {
           "name": "S",
@@ -1192,7 +1151,6 @@
     "code": "983a4bf1761dc275f82fb100",
     "list": {
       "title": "",
-      "titleCut": false,
       "rows": [],
       "unranked": []
     }

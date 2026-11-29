@@ -114,20 +114,19 @@ UTF-8 bytes, then the bytes.
 | 4 | Unranked items | always | one number |
 | 5 | Item numbers | flag 0x10 | the set number, then 1 byte with the bits per item (1 to 14), then one value per item, packed without gaps. 0 means that the item has no number; any other value is the item number plus 1 |
 | 6 | Ink map | flag 0x01 | 1 bit per item, 1 for an item with scribbles over it |
-| 7 | Title | always | a text. Flag 0x04 says that the title was cut to fit |
+| 7 | Title | when flag 0x04 is off | a text |
 | 8 | Row names | when flags 0x08 and 0x02 are both off | one text per ranked row |
-| 9 | Item names | when 1 byte or more is left | the number of names, then one text per name |
-| 10 | Checksum | always | 2 bytes |
+| 9 | Checksum | always | 2 bytes |
 
 Items are in reading order everywhere: the rows from top to bottom, each from its first item
 to its last, then the unranked items. Bits are packed from the highest bit of each byte. Bytes
-between field 9 and the checksum are 0.
+between the last field and the checksum are 0.
 
 | Flag | Meaning |
 | --- | --- |
 | 0x10 | field 5 is present |
 | 0x08 | the rows have the standard names: S, A, B for 3 rows; S, A, B, C, F for 5 rows; SS, S, A, B, C, D, F for 7 rows |
-| 0x04 | the title was cut |
+| 0x04 | the title did not fit and is left out |
 | 0x02 | the row names did not fit and are left out |
 | 0x01 | field 6 is present |
 
@@ -136,13 +135,14 @@ between field 9 and the checksum are 0.
 The room is known only when the strip is drawn, so the writer fills it in the order of the
 fields:
 
-- Fields 1 to 4 and the length byte of the title must fit. If they do not fit, the writer
+- Fields 1 to 4 must fit, and the room must be 6 bytes or more. If they do not fit, the writer
   returns `no-room` and the strip holds no list.
-- Field 5 and field 6 are written whole or left out.
-- The title is cut after a whole letter when it does not fit.
-- The row names are written whole or left out.
-- Item names are written one by one, in reading order, until the next name does not fit. In
-  a list with item numbers, only the items with the value 0 have names in field 9.
+- Every later field is written whole or left out, in this order: the item numbers, the ink
+  map, the title, the row names. A field that is left out does not stop the fields after it.
+- The strip holds no item names. An item of an image set has its name through its item number.
+  An item with an own picture has no name on the strip, because the names of a whole list of
+  own pictures need several times the room of the strip, and a strip with some of the names
+  would treat lists unequally.
 
 `writeStripData` reports what it wrote in `written`.
 
@@ -176,8 +176,8 @@ The reader refuses bytes as `malformed` when a field runs past the end, a number
 where 1 byte is enough, a text is invalid UTF-8, the list has more than 99 ranked rows or more
 than 5,000 items, the standard-names flag is set for another number of rows than 3, 5 or 7 or
 together with flag 0x02, the bits per item are wider than the largest value needs, every item
-number is 0, the ink map has every bit 0, a spare bit after the last item is 1, field 9 has
-more names than items without a number, or a byte of the padding is not 0.
+number is 0, the ink map has every bit 0, a spare bit after the last item is 1, or a byte of
+the padding is not 0.
 
 Every name and the title are plain text. Code that shows them renders them as text.
 

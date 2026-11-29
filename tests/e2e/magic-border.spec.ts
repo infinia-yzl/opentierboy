@@ -23,7 +23,6 @@ const HELD_LIST: StripReading = {
   ok: true,
   list: {
     title: TITLE,
-    titleCut: false,
     rows: [
       {name: 'S', items: items(RANKED.S)},
       {name: 'A', items: items(RANKED.A)},
