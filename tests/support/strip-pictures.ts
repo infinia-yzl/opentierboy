@@ -17,14 +17,20 @@ function threshold(scores: readonly number[]): number {
   return (low + high) / 2;
 }
 
-export function readStripInPicture(picture: Buffer, look: StripLook, numbers: ItemNumbers): StripReading {
+export interface StripCardSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+export function readStripInPicture(picture: Buffer, look: StripLook, numbers: ItemNumbers, card: StripCardSize): StripReading {
   const png = PNG.sync.read(picture);
-  const layout = stripLayout(look, png.width - 24, png.height - 24);
+  const scale = png.width / card.width;
+  const layout = stripLayout(look, card.width - 24, card.height - 24);
   const scores = layout.cells.map(cell => {
     let sum = 0;
     let count = 0;
-    for (let y = Math.round(cell.y); y < Math.round(cell.y + cell.height); y++) {
-      for (let x = Math.round(cell.x); x < Math.round(cell.x + cell.width); x++) {
+    for (let y = Math.round(cell.y * scale); y < Math.round((cell.y + cell.height) * scale); y++) {
+      for (let x = Math.round(cell.x * scale); x < Math.round((cell.x + cell.width) * scale); x++) {
         const at = (y * png.width + x) * 4;
         sum += 0.299 * png.data[at] + 0.587 * png.data[at + 1] + 0.114 * png.data[at + 2];
         count++;

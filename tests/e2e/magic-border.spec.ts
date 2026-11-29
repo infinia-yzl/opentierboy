@@ -36,13 +36,6 @@ const HELD_LIST: StripReading = {
 };
 
 test.describe('magic border', () => {
-  test('renders the facts of the strip when the probe runs in WebKit', async ({page, tierList, browserName}) => {
-    test.skip(browserName !== 'webkit', 'A probe for the red WebKit job.');
-    await tierList.goto(TANKS, LIST);
-    const facts = await tierList.magicBorder.probe();
-    throw new Error(`PROBE ${JSON.stringify({...facts, viewport: page.viewportSize()})}`);
-  });
-
   test.describe('strip', () => {
     for (const look of LOOKS) {
       test(`renders a ${look} strip with the title, the rows and each item in it when the user chooses ${LOOK_NAMES[look]}`, async ({site, tierList}) => {
@@ -55,6 +48,19 @@ test.describe('magic border', () => {
         }
       });
     }
+
+    test.describe('2 device pixels per CSS pixel', () => {
+      test.use({deviceScaleFactor: 2});
+
+      for (const look of LOOKS) {
+        test(`renders a ${look} strip with the list in it when the screen has 2 device pixels per CSS pixel`, async ({site, tierList}) => {
+          await tierList.goto(TANKS, LIST);
+          await site.appearanceMenuReady();
+          if (look !== 'starry') await site.chooseMagicBorder(LOOK_NAMES[look]);
+          await tierList.magicBorder.expectList(look, HELD_LIST);
+        });
+      }
+    });
 
     test('renders a strip with the new title in it when the user renames the list', async ({tierList}) => {
       await tierList.goto(TANKS, LIST);

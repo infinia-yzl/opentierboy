@@ -1,4 +1,3 @@
-import {PNG} from 'pngjs';
 import {type StripLook, type StripReading, registryItemNumbers} from '@/lib/strip';
 import registry from '../../image-registry.lock.json';
 import {readStripInPicture} from '../support/strip-pictures';
@@ -42,57 +41,7 @@ export class MagicBorder {
   async read(look: StripLook): Promise<StripReading> {
     const box = await this.stripBox();
     const clip = {x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height)};
-    return readStripInPicture(await this.tierList.page.screenshot({clip}), look, ITEM_NUMBERS);
-  }
-
-  async probe(): Promise<Record<string, unknown>> {
-    const page = this.tierList.page;
-    const rows = this.tierList.tiers;
-    const count = await rows.count();
-    const first = await rows.first().boundingBox();
-    const last = await rows.nth(count - 2).boundingBox();
-    const column = await this.tierList.addRowButton.boundingBox();
-    const dom = await page.evaluate(() => {
-      const wrapper = document.querySelector('[data-magic-border]');
-      const svg = wrapper?.querySelector('svg');
-      const content = wrapper?.lastElementChild;
-      const rect = (element: Element | null | undefined) => {
-        if (!element) return null;
-        const box = element.getBoundingClientRect();
-        return [box.x, box.y, box.width, box.height];
-      };
-      return {
-        look: wrapper?.getAttribute('data-magic-border') ?? null,
-        wrapper: rect(wrapper),
-        svg: rect(svg),
-        content: rect(content),
-        viewBox: svg?.getAttribute('viewBox') ?? null,
-        paths: svg ? Array.from(svg.querySelectorAll('path'), path => (path.getAttribute('d') ?? '').length) : null,
-        ratio: window.devicePixelRatio,
-        htmlClass: document.documentElement.className,
-      };
-    });
-    const box = await this.stripBox();
-    const clip = {x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height)};
-    const picture = PNG.sync.read(await page.screenshot({clip}));
-    const lum = (x: number, y: number) => {
-      const at = (y * picture.width + x) * 4;
-      return Math.round(0.299 * picture.data[at] + 0.587 * picture.data[at + 1] + 0.114 * picture.data[at + 2]);
-    };
-    const whole = dom.wrapper ? PNG.sync.read(await page.screenshot({clip: {x: Math.floor(dom.wrapper[0]) - 4, y: Math.floor(dom.wrapper[1]) - 4, width: 40, height: 24}})) : null;
-    const wholeLum = whole ? Array.from({length: 24}, (_, y) => Array.from({length: 40}, (_, x) => {
-      const at = (y * whole.width + x) * 4;
-      return Math.round((0.299 * whole.data[at] + 0.587 * whole.data[at + 1] + 0.114 * whole.data[at + 2]) / 26);
-    }).join('')) : null;
-    const readings = Object.fromEntries(await Promise.all((['starry', 'screentone', 'speed'] as const).map(async look => [look, (await this.read(look)).ok])));
-    return {
-      first, last, column, dom, box, clip,
-      picture: [picture.width, picture.height],
-      topRow: Array.from({length: 40}, (_, x) => lum(x, 6)),
-      leftColumn: Array.from({length: 24}, (_, y) => lum(6, y)),
-      aroundCorner: wholeLum,
-      readings,
-    };
+    return readStripInPicture(await this.tierList.page.screenshot({clip}), look, ITEM_NUMBERS, clip);
   }
 
   async expectList(look: StripLook, expected: StripReading) {
