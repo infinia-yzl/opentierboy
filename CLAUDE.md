@@ -13,7 +13,9 @@ page link (`?state=`), and sharing the link shares the list.
    entry, in order (`history.pushState` with a new `?state=`). The entry is written at once.
    After 40 writes within 30 seconds, an entry waits in line and is written as soon as the
    window has room: browsers refuse more history calls than that. The change shows on screen
-   at once in both cases, and Back steps to the previous version. Entries are not merged and
+   at once in both cases, and Back steps to the previous version. While entries wait, the
+   toast "Saving changes" shows a green bar that fills as they are written
+   (`components/SavingToast.tsx`). Entries are not merged and
    not skipped, with one exception: when the tab becomes hidden while entries wait, the newest
    list is written as one entry. Every history write goes through `lib/history/`
    (`docs/reference/link-format.md`, "The write line"). Never use `router.push`,

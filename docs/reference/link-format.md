@@ -369,6 +369,13 @@ the budget and the strictest limit are a reserve, for example for the write of a
 - A layout setting (label position, label visibility) is a write that replaces the current
   entry (A3). It waits in the same line and keeps its place in the order.
 
+**The toast "Saving changes"** (`components/SavingToast.tsx`). While a write waits, one toast
+with a green bar shows. The bar is the share of the waiting writes that are sent, counted from
+the moment the first one had to wait (`progress()` of the line), so a new change during that
+time makes the bar step back. The toast has the title alone, stays open and has no close
+button, and it closes when the line is empty. It is the hint that the address is behind the
+screen.
+
 **Steps while writes wait** (`lib/history/browserLine.ts`, `lib/history/trail.ts`).
 
 | The visitor does this while writes wait | What happens |
