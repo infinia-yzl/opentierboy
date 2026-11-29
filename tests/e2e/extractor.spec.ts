@@ -388,6 +388,7 @@ test.describe('extractor', () => {
               return;
             }
             await expect(tierList.itemsIn(tierList.unranked)).toHaveText([...view.items]);
+            await expect.poll(() => tierList.deviceImages.loadedUploadImageCount(), {message: 'the created items that show their picture'}).toBe(view.items.length);
             return;
           }
           await expect(extractor.dialog).toBeVisible();

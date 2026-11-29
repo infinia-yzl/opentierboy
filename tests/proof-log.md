@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 272 |
+| RED: the walk failed on the changed value | 273 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN.
@@ -284,6 +284,7 @@ Recorded on 2026-11-28 on branch `feat/item-extractor`, against `tests/models/it
 | created.items (seven) | :29 `HEROES.slice(0, 7)` -> `HEROES.slice(1)` | RED | 30 steps: Unranked items (2 of 3 parts) |
 | created.items (one) | :30 `['plain 1']` -> `['Item 1']` | RED | 9 steps: Unranked items (1 of 3 parts) |
 | created.items (named) | :31 `['Ana', ...HEROES.slice(1)]` -> `HEROES` | RED | 26 steps: Unranked items (2 of 3 parts) |
+| created list: the pictures of the items | spec check: `toBe(view.items.length)` -> `toBe(view.items.length + 1)` | RED | 21 steps: "the created items that show their picture" expected 9, got 8 (3 of 3 parts). Added on 2026-11-29 after one red WebKit run: Back came while 6 of 8 pictures were loading |
 
 ## strip-format
 
