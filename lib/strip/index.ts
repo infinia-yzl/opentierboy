@@ -8,6 +8,10 @@ export type {ItemNumber, ItemNumbers, NumberedItem} from './itemNumbers';
 export {NO_ITEM_NUMBERS, createItemNumbers, registryItemNumbers} from './itemNumbers';
 export type {StripBox, StripCellPlace, StripLayout, StripLook, StripSide} from './layout';
 export {STRIP_LOOKS, STRIP_THICKNESS, stripCellCount, stripLayout} from './layout';
+export type {StripPicture} from './picture';
+export {PICTURE_LIMITS} from './picture';
+export type {PictureBox, PictureReading} from './readPicture';
+export {readStripInPicture} from './readPicture';
 export type {StripDrawing, StripPaint, StripPart, StripShape} from './marks';
 export {stripDrawing} from './marks';
 

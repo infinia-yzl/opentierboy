@@ -1,5 +1,5 @@
 import {PNG} from 'pngjs';
-import {type ItemNumbers, type StripLook, type StripReading, readStrip, stripLayout} from '@/lib/strip';
+import {type ItemNumbers, type PictureReading, type StripLook, type StripReading, readStrip, readStripInPicture as readerOfTheApp, stripLayout} from '@/lib/strip';
 
 function threshold(scores: readonly number[]): number {
   let low = Math.min(...scores);
@@ -56,6 +56,11 @@ export function findCentredStripInPicture(picture: Buffer, look: StripLook, numb
     if (reading.ok) return reading;
   }
   return {ok: false, code: 'damaged'};
+}
+
+export function findStripInPicture(picture: Buffer, numbers: ItemNumbers): PictureReading {
+  const png = PNG.sync.read(picture);
+  return readerOfTheApp({width: png.width, height: png.height, data: png.data}, numbers);
 }
 
 export function pictureSize(picture: Buffer): {readonly width: number; readonly height: number} {

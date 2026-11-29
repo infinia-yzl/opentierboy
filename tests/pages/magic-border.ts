@@ -1,6 +1,6 @@
-import {type StripLook, type StripReading, registryItemNumbers} from '@/lib/strip';
+import {type PictureReading, type ReadList, type StripLook, type StripReading, registryItemNumbers} from '@/lib/strip';
 import registry from '../../image-registry.lock.json';
-import {readStripInPicture} from '../support/strip-pictures';
+import {findStripInPicture, pictureSize, readStripInPicture} from '../support/strip-pictures';
 import {expect} from '../support/test';
 import type {TierListPage} from './tier-list-page';
 
@@ -45,6 +45,31 @@ export class MagicBorder {
 
   async expectList(look: StripLook, expected: StripReading) {
     await expect.poll(() => this.read(look), {message: `the list that the ${look} strip around the rows holds`}).toEqual(expected);
+  }
+
+  async find(): Promise<PictureReading> {
+    return findStripInPicture(await this.tierList.page.screenshot(), ITEM_NUMBERS);
+  }
+
+  private async foundOnPage(): Promise<{ok: false; code: string} | {ok: true; look: StripLook; list: ReadList; farthestEdge: number}> {
+    const picture = await this.tierList.page.screenshot();
+    const reading = findStripInPicture(picture, ITEM_NUMBERS);
+    if (!reading.ok) return {ok: false, code: reading.code};
+    const box = await this.stripBox();
+    const scale = pictureSize(picture).width / (this.tierList.page.viewportSize()?.width ?? Number.NaN);
+    const edges = [reading.box.left / scale - box.x, reading.box.top / scale - box.y, reading.box.right / scale - box.x - box.width, reading.box.bottom / scale - box.y - box.height];
+    return {ok: true, look: reading.look, list: reading.list, farthestEdge: Math.max(...edges.map(Math.abs))};
+  }
+
+  async expectFound(look: StripLook, list: ReadList) {
+    await expect.poll(async () => {
+      const found = await this.foundOnPage();
+      return found.ok ? {ok: true, look: found.look, list: found.list, edgesWithinTwoPixels: found.farthestEdge <= 2} : found;
+    }, {message: `the ${look} strip that the reader finds in a screenshot of the page`}).toEqual({ok: true, look, list, edgesWithinTwoPixels: true});
+  }
+
+  async expectNotFound() {
+    await expect.poll(async () => (await this.find()).ok, {message: 'whether the reader finds a list in a screenshot of the page'}).toBe(false);
   }
 
   async expectNoStrip() {

@@ -63,6 +63,14 @@ export function stripPoint(side: StripSide, along: number, across: number, width
   return {x: across, y: STRIP_THICKNESS + height - along};
 }
 
+export function stripColumnLength(look: StripLook): number {
+  return SHAPES[look].along;
+}
+
+export function stripLineRhythm(look: StripLook): number {
+  return SHAPES[look].zigzag ? SHAPES[look].rows : 1;
+}
+
 export function stripSideCells(look: StripLook, length: number): StripLocalBox[] {
   const shape = SHAPES[look];
   const columns = Math.floor(length / shape.along);

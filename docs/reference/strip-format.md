@@ -186,6 +186,41 @@ the padding is not 0.
 
 Every name and the title are plain text. Code that shows them renders them as text.
 
+## Reading a picture
+
+`readStripInPicture(picture, numbers)` (`lib/strip/readPicture.ts`) finds the strip in the
+pixels of a screenshot, a video frame or a Freeze Frame picture and returns the list. The
+picture is plain RGBA data (`{width, height, data}`), so the function runs in a browser, in a
+worker and in a test alike. A picture is untrusted input: the function returns a result for
+any pixels.
+
+| Step | Code | What it does |
+| --- | --- | --- |
+| 1 | `picture.ts` | checks the size (each side 48 to 4,096 px, 12,000,000 px at most) and makes the light of every pixel, with sums that give the mean light of any box in one step |
+| 2 | `rhythm.ts` | finds, for every row and every column of pixels, the strongest rhythm between 2.2 and 40 px (a Fourier transform of the line), and joins neighbouring lines of one rhythm into bands. A side of a strip shows as a band, because its marks repeat at one distance |
+| 3 | `stripCandidates` | pairs a top band and a bottom band with a left band and a right band of the same rhythm. Their outer edges are the box of a candidate. The 12 candidates with the strongest rhythm go on |
+| 4 | `readStripInPicture` | tries each look. The rhythm tells the width of a column, and the box tells the number of columns (the nearest numbers are tried). For each direction it moves both edges until the cells split most clearly into two groups of light |
+| 5 | `readStripInPicture` | reads every cell as the lighter or the darker group, with ink as the bright side and as the dark side, and gives the cells to `readStrip`. The checksum decides. It also tries the box one whole column to each side, because a strip of equal columns looks the same there |
+
+The result is the list, the look, the box of the strip in the picture and its columns, or one
+of the codes below.
+
+| Code | Meaning |
+| --- | --- |
+| `picture-size` | the picture is outside the size limits |
+| `no-strip` | no four bands of one rhythm form a box |
+| `damaged` | a box was found, and no reading of it has a right checksum |
+| `version`, `malformed` | a reading has a right checksum, and `readStripData` refuses it |
+
+Measured on 29 November 2026 (`tests/unit/lib/strip/readPicture.test.ts` and the "reader" tests
+of `tests/e2e/magic-border.spec.ts`): the three looks are read from screenshots of the editor
+in light and dark mode at 1 and 2 device pixels per CSS pixel, from the Freeze Frame picture
+and its three frames, and from pictures drawn at 0.75 to 3 pixels per unit, also blurred. A
+screenshot of 1920 x 1080 takes about 0.4 seconds, one of 2560 x 2880 about 1.5 seconds.
+
+Not built yet: a picture that has lost a side of the strip, a tilted or warped picture (a
+photo), and marks that are narrower than about 2.5 px (a video of low definition).
+
 ## Magic Border: the strip in the app
 
 - The setting is "Magic Border" in the Appearance menu: Starry (the default), Screentone,
@@ -229,5 +264,8 @@ writer.
   `tests/support/strip-pictures.ts` in each look, and the list equals the list on the page. The
   same reader opens the downloaded Freeze Frame picture, whole and in each picture frame. The
   machine `tests/machines/magic-border.ts` describes the setting and the warning.
+- The reader of pictures has unit tests on pictures that the tests draw themselves
+  (`tests/support/strip-drawn.ts`). The "reader" tests of the spec give it a screenshot of the
+  whole page and the downloaded Freeze Frame picture, without the place of the strip.
 - `tests/unit/rules/plain-modules.test.ts`: `lib/strip` imports its own files only and uses no
   browser or Node global, so it runs in the browser, on the server and in a worker.

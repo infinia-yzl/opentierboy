@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 219 |
+| RED: the walk failed on the changed value | 272 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN.
@@ -366,6 +366,60 @@ The next 12 rows were recorded on 2026-11-29 for the mask, the marks and the Mag
 | `lib/appearance.ts` | head script adds a class for any stored value | RED | 4 tests; first: "writes no class when local storage has the Magic Border value "starry"" |
 | `lib/appearance.ts` | magicBorderOf does not know Off | RED | 2 tests; first: "returns off when the page has the class of that choice" |
 
+The next 49 rows were recorded on 2026-11-29 for the reader of pictures (`picture.ts`, `rhythm.ts`, `readPicture.ts` and two functions of `layout.ts`), with the same unit tests. Four breaks first left every test green (a side with a fraction, a rhythm peak on its bin, a box narrower than 40 pixels, a strength without two sides); each one led to a new test case, and the rows show the runs after that.
+
+| File | Break | Result | Tests that turned red |
+|---|---|---|---|
+| `lib/strip/picture.ts` | a side of 48 pixels is refused | RED | 3 tests; first: "returns true when each side is 48 to 4,096 pixels and the picture has 12,000,000 pixels or fewer" |
+| `lib/strip/picture.ts` | a height of 47 pixels passes | RED | 1 test; first: "returns false when the picture has a height of 47" |
+| `lib/strip/picture.ts` | a width of 4,097 pixels passes | RED | 1 test; first: "returns false when the picture has a width of 4,097" |
+| `lib/strip/picture.ts` | a height of 4,097 pixels passes | RED | 1 test; first: "returns false when the picture has a height of 4,097" |
+| `lib/strip/picture.ts` | 12,000,000 pixels are refused | RED | 1 test; first: "returns true when each side is 48 to 4,096 pixels and the picture has 12,000,000 pixels or fewer" |
+| `lib/strip/picture.ts` | no limit on the pixels | RED | 1 test; first: "returns false when the picture has 12,000,001 pixels or more" |
+| `lib/strip/picture.ts` | no check of the data length | RED | 2 tests; first: "returns false when the picture has 1 byte fewer than 4 bytes per pixel" |
+| `lib/strip/picture.ts` | sides with a fraction pass | RED | 2 tests; first: "returns false when the picture has a width with a fraction" |
+| `lib/strip/picture.ts` | red and green swap their weights | RED | 1 test; first: "returns 0.299 red plus 0.587 green plus 0.114 blue for each pixel when given a picture" |
+| `lib/strip/picture.ts` | the sums leave out the row above | RED | 26 tests; first: "returns the mean light of the pixels from the left and top edge up to the right and bottom edge when given a box" |
+| `lib/strip/picture.ts` | the mean divides by the width only | RED | 19 tests; first: "returns the mean light of the pixels from the left and top edge up to the right and bottom edge when given a box" |
+| `lib/strip/rhythm.ts` | the sine has the other sign | RED | 1 test; first: "returns the level in the sine part with a minus sign when given a sine with 3 waves in 16 samples" |
+| `lib/strip/rhythm.ts` | no swap into bit-reversed order | RED | 34 tests; first: "returns the list, the look, the columns and the box when a starry strip of dark ink lies on a bright page" |
+| `lib/strip/rhythm.ts` | a size that is not a power of two passes | RED | 2 tests; first: "throws a RangeError when the size is 3" |
+| `lib/strip/rhythm.ts` | the peak stays on its bin | RED | 1 test; first: "returns a period between two bins when the stripes repeat every 9 pixels" |
+| `lib/strip/rhythm.ts` | the mean of a line stays in it | RED | 2 tests; first: "returns the strength 0 for each row of one colour when the rows are read" |
+| `lib/strip/rhythm.ts` | columns are read as rows | RED | 32 tests; first: "returns the list, the look, the columns and the box when a starry strip of dark ink lies on a bright page" |
+| `lib/strip/rhythm.ts` | weakest line 5 -> 5.1 | RED | 1 test; first: "returns no band when the lines are weaker than 5 or their period is longer than 26 pixels" |
+| `lib/strip/rhythm.ts` | longest side period 26 -> 25 | RED | 1 test; first: "returns no band when the lines are weaker than 5 or their period is longer than 26 pixels" |
+| `lib/strip/rhythm.ts` | same run 0.004 -> 0.005 | RED | 1 test; first: "returns two bands when neighbouring lines differ by 0.004 waves per pixel or more" |
+| `lib/strip/rhythm.ts` | thinnest band 0.75 -> 0.8 | RED | 2 tests; first: "returns one band across a gap of 8 quiet lines, and two bands across a gap of 9, when the period is 8 pixels" |
+| `lib/strip/rhythm.ts` | same band 0.03 -> 0.3 | RED | 4 tests; first: "returns the list, and the box within 1 unit, when a screentone strip is drawn at 3 pixels per unit" |
+| `lib/strip/rhythm.ts` | a gap of one period splits a band | RED | 1 test; first: "returns one band across a gap of 8 quiet lines, and two bands across a gap of 9, when the period is 8 pixels" |
+| `lib/strip/rhythm.ts` | a run has the frequency of its first line | RED | 1 test; first: "returns one band with the frequency and the strength of its strongest line when 12 lines have one rhythm" |
+| `lib/strip/rhythm.ts` | a run has the strength of its first line | RED | 3 tests; first: "returns the list, and the box within 1 unit, when a screentone strip is drawn at 3 pixels per unit" |
+| `lib/strip/rhythm.ts` | bands in the order of their rhythm | RED | 1 test; first: "returns the bands from the first line to the last when two rhythms alternate" |
+| `lib/strip/readPicture.ts` | the weakest rhythm first | RED | 4 tests; first: "returns the list, and the box within 1 unit, when a screentone strip is drawn at 1.5 pixels per unit" |
+| `lib/strip/readPicture.ts` | the strength of a candidate leaves out its left and right side | RED | 1 test; first: "returns the box of the strip and the period of its marks when a picture has one screentone strip" |
+| `lib/strip/readPicture.ts` | 13 candidates | RED | 1 test; first: "returns 12 candidates at most, the strongest rhythm first, when a picture has 5 bands of one rhythm in each direction" |
+| `lib/strip/readPicture.ts` | sides of another rhythm pass | RED | 1 test; first: "returns no candidate when the left side and the right side have another rhythm than the top side" |
+| `lib/strip/readPicture.ts` | one band per direction | RED | 31 tests; first: "returns the list, the look, the columns and the box when a starry strip of dark ink lies on a bright page" |
+| `lib/strip/readPicture.ts` | no whole-column shifts | RED | 6 tests; first: "returns the list when a starry strip of bright ink lies on a dark page" |
+| `lib/strip/readPicture.ts` | ink is the bright side only | RED | 25 tests; first: "returns the list, the look, the columns and the box when a starry strip of dark ink lies on a bright page" |
+| `lib/strip/readPicture.ts` | ink is the dark side only | RED | 6 tests; first: "returns the list when a starry strip of bright ink lies on a dark page" |
+| `lib/strip/readPicture.ts` | one choice of columns | RED | 10 tests; first: "returns the list, and the box within 1 unit, when a starry strip is drawn at 0.75 pixels per unit" |
+| `lib/strip/readPicture.ts` | the edges stay on the bands | RED | 5 tests; first: "returns the list, the look, the columns and the box when a speed strip of dark ink lies on a bright page" |
+| `lib/strip/readPicture.ts` | the edges move 3 pixels at most | RED | 1 test; first: "returns the list, and the box within 1 unit, when a speed strip is drawn at 3 pixels per unit" |
+| `lib/strip/readPicture.ts` | clear split 0.5 -> 0.999 | RED | 6 tests; first: "returns the list, and the box within 1 unit, when a starry strip is drawn at 0.75 pixels per unit" |
+| `lib/strip/readPicture.ts` | another version reads as damaged | RED | 1 test; first: "returns the version code with version 2 when the strip has a right checksum and the version bits 010" |
+| `lib/strip/readPicture.ts` | malformed reads as damaged | RED | 1 test; first: "returns malformed when the strip has a right checksum and a byte after its last field" |
+| `lib/strip/readPicture.ts` | no candidate reads as damaged | RED | 1 test; first: "returns no-strip when the picture has one colour, random pixels, or a strip with two sides" |
+| `lib/strip/readPicture.ts` | a picture outside the limits is read | RED | 1 test; first: "returns picture-size when a side of the picture is 47 pixels" |
+| `lib/strip/readPicture.ts` | the bottom side is read from left to right | RED | 28 tests; first: "returns the list, the look, the columns and the box when a starry strip of dark ink lies on a bright page" |
+| `lib/strip/readPicture.ts` | the left side is read from top to bottom | RED | 6 tests; first: "returns the list, the look, the columns and the box when a starry strip of dark ink lies on a bright page" |
+| `lib/strip/readPicture.ts` | a box narrower than 40 pixels passes | RED | 1 test; first: "returns no candidate when the box of the bands is narrower or lower than 40 pixels" |
+| `lib/strip/readPicture.ts` | clearness without the spread | RED | 5 tests; first: "returns the list, and the box within 1 unit, when a speed strip is drawn at 0.75 pixels per unit" |
+| `lib/strip/layout.ts` | the rhythm of a Starry line is 1 column | RED | 10 tests; first: "returns the list, the look, the columns and the box when a starry strip of dark ink lies on a bright page" |
+| `lib/strip/layout.ts` | a column of 5 units | RED | 28 tests; first: "returns the list, the look, the columns and the box when a starry strip of dark ink lies on a bright page" |
+| `lib/strip/readPicture.ts` | a box lower than 40 pixels passes | RED | 1 test; first: "returns no candidate when the box of the bands is narrower or lower than 40 pixels" |
+
 ## magic-border
 
 Recorded on 2026-11-29 on branch `feat/strip-reader`, Chromium, with the walk of `tests/e2e/magic-border.spec.ts` ("magic border machine", 3 parts). The first 12 rows changed one value of `tests/models/magic-border.ts` or one transition of `tests/machines/magic-border.ts`. The last 7 rows changed the expected list of the spec or one line of the app, with a new build for each app break. Every file was restored afterwards.
@@ -406,3 +460,12 @@ The next 3 rows were recorded on 2026-11-29 for the strip in the Freeze Frame pi
 | app: the strip is drawn 12 px to the right and down in the picture | `components/magicBorderCanvas.ts` | RED | 7 tests; first: "renders a starry strip with the list in it in the Freeze Frame picture when the user chooses Starry" |
 | app: the picture has a strip with Magic Border off | `components/ShareButton.tsx` | RED | 1 tests; first: "renders a picture without a strip when Magic Border is off" |
 | app: the strip of the picture holds an empty title | `components/magicBorderCanvas.ts` | RED | 7 tests; first: "renders a starry strip with the list in it in the Freeze Frame picture when the user chooses Starry" |
+
+The next 4 rows were recorded on 2026-11-29 for the reader of the app in the "reader" tests of `tests/e2e/magic-border.spec.ts` (Chromium, without a new build, because each row changed a test file).
+
+| Field | Edit | Result | First failing message, or note |
+|---|---|---|---|
+| page object: the found box is compared with a box 3 px to the right | `tests/pages/magic-border.ts` | RED | 7 tests; first: "renders a starry strip that the reader finds in a screenshot of the whole page when the user chooses Starry" |
+| page object: the found look is always starry | `tests/pages/magic-border.ts` | RED | 2 tests; first: "renders a screentone strip that the reader finds in a screenshot of the whole page when the user chooses Screentone" |
+| spec: Magic Border stays on in the Off test of the reader | `tests/e2e/magic-border.spec.ts` | RED | 1 tests; first: "renders a page and a Freeze Frame picture in which the reader finds no list when Magic Border is off" |
+| page object: the downloaded picture is read as an empty picture | `tests/pages/share-panel.ts` | RED | 6 tests; first: "renders a Freeze Frame picture in which the reader finds the starry strip when the user chooses Starry" |

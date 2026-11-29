@@ -2,9 +2,9 @@ import fs from 'node:fs/promises';
 import {expect, type Locator, type Page, type Route} from '@playwright/test';
 import {boxOf, scrollPosition, type Box} from './helpers';
 import {LIST_CARD, PICTURE_FRAMES, pictureFrameParts, type PictureFrameName} from '@/lib/listCard/model';
-import {type StripLook, type StripReading, registryItemNumbers} from '@/lib/strip';
+import {type PictureReading, type StripLook, type StripReading, registryItemNumbers} from '@/lib/strip';
 import registry from '../../image-registry.lock.json';
-import {findCentredStripInPicture, pictureSize, readStripInPixels} from '../support/strip-pictures';
+import {findCentredStripInPicture, findStripInPicture, pictureSize, readStripInPixels} from '../support/strip-pictures';
 import {PNG} from 'pngjs';
 import {expectOneNewToast} from './toasts';
 import type {TierListPage} from './tier-list-page';
@@ -31,6 +31,11 @@ export class SharePanel {
     await button.click();
     const file = await download;
     return {name: file.suggestedFilename(), buffer: await fs.readFile(await file.path())};
+  }
+
+  async stripFoundInDownloadedPicture(): Promise<PictureReading> {
+    const {buffer} = await this.downloadCapturedImage();
+    return findStripInPicture(buffer, registryItemNumbers(registry));
   }
 
   async stripInDownloadedPicture(look: StripLook, frame?: PictureFrameName): Promise<StripReading> {

@@ -137,6 +137,64 @@ test.describe('magic border', () => {
     });
   });
 
+  test.describe('reader', () => {
+    for (const look of LOOKS) {
+      test(`renders a ${look} strip that the reader finds in a screenshot of the whole page when the user chooses ${LOOK_NAMES[look]}`, async ({site, tierList}) => {
+        await tierList.goto(TANKS, LIST);
+        await site.appearanceMenuReady();
+        if (look !== 'starry') await site.chooseMagicBorder(LOOK_NAMES[look]);
+        await tierList.magicBorder.expectFound(look, HELD_LIST.list);
+      });
+
+      test(`renders a ${look} strip that the reader finds in a screenshot of the whole page when the page is in dark mode`, async ({page, site, tierList}) => {
+        await page.emulateMedia({colorScheme: 'dark'});
+        await tierList.goto(TANKS, LIST);
+        await site.appearanceMenuReady();
+        if (look !== 'starry') await site.chooseMagicBorder(LOOK_NAMES[look]);
+        await tierList.magicBorder.expectFound(look, HELD_LIST.list);
+      });
+
+      test(`renders a Freeze Frame picture in which the reader finds the ${look} strip when the user chooses ${LOOK_NAMES[look]}`, async ({site, tierList}) => {
+        await tierList.goto(TANKS, LIST);
+        await site.appearanceMenuReady();
+        if (look !== 'starry') await site.chooseMagicBorder(LOOK_NAMES[look]);
+        await tierList.share.capturePreview();
+        expect(await tierList.share.stripFoundInDownloadedPicture()).toMatchObject({ok: true, look, list: HELD_LIST.list});
+      });
+    }
+
+    test.describe('2 device pixels per CSS pixel', () => {
+      test.use({deviceScaleFactor: 2});
+
+      for (const look of LOOKS) {
+        test(`renders a ${look} strip that the reader finds in a screenshot when the screen has 2 device pixels per CSS pixel`, async ({site, tierList}) => {
+          await tierList.goto(TANKS, LIST);
+          await site.appearanceMenuReady();
+          if (look !== 'starry') await site.chooseMagicBorder(LOOK_NAMES[look]);
+          await tierList.magicBorder.expectFound(look, HELD_LIST.list);
+        });
+      }
+    });
+
+    for (const [frame] of [['Landscape 1200×675'], ['Square 1080×1080'], ['Portrait 1080×1350']] as const) {
+      test(`renders a ${frame} picture in which the reader finds the strip when the user captures that frame`, async ({tierList}) => {
+        await tierList.goto(TANKS, LIST);
+        await tierList.share.capturePreview(undefined, frame);
+        expect(await tierList.share.stripFoundInDownloadedPicture()).toMatchObject({ok: true, look: 'starry', list: HELD_LIST.list});
+      });
+    }
+
+    test('renders a page and a Freeze Frame picture in which the reader finds no list when Magic Border is off', async ({site, tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await site.appearanceMenuReady();
+      await site.chooseMagicBorder('Off');
+      await site.turnMagicBorderOffButton.click();
+      await tierList.magicBorder.expectNotFound();
+      await tierList.share.capturePreview();
+      expect((await tierList.share.stripFoundInDownloadedPicture()).ok).toBe(false);
+    });
+  });
+
   test.describe('warning', () => {
     test('renders the warning with the focus on the button that leaves the border on when the user chooses Off', async ({site, tierList}) => {
       await tierList.goto(TANKS, LIST);
