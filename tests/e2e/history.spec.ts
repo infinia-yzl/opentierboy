@@ -5,6 +5,7 @@ import {packageItemId, rankingState, templateItemCount, v3LinkJson, v3State} fro
 import {attachCoverage, MODEL_PART_TIMEOUT, walkModel, walkParts} from '../support/machines';
 import type {TierListPage} from '../pages/tier-list-page';
 import {historyModel, historyViewOf, MAX_VERSIONS, type HistoryEvent, type HistorySnapshot} from '../models/history';
+import {writeLineModel, writeLineViewOf, WRITES_PER_WINDOW, type WriteLineEvent, type WriteLineSnapshot} from '../models/write-line';
 import {leavingModel, leavingViewOf, type LeavingEvent, type LeavingSnapshot} from '../models/leaving';
 import {serveImageSite} from '../support/image-sites';
 
@@ -269,6 +270,180 @@ test.describe('history', () => {
         await attachCoverage(testInfo, historyModel, coverage, part);
       });
     }
+  });
+
+  test.describe('write line', () => {
+    const LINE_TRAY = ['Mauga', 'Winston', 'Sigma', 'Zarya'];
+    const LINE_LIST = rankingState('image-overwatch', {S: ['Reinhardt'], '': LINE_TRAY});
+    const rowAOf = (link: string, opened: string): unknown => {
+      if (link === opened) return [];
+      const {r: rows} = v3LinkJson(link) as {r: unknown[][]};
+      return rows.find((row) => row.at(-2) === 'A')?.at(-1);
+    };
+    const idsOfVersion = (version: number) => LINE_TRAY.slice(0, version - 1).map((name) => packageItemId('image-overwatch', name));
+    const expectScreen = async (tierList: TierListPage, version: number) => {
+      await expect.poll(() => tierList.itemNamesIn('A'), {message: `row A of version ${version} on screen`}).toEqual(LINE_TRAY.slice(0, version - 1));
+      await expect.poll(() => tierList.itemNamesIn('Unranked'), {message: `the unranked items of version ${version} on screen`}).toEqual(LINE_TRAY.slice(version - 1));
+    };
+    const expectAddress = async (page: Page, opened: string, version: number) => {
+      await expect.poll(() => rowAOf(page.url(), opened), {message: `the address should hold version ${version}`}).toEqual(idsOfVersion(version));
+    };
+
+    const writeLineSut = (tierList: TierListPage, page: Page, testInfo: TestInfo) => {
+      let opened = '';
+      let entries = 0;
+      return modelSut<WriteLineSnapshot, WriteLineEvent>(page, {
+        reset: async () => {
+          await tierList.openAfterBlankPage(TANKS, LINE_LIST);
+          opened = page.url();
+          entries = await tierList.historyLength();
+        },
+        events: {
+          CHANGE_LIST: () => tierList.drag.dragFirstUnrankedItemToTierOnScreen('A'),
+          WINDOW_PASSES: () => tierList.passHistoryWindow(),
+          BROWSER_BACK: () => tierList.goBack(),
+          BROWSER_FORWARD: () => tierList.goForward(),
+          RELOAD_PAGE: () => tierList.reloadWithList(),
+          HIDE_PAGE: () => tierList.hidePage(),
+          SHOW_PAGE: () => tierList.showPage(),
+        },
+        states: {
+          '*': async (_page, snapshot) => {
+            const view = writeLineViewOf(snapshot);
+            await expectScreen(tierList, view.screen);
+            await expectAddress(page, opened, view.address);
+            await expect.poll(() => tierList.historyLength(), {message: `the tab's history should hold ${view.entries} entries of the list`})
+              .toBe(entries + view.entries - 1);
+          },
+        },
+        testInfo,
+        step: (name, body) => test.step(name, body),
+      });
+    };
+
+    test.describe.configure({retries: 0});
+    for (const part of walkParts(writeLineModel)) {
+      test(`renders each change at once and writes each as its own history entry when the user walks the write line (${part.name})`, async ({tierList, page}, testInfo) => {
+        expect(LINE_TRAY).toHaveLength(4);
+        test.setTimeout(MODEL_PART_TIMEOUT);
+        await tierList.prepareHistoryBudget(WRITES_PER_WINDOW);
+        const coverage = await walkModel(writeLineModel, writeLineSut(tierList, page, testInfo), part);
+        await attachCoverage(testInfo, writeLineModel, coverage, part);
+      });
+    }
+
+    test('writes one history entry for each of 4 changes, in their order, when the budget has room for 2 writes per window', async ({tierList, page}) => {
+      await tierList.prepareHistoryBudget(2);
+      await tierList.openAfterBlankPage(TANKS, LINE_LIST);
+      const opened = page.url();
+      const newEntries = await tierList.countNewHistoryEntries();
+      for (let change = 0; change < 4; change++) await tierList.drag.dragFirstUnrankedItemToTierOnScreen('A');
+      await expectScreen(tierList, 5);
+      await expectAddress(page, opened, 3);
+      expect(await newEntries()).toBe(2);
+      await tierList.passHistoryWindow();
+      await expectAddress(page, opened, 5);
+      expect(await newEntries()).toBe(4);
+      for (const version of [4, 3, 2, 1]) {
+        await tierList.goBack();
+        await expectScreen(tierList, version);
+        await expectAddress(page, opened, version);
+      }
+    });
+
+    test('renders the new title at once and writes it after the window when the title changes while the budget is used up', async ({tierList, page}) => {
+      await tierList.prepareHistoryBudget(1);
+      await tierList.openAfterBlankPage(TANKS, LINE_LIST);
+      await tierList.drag.dragFirstUnrankedItemToTier('A');
+      const saved = page.url();
+      await tierList.setTitleOnScreen('Waiting title');
+      expect(page.url()).toBe(saved);
+      await tierList.passHistoryWindow();
+      await expect.poll(() => (v3LinkJson(page.url()) as {t?: string}).t, {message: 'the title in the address'}).toBe('Waiting title');
+      await tierList.goBack();
+      await expect(page).toHaveURL(saved);
+      await expect(tierList.title).not.toHaveText('Waiting title');
+    });
+
+    test('writes a label setting without a new history entry when the setting changes while a change waits', async ({tierList, page}) => {
+      await tierList.prepareHistoryBudget(1);
+      await tierList.openAfterBlankPage(TANKS, LINE_LIST);
+      const opened = page.url();
+      const newEntries = await tierList.countNewHistoryEntries();
+      await tierList.drag.dragFirstUnrankedItemToTier('A');
+      await tierList.drag.dragFirstUnrankedItemToTierOnScreen('A');
+      await tierList.rows.chooseLabelPositionOnScreen('Top');
+      await expectScreen(tierList, 3);
+      await expectAddress(page, opened, 2);
+      await tierList.passHistoryWindow();
+      await tierList.passHistoryWindow();
+      await expectAddress(page, opened, 3);
+      expect(await newEntries()).toBe(2);
+      await expect.poll(() => tierList.rows.tierLabelIsAbove('S', 'Reinhardt'), {message: 'the label of row S should sit above its items'}).toBe(true);
+    });
+
+    test('renders the change on screen and writes it one window later when the browser refuses its write', async ({tierList, page}) => {
+      await tierList.prepareListWriteRefusals();
+      await tierList.prepareHistoryBudget(2);
+      await tierList.openAfterBlankPage(TANKS, LINE_LIST);
+      const opened = page.url();
+      await tierList.refuseNextListWrite();
+      await tierList.drag.dragFirstUnrankedItemToTierOnScreen('A');
+      await expectScreen(tierList, 2);
+      expect(page.url()).toBe(opened);
+      await tierList.passHistoryWindow();
+      await expectAddress(page, opened, 2);
+      await tierList.goBack();
+      await expectScreen(tierList, 1);
+      await expect(page).toHaveURL(opened);
+    });
+
+    test('writes no address on Home, and renders the written list after Back, when the user goes Home while a change waits', async ({tierList, page}) => {
+      await tierList.prepareHistoryBudget(1);
+      await tierList.openAfterBlankPage(TANKS, LINE_LIST);
+      const opened = page.url();
+      await tierList.drag.dragFirstUnrankedItemToTier('A');
+      await tierList.drag.dragFirstUnrankedItemToTierOnScreen('A');
+      await expectScreen(tierList, 3);
+      await expectAddress(page, opened, 2);
+      const home = new URL('/', opened).href;
+      await tierList.clickHomeNow();
+      await expect(page).toHaveURL(home);
+      await tierList.passHistoryWindow();
+      await expect(page).toHaveURL(home);
+      await tierList.goBack();
+      await expectScreen(tierList, 2);
+      await expectAddress(page, opened, 2);
+    });
+
+    test('renders the list of the entry, and writes no entry, when the user presses Back while only a label setting waits', async ({tierList, page}) => {
+      await tierList.prepareHistoryBudget(1);
+      await tierList.openAfterBlankPage(TANKS, LINE_LIST);
+      const opened = page.url();
+      const newEntries = await tierList.countNewHistoryEntries();
+      await tierList.drag.dragFirstUnrankedItemToTier('A');
+      await tierList.rows.chooseLabelPositionOnScreen('Top');
+      await expect.poll(() => tierList.rows.tierLabelIsAbove('S', 'Reinhardt'), {message: 'the label of row S should sit above its items at once'}).toBe(true);
+      await tierList.goBack();
+      await expectScreen(tierList, 1);
+      await expect(page).toHaveURL(opened);
+      await tierList.passHistoryWindow();
+      await expect(page).toHaveURL(opened);
+      expect(await newEntries()).toBe(1);
+    });
+
+    test('renders the change on screen and writes it one window later when the browser ignores its write', async ({tierList, page}) => {
+      await tierList.prepareListWriteRefusals();
+      await tierList.prepareHistoryBudget(2);
+      await tierList.openAfterBlankPage(TANKS, LINE_LIST);
+      const opened = page.url();
+      await tierList.refuseNextListWrite({silently: true});
+      await tierList.drag.dragFirstUnrankedItemToTierOnScreen('A');
+      await expectScreen(tierList, 2);
+      expect(page.url()).toBe(opened);
+      await tierList.passHistoryWindow();
+      await expectAddress(page, opened, 2);
+    });
   });
 
   test.describe('model: leaving', () => {

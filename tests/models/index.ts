@@ -1,5 +1,6 @@
 import type {MachineModel} from '../support/machines';
 import {historyModel} from './history';
+import {writeLineModel} from './write-line';
 import {tipsModel} from './tips';
 import {tipsSharedListModel} from './tips-shared-list';
 import {zenLayoutModel} from './zen-layout';
@@ -25,6 +26,7 @@ export const MACHINE_MODELS: readonly MachineModel[] = Object.freeze([
   zenLayoutModel,
   zenOrderModel,
   historyModel,
+  writeLineModel,
   tipsModel,
   tipsSharedListModel,
   linkImagesModel,

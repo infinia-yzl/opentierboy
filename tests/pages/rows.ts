@@ -119,6 +119,11 @@ export class Rows {
     await this.chooseRowOptionWithKeyboard(this.page.getByRole('menuitemradio', {name: position, exact: true}));
   }
 
+  async chooseLabelPositionOnScreen(position: LabelPosition) {
+    await this.openRowOptions();
+    await this.chooseOpenRowOption(this.page.getByRole('menuitemradio', {name: position, exact: true}));
+  }
+
   async setItemLabelsVisibleWithKeyboard(visible: boolean) {
     await this.chooseRowOptionWithKeyboard(this.page.getByRole('menuitemradio', {name: visible ? 'Show Labels' : 'Hide Labels'}));
   }
