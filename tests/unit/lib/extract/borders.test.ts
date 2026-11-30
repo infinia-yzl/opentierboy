@@ -9,11 +9,12 @@ import {
   keptSquare,
   moveBorder,
   moveCut,
-  orderBorders,
-  overlapShare,
+  moveCuts,
+  moveOne,
   removeBorder,
   resizeBorder,
   resizeEvery,
+  resizeWithPeers,
 } from '@/lib/extract/borders';
 
 const BOUNDS = {width: 1000, height: 600};
@@ -59,19 +60,6 @@ describe('removeBorder', () => {
   });
 });
 
-describe('orderBorders', () => {
-  it('returns borders row by row when they were added out of order', () => {
-    const ordered = orderBorders([border(1, 200, 160), border(2, 0, 2), border(3, 200, 0), border(4, 0, 158)]);
-    expect(ordered.map((item) => item.id)).toEqual([2, 3, 4, 1]);
-  });
-});
-
-describe('overlapShare', () => {
-  it('returns the covered share of the smaller box when two boxes overlap', () => {
-    expect(overlapShare({x: 0, y: 0, width: 10, height: 10}, {x: 5, y: 0, width: 10, height: 10})).toBe(0.5);
-  });
-});
-
 describe('moveBorder', () => {
   it('returns the border inside the picture when it is moved past an edge', () => {
     expect(moveBorder(border(1, 10, 10), -50, 900, BOUNDS)).toEqual(border(1, 0, 450));
@@ -97,6 +85,46 @@ describe('resizeEvery', () => {
   it('returns every border with the same edge changes when one border was resized', () => {
     const {borders} = resizeEvery([border(1, 10, 10), border(2, 200, 10)], {left: 0, top: 5, right: 0, bottom: -20}, BOUNDS);
     expect(borders).toEqual([border(1, 10, 15, 100, 125), border(2, 200, 15, 100, 125)]);
+  });
+});
+
+describe('moveOne', () => {
+  it('returns only the given border moved when two borders exist', () => {
+    const result = moveOne([border(1, 10, 10), border(2, 200, 10)], 2, 30, 5, BOUNDS);
+    expect(result).toEqual({borders: [border(1, 10, 10), border(2, 230, 15)], atSmallest: false});
+  });
+});
+
+describe('resizeWithPeers', () => {
+  it('returns only the dragged border resized when same size is off', () => {
+    const result = resizeWithPeers([border(1, 10, 10), border(2, 200, 10)], 1, 'e', 20, 0, BOUNDS, false);
+    expect(result.borders).toEqual([border(1, 10, 10, 120, 150), border(2, 200, 10)]);
+  });
+
+  it('returns every border with the dragged edge change when same size is on', () => {
+    const result = resizeWithPeers([border(1, 10, 10), border(2, 200, 10)], 1, 'e', 20, 0, BOUNDS, true);
+    expect(result.borders).toEqual([border(1, 10, 10, 120, 150), border(2, 200, 10, 120, 150)]);
+  });
+
+  it('returns the borders unchanged when the id is unknown', () => {
+    const start = [border(1, 10, 10)];
+    expect(resizeWithPeers(start, 9, 'e', 20, 0, BOUNDS, true)).toEqual({borders: start, atSmallest: false});
+  });
+});
+
+describe('moveCuts', () => {
+  it('returns every cut moved along the dragged square when same size is on', () => {
+    const result = moveCuts([border(1, 0, 0, 100, 150), border(2, 200, 0, 100, 150)], 1, 40, 10, true);
+    expect(result?.borders.map((item) => item.cut)).toEqual([35, 35]);
+  });
+
+  it('returns only the dragged cut moved when same size is off', () => {
+    const result = moveCuts([border(1, 0, 0, 100, 150), border(2, 200, 0, 100, 150)], 1, 0, -10, false);
+    expect(result?.borders.map((item) => item.cut)).toEqual([15, null]);
+  });
+
+  it('returns null when the id is unknown', () => {
+    expect(moveCuts([border(1, 0, 0, 100, 150)], 9, 0, 10, true)).toBeNull();
   });
 });
 

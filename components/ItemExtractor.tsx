@@ -8,7 +8,7 @@ import {Button} from '@/components/ui/button';
 import {Toggle} from '@/components/ui/toggle';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs';
 import {ExtractorCrop} from '@/components/ExtractorCrop';
-import {ExtractorStage, type StageChange} from '@/components/ExtractorStage';
+import {ExtractorStage} from '@/components/ExtractorStage';
 import {ExtractorNames} from '@/components/ExtractorNames';
 import {useItemDetector} from '@/components/useItemDetector';
 import {checkPictureFile, cropItem, type LoadedPicture, loadPicture, picturePixels} from '@/components/extractorPicture';
@@ -18,14 +18,14 @@ import {DEVICE_IMAGE_REFUSAL_MESSAGES} from '@/lib/images/messages';
 import {
   addBorders,
   type Border,
+  type BorderChange,
   BORDER_LIMITS,
   type Fit,
   keptSquare,
-  orderBorders,
   removeBorder,
 } from '@/lib/extract/borders';
 import {itemNames} from '@/lib/extract/names';
-import type {Box, ScoredBox} from '@/lib/extract/picture';
+import {type Box, readingOrder, type ScoredBox} from '@/lib/extract/geometry';
 import type Item from '@/models/Item';
 import {cn} from '@/lib/utils';
 
@@ -126,7 +126,7 @@ const ItemExtractor: React.FC<ItemExtractorProps> = ({open, onOpenChange, onCrea
 
   const picture = source ? {width: source.loaded.width, height: source.loaded.height} : null;
   const {setFrame, scale} = useStageScale(picture);
-  const ordered = useMemo(() => orderBorders(borders), [borders]);
+  const ordered = useMemo(() => readingOrder(borders), [borders]);
   const typedNames = useMemo(() => ordered.map((border) => names[border.id] ?? ''), [ordered, names]);
 
   useEffect(() => {
@@ -254,7 +254,7 @@ const ItemExtractor: React.FC<ItemExtractorProps> = ({open, onOpenChange, onCrea
     setStatus({kind: 'done', text: result.added > 0 ? moreFoundText(result.added) : EXTRACTOR_TEXT.noMore});
   };
 
-  const onStageChange = ({borders: next, atSmallest}: StageChange) => {
+  const onStageChange = ({borders: next, atSmallest}: BorderChange) => {
     setBorders(next);
     if (atSmallest) setNotice(EXTRACTOR_TEXT.smallest);
   };

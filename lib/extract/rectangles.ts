@@ -1,3 +1,4 @@
+import type {Size} from './geometry';
 import {roundHalfEven} from './picture';
 import {horizontalCover, type SideSums, verticalCover} from './lines';
 import {mostCommon} from './modes';
@@ -9,11 +10,6 @@ export interface Candidate {
   readonly min: number;
 }
 
-export interface Size {
-  readonly width: number;
-  readonly height: number;
-}
-
 export const RECTANGLE_LIMITS = Object.freeze({
   total: 2.6,
   side: 0.25,
@@ -23,6 +19,7 @@ export const RECTANGLE_LIMITS = Object.freeze({
   overlap: 0.25,
   latticeTotal: 2.5,
   latticeSide: 0.3,
+  widestPitch: 1.6,
 });
 
 export function rectangleScores(sums: SideSums, {width: w, height: h}: Size): Candidate[] {
@@ -99,7 +96,7 @@ function pitch(centres: readonly number[], size: number): number {
   const steps: number[] = [];
   for (let index = 1; index < centres.length; index++) {
     const step = centres[index] - centres[index - 1];
-    if (step >= size && step <= 1.6 * size) steps.push(step);
+    if (step >= size && step <= RECTANGLE_LIMITS.widestPitch * size) steps.push(step);
   }
   return steps.length > 0 ? mostCommon(steps) : 0;
 }

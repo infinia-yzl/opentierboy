@@ -4,17 +4,6 @@ export interface Picture {
   readonly data: Uint8ClampedArray | Uint8Array;
 }
 
-export interface Box {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-export interface ScoredBox extends Box {
-  readonly score: number;
-}
-
 export const WORKING_WIDTH = 1280;
 
 export interface WorkingPicture {

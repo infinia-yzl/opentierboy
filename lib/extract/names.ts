@@ -1,4 +1,4 @@
-export const FALLBACK_NAME = 'Item';
+const FALLBACK_NAME = 'Item';
 
 export function nameBase(fileName: string): string {
   const base = fileName.replace(/\.[a-z0-9]{1,5}$/i, '').trim();

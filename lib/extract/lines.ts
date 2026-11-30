@@ -44,8 +44,8 @@ function morph(mask: Mask, size: number, direction: Direction, keep: 'min' | 'ma
   return out;
 }
 
-export const dilate = (mask: Mask, size: number, direction: Direction): Mask => morph(mask, size, direction, 'max');
-export const erode = (mask: Mask, size: number, direction: Direction): Mask => morph(mask, size, direction, 'min');
+const dilate = (mask: Mask, size: number, direction: Direction): Mask => morph(mask, size, direction, 'max');
+const erode = (mask: Mask, size: number, direction: Direction): Mask => morph(mask, size, direction, 'min');
 export const close = (mask: Mask, size: number, direction: Direction): Mask => erode(dilate(mask, size, direction), size, direction);
 export const open = (mask: Mask, size: number, direction: Direction): Mask => dilate(erode(mask, size, direction), size, direction);
 

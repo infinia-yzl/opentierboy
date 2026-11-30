@@ -68,12 +68,13 @@ boxes on the sample screenshots when the prototype sorts tied scores in a stable
 
 | File | What it does |
 | --- | --- |
+| `geometry.ts` | Boxes and sizes, `clamp`, the overlap of two boxes, `scaleBox` and `readingOrder` (row by row, left to right) |
 | `picture.ts` | The working picture: 1,280 pixels wide, scaled by pixel area like OpenCV's `INTER_AREA`, and grey values |
 | `lines.ts` | Edge masks (neighbour differences over 7), closing and opening with OpenCV's kernel anchors, line runs, and sums along rows and columns |
 | `modes.ts` | The most voted values of a histogram (the size vote) |
 | `rectangles.ts` | For one size, a score at every position from its four sides; local maxima; completing rows and columns; regular spacing; content entropy |
-| `detect.ts` | `findItems(picture)`: the size vote, seeds, grid completion and the choice among heights. `findItemsOfSize(picture, box)`: snap the given border to nearby lines (5 pixels), then every rectangle of that size. `readingOrder` |
-| `borders.ts` | Border edits for the dialog: add with the limits, move, resize, "Same size for all", the kept square, and the crop plan of each fit |
+| `detect.ts` | `findItems(picture)`: the size vote, seeds, grid completion and the choice among heights. `findItemsOfSize(picture, box)`: snap the given border to nearby lines (5 pixels), then every rectangle of that size |
+| `borders.ts` | Border edits for the dialog: add with the limits, move, resize, "Same size for all" (`resizeWithPeers`), the kept square and its cut (`moveCuts`), and the crop plan of each fit |
 | `names.ts` | Automatic names, pasted lists of names |
 
 `components/extractorWorker.ts` runs the detector in a Web Worker from the app's own origin

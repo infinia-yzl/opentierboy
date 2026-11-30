@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef} from 'react';
 import {findItemsInPrepared, findItemsOfSizeInPrepared, prepare, type Prepared} from '@/lib/extract/detect';
-import type {Box, Picture, ScoredBox} from '@/lib/extract/picture';
+import type {Box, ScoredBox} from '@/lib/extract/geometry';
+import type {Picture} from '@/lib/extract/picture';
 
 export type ExtractorRequest =
   | {kind: 'picture'; id: number; job: number; picture: Picture}
