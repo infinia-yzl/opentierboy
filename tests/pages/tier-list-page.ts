@@ -29,8 +29,12 @@ export interface SentRequest {
   body: Buffer;
 }
 
+const HISTORY_CLOCK_START = Date.UTC(2026, 0, 1);
+const HISTORY_WINDOW_MS = 30_000;
+
 export class TierListPage {
   readonly page: Page;
+  private historyWindows = 0;
   readonly main: Locator;
   readonly title: Locator;
   readonly editTitleButton: Locator;
@@ -159,6 +163,86 @@ export class TierListPage {
   private async readyWhereverItLands() {
     await expectHydrated(this.page);
     if (new URL(this.page.url()).pathname.startsWith('/rank')) await this.ready();
+  }
+
+  async prepareHistoryBudget(writes: number) {
+    await this.page.clock.install({time: HISTORY_CLOCK_START});
+    await this.page.clock.setFixedTime(HISTORY_CLOCK_START);
+    this.historyWindows = 0;
+    await this.page.addInitScript((calls) => {
+      try {
+        window.localStorage.setItem('otb-history-budget', String(calls));
+      } catch {
+      }
+    }, writes * 2);
+  }
+
+  async passHistoryWindow() {
+    this.historyWindows++;
+    await this.page.clock.setFixedTime(HISTORY_CLOCK_START + this.historyWindows * HISTORY_WINDOW_MS);
+    await this.page.clock.fastForward(HISTORY_WINDOW_MS);
+  }
+
+  get savingToast(): Locator {
+    return this.toast('Saving changes');
+  }
+
+  async expectSavingToast(saving: readonly [sent: number, total: number] | null) {
+    if (!saving) {
+      await expect(this.savingToast, 'the toast "Saving changes" should be closed while no change waits').toHaveCount(0);
+      return;
+    }
+    const bar = this.savingToast.getByRole('progressbar', {name: 'Changes saved'});
+    await expect(bar, `the bar should say that ${saving[0]} of ${saving[1]} changes are saved`).toHaveAttribute('aria-valuenow', String(saving[0]));
+    await expect(bar, `the bar should count ${saving[1]} waiting changes in all`).toHaveAttribute('aria-valuemax', String(saving[1]));
+  }
+
+  async hidePage() {
+    await this.page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  }
+
+  async showPage() {
+    await this.page.evaluate(() => {
+      Reflect.deleteProperty(document, 'visibilityState');
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  }
+
+  async reloadWithList() {
+    await this.page.reload();
+    await this.ready();
+  }
+
+  async prepareListWriteRefusals() {
+    await this.page.addInitScript(() => {
+      const refusals = {left: 0, silent: false};
+      const listOf = (address: string) => new URL(address, window.location.href).searchParams.get('state');
+      for (const name of ['pushState', 'replaceState'] as const) {
+        const write = History.prototype[name];
+        History.prototype[name] = function (this: History, data: unknown, unused: string, url?: string | URL | null) {
+          const writesList = url !== undefined && url !== null && listOf(String(url)) !== listOf(window.location.href);
+          if (writesList && refusals.left > 0) {
+            refusals.left--;
+            if (refusals.silent) return;
+            throw new DOMException('Too many calls to the history', 'SecurityError');
+          }
+          write.call(this, data, unused, url);
+        };
+      }
+      Object.defineProperty(window, 'listWriteRefusals', {value: refusals});
+    });
+  }
+
+  async refuseNextListWrite({writes = 1, silently = false}: {writes?: number; silently?: boolean} = {}) {
+    await this.page.evaluate(({left, silent}) => {
+      const refusals = (window as unknown as {listWriteRefusals?: {left: number; silent: boolean}}).listWriteRefusals;
+      if (!refusals) throw new Error('Call prepareListWriteRefusals before the page opens.');
+      refusals.left = left;
+      refusals.silent = silent;
+    }, {left: writes, silent: silently});
   }
 
   async goBackNow() {
@@ -351,6 +435,12 @@ export class TierListPage {
     return image.evaluate((img: HTMLImageElement) => (
       img.complete && img.naturalWidth > 0 && decodeURIComponent(img.currentSrc).includes('/placeholder-image.png')
     ));
+  }
+
+  async setTitleOnScreen(newTitle: string) {
+    const input = await this.typeTitle(newTitle);
+    await input.press('Enter');
+    await expect(this.title).toHaveText(newTitle);
   }
 
   async setTitle(newTitle: string) {

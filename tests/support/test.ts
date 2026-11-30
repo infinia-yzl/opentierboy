@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {test as base, expect, type APIRequestContext, type Browser, type BrowserContext, type Page, type Request as PageRequest} from '@playwright/test';
+import {test as base, expect, type APIRequestContext, type Browser, type BrowserContext, type Page, type Request as PageRequest, type TestInfo} from '@playwright/test';
 import {TierListPage} from '../pages/tier-list-page';
 import {SitePage} from '../pages/site-page';
 import sharedLinks from '../fixtures/shared-links.json';
 import {sendBypassOnlyToSite} from './vercel-bypass';
+import {externalAddress, isExternal} from './external-address';
 import {INSPECTOR_HOSTNAMES, modelInspectOn} from './model-inspect';
 import {expectHydrated} from './hydrated';
 import {BENIGN_PAGE_ERRORS} from './machines';
@@ -29,6 +30,7 @@ export interface VisitorOptions {
 }
 
 type Fixtures = {
+  reportClock: number;
   tips: boolean;
   tierList: TierListPage;
   site: SitePage;
@@ -58,18 +60,6 @@ let requestSink: string[] | null = null;
 const blockedOutsideTests: string[] = [];
 const currentBlockedList = () => requestSink ?? blockedOutsideTests;
 
-const LOCAL_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]'];
-const VERCEL_TOOLBAR_HOSTNAMES = ['vercel.live', 'vercel.com', 'assets.vercel.com'];
-
-function isSiteOrLocal(url: URL, siteURL: URL | undefined): boolean {
-  if (url.host === siteURL?.host || LOCAL_HOSTNAMES.includes(url.hostname)) return true;
-  const deployed = siteURL !== undefined && !LOCAL_HOSTNAMES.includes(siteURL.hostname);
-  return deployed && VERCEL_TOOLBAR_HOSTNAMES.includes(url.hostname);
-}
-
-const isExternal = (url: URL, siteURL: URL | undefined) =>
-  (url.protocol === 'http:' || url.protocol === 'https:') && !isSiteOrLocal(url, siteURL);
-
 const REQUEST_METHODS = new Set(['fetch', 'get', 'post', 'put', 'patch', 'delete', 'head']);
 
 function guardRequestContext(request: APIRequestContext, baseURL: string | undefined, blocked: string[]): APIRequestContext {
@@ -98,7 +88,7 @@ async function guardContext(context: BrowserContext, baseURL: string | undefined
   guardedContexts.add(context);
   const siteURL = baseURL ? new URL(baseURL) : undefined;
   await context.route(
-    (url) => isExternal(url, siteURL),
+    externalAddress(siteURL),
     async (route) => {
       blocked.push(route.request().url());
       await route.abort('blockedbyclient');
@@ -150,10 +140,16 @@ function watchPageErrors(context: BrowserContext, errors: string[]) {
   context.on('page', watch);
 }
 
-const watches = new WeakMap<BrowserContext, {probe: () => Promise<void>}>();
+interface NetworkWatch {
+  probe: () => Promise<void>;
+  report: (heading: string) => string;
+}
 
-function watchNetwork(context: BrowserContext) {
-  const started = Date.now();
+const watches = new WeakMap<BrowserContext, NetworkWatch>();
+
+const testFailed = (testInfo: TestInfo) => testInfo.status !== testInfo.expectedStatus && testInfo.status !== 'skipped';
+
+function watchNetwork(context: BrowserContext, started: number): NetworkWatch {
   const at = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
   const short = (url: string) => (url.length > 160 ? `${url.slice(0, 157)}...` : url);
   const waiting = new Map<PageRequest, string>();
@@ -163,6 +159,7 @@ function watchNetwork(context: BrowserContext) {
     if (events.length > 30) events.shift();
   };
   const watch = (page: Page) => {
+    note(`page opened at ${short(page.url())}`);
     page.on('request', (request) => void waiting.set(request, `${at()} ${request.method()} ${request.resourceType()} ${short(request.url())}`));
     page.on('requestfinished', (request) => void waiting.delete(request));
     page.on('requestfailed', (request) => {
@@ -192,13 +189,24 @@ function watchNetwork(context: BrowserContext) {
       note(`probe of the page: ${short(await Promise.race([answer, silence]))}`);
     }
   };
-  watches.set(context, {probe});
-  return () => [
+  const report = (heading: string) => [
+    heading,
     `Requests still waiting (started at): ${waiting.size === 0 ? 'none' : ''}`,
     ...[...waiting.values()].map((line) => `  ${line}`),
     'Last page events:',
     ...events.map((line) => `  ${line}`),
   ].join('\n');
+  const watched = {probe, report};
+  watches.set(context, watched);
+  return watched;
+}
+
+async function reportOtherWindows(windows: readonly NetworkWatch[], heading: string): Promise<Error | undefined> {
+  if (windows.length === 0) return undefined;
+  for (const window of windows) await window.probe();
+  const report = new Error(windows.map((window, index) => window.report(`${heading} ${index + 1}: what it was doing when the test failed`)).join('\n\n'));
+  report.name = 'NetworkReport';
+  return report;
 }
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
@@ -227,6 +235,9 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   request: async ({request, baseURL, externalRequests}, use) => {
     await use(guardRequestContext(request, baseURL, externalRequests));
   },
+  reportClock: [async ({}, use) => {
+    await use(Date.now());
+  }, {auto: true}],
   tips: [false, {option: true}],
   allowedPageErrors: [[], {option: true}],
   pageErrors: async ({allowedPageErrors}, use) => {
@@ -237,22 +248,22 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       throw new Error(`The page threw errors that nothing caught (allow an expected one with test.use({allowedPageErrors})):\n${unexpected.join('\n')}`);
     }
   },
-  context: async ({context, baseURL, externalRequests, pageErrors, tips}, use, testInfo) => {
+  context: async ({context, baseURL, externalRequests, pageErrors, tips, reportClock}, use, testInfo) => {
     watchPageErrors(context, pageErrors);
-    const network = watchNetwork(context);
+    const network = watchNetwork(context, reportClock);
     await guardContext(context, baseURL, externalRequests);
     await sendBypassOnlyToSite(context, baseURL);
     if (!tips) await turnTipsOff(context);
     await use(context);
-    if (testInfo.status !== testInfo.expectedStatus && testInfo.status !== 'skipped') {
-      const report = new Error(`What the page was doing when the test failed:\n${network()}`);
+    if (testFailed(testInfo)) {
+      const report = new Error(network.report('What the page was doing when the test failed:'));
       report.name = 'NetworkReport';
       throw report;
     }
   },
   page: async ({page}, use, testInfo) => {
     await use(page);
-    if (testInfo.status !== testInfo.expectedStatus && testInfo.status !== 'skipped') {
+    if (testFailed(testInfo)) {
       await watches.get(page.context())?.probe();
     }
   },
@@ -262,11 +273,13 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   site: async ({page}, use) => {
     await use(new SitePage(page));
   },
-  openAsVisitor: async ({browser, baseURL, externalRequests, pageErrors, tips}, use) => {
+  openAsVisitor: async ({browser, baseURL, externalRequests, pageErrors, tips, reportClock}, use, testInfo) => {
     const contexts: Awaited<ReturnType<Browser['newContext']>>[] = [];
+    const windows: NetworkWatch[] = [];
     await use(async (link: string, options: VisitorOptions = {}) => {
       const context = await browser.newContext();
       contexts.push(context);
+      windows.push(watchNetwork(context, reportClock));
       watchPageErrors(context, pageErrors);
       await guardContext(context, baseURL, externalRequests);
       await sendBypassOnlyToSite(context, baseURL);
@@ -276,15 +289,19 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       await visitor.gotoLink(link);
       return visitor;
     });
+    const report = testFailed(testInfo) ? await reportOtherWindows(windows, 'Visitor window') : undefined;
     await Promise.all(contexts.map((context) => context.close()));
+    if (report) throw report;
   },
-  openInChromiumProfile: async ({playwright, baseURL, externalRequests, pageErrors, browserName, tips}, use) => {
+  openInChromiumProfile: async ({playwright, baseURL, externalRequests, pageErrors, browserName, tips, reportClock}, use, testInfo) => {
     const opened: {context: BrowserContext; directory: string}[] = [];
+    const windows: NetworkWatch[] = [];
     await use(async () => {
       if (browserName !== 'chromium') throw new Error('openInChromiumProfile works in Chromium only.');
       const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'otb-profile-'));
       const context = await playwright.chromium.launchPersistentContext(directory, {baseURL});
       opened.push({context, directory});
+      windows.push(watchNetwork(context, reportClock));
       watchPageErrors(context, pageErrors);
       await guardContext(context, baseURL, externalRequests);
       await sendBypassOnlyToSite(context, baseURL);
@@ -292,10 +309,12 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       const page = context.pages()[0] ?? await context.newPage();
       return {tierList: new TierListPage(page), context};
     });
+    const report = testFailed(testInfo) ? await reportOtherWindows(windows, 'Chromium profile window') : undefined;
     for (const {context, directory} of opened) {
       await context.close();
       fs.rmSync(directory, {recursive: true, force: true});
     }
+    if (report) throw report;
   },
   cspViolations: async ({page}, use) => {
     const violations: string[] = [];

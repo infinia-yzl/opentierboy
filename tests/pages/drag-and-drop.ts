@@ -388,6 +388,15 @@ export class DragAndDrop {
     await this.dragItemToTier(await first.getAttribute('aria-label') ?? '', tierName);
   }
 
+  async dragFirstUnrankedItemToTierOnScreen(tierName: string) {
+    const first = this.tierList.itemsIn('Unranked').first();
+    await expect(first, 'the Unranked tray should show an item to rank').toBeVisible();
+    const itemName = await first.getAttribute('aria-label') ?? '';
+    await this.dragWithMouse(this.tierList.item(itemName), () => this.freeSpaceIn(tierName, itemName), {over: this.overRow(itemName, tierName)});
+    await expect(this.tierList.itemIn(tierName, itemName), `${itemName} should show in row ${tierName} after the drop`).toBeVisible();
+    await this.expectEveryItemDraggable();
+  }
+
   async focusItemReadyToDrag(name: string) {
     const item = this.tierList.item(name);
     await expect(item).toHaveAttribute('aria-roledescription', 'draggable');
