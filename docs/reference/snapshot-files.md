@@ -50,9 +50,9 @@ For contributors and agents: two ways to keep lists on this device, the snapshot
     cancels that navigation. New files after the click are added, and the visitor stays.
   - A file with a list asks "Open the list in this file? Your current list stays one Back step
     away." Open list goes to the list with one new history entry: a list of this page opens in
-    place (`history.pushState`, no request), a list of another template path is another page
-    (`router.push`). The dialog stays open, saying "Opening the list…", until the list is in the
-    address: nothing can change the list meanwhile, so no change cancels a navigation. Back or
+    place (one write through the write line of `docs/reference/link-format.md`, no request), a
+    list of another template path is another page (`router.push`). The dialog stays open,
+    saying "Opening the list…", until the screen shows the list: nothing can change the list meanwhile, so no change cancels a navigation. Back or
     Forward during the opening ends it, and leaving the editor ends it without bringing the
     visitor back.
     The images go into the device store one call at a time with "From your device", with the

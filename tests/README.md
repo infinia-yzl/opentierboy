@@ -219,6 +219,19 @@ them, and it does not check how they do it.
   drop, and the address bar for saved changes. Page object methods that change the list return
   only after the new link is in the address bar. The editor writes it in the event of the change
   (`history.pushState`), with no request to the server.
+- **Tests of the write line** (`docs/reference/link-format.md`, "The write line"). After 40
+  writes in 30 seconds a change waits before it reaches the address. A test reaches that state
+  with 2 changes: `tierList.prepareHistoryBudget(writes)` lowers the budget before the page opens
+  and fixes the page's clock, so the 30 seconds pass only when the test calls
+  `tierList.passHistoryWindow()`. Real time changes nothing in such a test. While a change waits,
+  use the actions whose names end in `OnScreen` (`dragFirstUnrankedItemToTierOnScreen`,
+  `setTitleOnScreen`, `chooseLabelPositionOnScreen`): they return when the screen shows the
+  change, and the test then asserts the screen and the address one by one.
+  `tierList.expectSavingToast([sent, total])` asserts the bar of the toast "Saving changes", and
+  `expectSavingToast(null)` asserts that the toast is closed.
+  `tierList.hidePage()` and `tierList.showPage()` tell the page that its tab is hidden or shown,
+  and `prepareListWriteRefusals` with `refuseNextListWrite` makes the browser refuse or ignore
+  the next write.
 - **Wait until the page is ready, then for what each step shows.** The app has no busy signal
   for tests. A page is ready to use once React has started in the browser: then `<html>` says
   `data-hydrated="true"` (`components/HydrationMarker.tsx`). A click before that is lost. The
@@ -287,7 +300,9 @@ them, and it does not check how they do it.
   `openAsVisitor`, `openInChromiumProfile` and the worker's `browser`), `page.request`,
   `context.request`, the `request` fixture and the runner's `fetch()` (guarded when the module
   is first imported). A blocked request fails the test, also one marked `test.fail()`; one
-  outside a test fails its file or the worker. Play image sites with
+  outside a test fails its file or the worker. One regular expression decides what is outside
+  (`tests/support/external-address.ts`): Playwright matches it on its own side, so the site's
+  own requests go through without asking the test process. Play image sites with
   `tests/support/image-sites.ts`. Lint refuses the ways around it (`route.continue()`,
   `route.fetch()`, `browser.newContext()`, `browser.newPage()`, `launch()`...) outside
   `tests/support`. Known limits, not guarded: `node:http` and `node:https` in tests, a route

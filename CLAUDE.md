@@ -9,11 +9,18 @@ page link (`?state=`), and sharing the link shares the list.
 1. **Existing behaviour is intended.** Do not add, remove or change anything users can see
    or do unless the task says so. If something looks wrong, ask the owner first, or record it
    as a known-bug test (see Tests). Do not fix it on the side.
-2. **Browser history is the undo feature.** Every change to the list pushes a new history
-   entry at once (`history.pushState` with a new `?state=`, in the handler that made the
-   change). Back steps to the previous version. Never use `router.push`,
-   `router.replace` or `history.replaceState` for list edits. Never merge, queue or skip
-   entries.
+2. **Browser history is the undo feature.** Every change to the list gets its own history
+   entry, in order (`history.pushState` with a new `?state=`). The entry is written at once.
+   After 40 writes within 30 seconds, an entry waits in line and is written as soon as the
+   window has room: browsers refuse more history calls than that. The change shows on screen
+   at once in both cases, and Back steps to the previous version. While entries wait, the
+   toast "Saving changes" shows a green bar that fills as they are written
+   (`components/SavingToast.tsx`). Entries are not merged and
+   not skipped, with one exception: when the tab becomes hidden while entries wait, the newest
+   list is written as one entry. Every history write goes through `lib/history/`
+   (`docs/reference/link-format.md`, "The write line"). Never use `router.push`,
+   `router.replace` or `history.replaceState` for list edits, and never call
+   `history.pushState` or `history.replaceState` outside `lib/history/`.
 3. **Every shared link ever made keeps working.** Link formats v0, v1, v2 and v3 decode forever.
    The golden fixtures in `tests/fixtures/` are append-only. See "Link contract" below.
 4. **Item ids are permanent.** An id is `<packageName>-<filename>`, for example
@@ -98,8 +105,9 @@ components/           React components; components/ui/ is shadcn/ui; DragDropTie
                       one scroll listener and one zen-mode observer shared by every tile
 contexts/TierContext.tsx   the editor store: TierListProvider reads the list from the address
                       (the `state` value in the window; lib/tierList.ts decodes it once and keeps
-                      it), and an edit writes the next list with one history.pushState, at once;
-                      label settings use history.replaceState and stay on screen (A3)
+                      it), shows the newest waiting list while a write waits, and hands each
+                      edit to the write line as one new history entry; label settings replace
+                      the current entry and stay on screen (A3)
 contexts/CustomImagesContext.tsx   the editor's device images (store, object URLs, legacy
                       uploads) and link images (allowed sites, load checks)
 lib/tierList.ts       the list of an address (createListStore: decoded lists by address, the link
@@ -122,6 +130,10 @@ lib/legacyLinkLimits.ts   limits and type checks for v0-v2 links (JSON size, row
 lib/dnd/              drag and drop adapter, the only code that imports dnd-kit: pure moves, previews,
                       keyboard targets, announcements (labels, never ids), touch activation, and
                       the React API in react.tsx (docs/reference/drag-and-drop.md)
+lib/history/          the write line, the only code that calls history.pushState and replaceState:
+                      the call budget (budget.ts), the line of waiting writes (writeLine.ts), the
+                      entries the editor wrote (trail.ts, Back or Forward) and the browser side
+                      (browserLine.ts); docs/reference/link-format.md, "The write line"
 lib/tileSize.ts       tile sizes by shape (square, landscape, portrait)
 lib/imageSets.ts      visibleImageSets(): the sets offered in the picker, landing page, sitemap
 lib/state/            link format: decodeState (all formats), encodeState (v3; v2 on request); lz-string only
@@ -176,9 +188,10 @@ The format, its limits, the fixtures and how to add a version: `docs/reference/l
 - A shared link is `/rank/<set>/<tag>?state=<value>`. The app writes v3 (`3.` + lz-string of
   compact JSON). `DEFAULT_WRITE_FORMAT` in `lib/state/encode.ts` chooses the format.
 - Old formats (v0, v1 and v2) are decoded forever. Never change what an old link decodes to.
-- Every list change pushes a new history entry with `history.pushState`. Label position and
-  label visibility are written with `history.replaceState`, so they add no Back step (owner
-  decision A3).
+- Every list change gets a new history entry (`history.pushState`), sent through the write
+  line in `lib/history/` (product rule 2). Label position and label visibility replace the
+  current entry (`history.replaceState`, through the same line), so they add no Back step
+  (owner decision A3).
 - `lib/state/` holds the format. It imports only `lz-string` (no React, `window`,
   `localStorage` or Node modules), because the edge OG route uses it too.
 - `lib/state/decoders/legacy.ts` is frozen: never edit it. If an old link stops decoding,
@@ -276,7 +289,8 @@ The file format, limits, reason codes and Recently viewed: `docs/reference/snaps
   (A10).
 - Opening a file (the menu item, a dropped file or a pasted file) goes through `openFiles` in
   `components/useSnapshotFiles.tsx`, and a list opens with one new history entry (one Back
-  step): `history.pushState` for a list of this page, `router.push` for another template path.
+  step): one write through the write line (`writeLink` of the store) for a list of this page,
+  `router.push` for another template path.
 - **Recently viewed** keeps the links this browser opened in local storage. The editor records
   a list once, when it opens with a list in its link; edits never record. Stored entries are
   checked with zod, and only plain `/rank` paths pass (`lib/rankPath.ts`).

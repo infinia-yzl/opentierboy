@@ -12,10 +12,10 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 273 |
+| RED: the walk failed on the changed value | 371 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
-At `80d0c1f` the totals were 110 RED and 8 GREEN.
+At `80d0c1f` the totals were 110 RED and 8 GREEN. The 98 rows of `write-line` were recorded on 2026-11-29 and 2026-11-30 and are all RED. The 15 rows of `item-extractor` were recorded on 2026-11-28 and are all RED.
 
 ## Open gaps
 
@@ -35,6 +35,167 @@ At `80d0c1f` the totals were 110 RED and 8 GREEN.
 | Test: toast title changed | "renders the toast "Item restored" when the user clicks Undo in the toast "Item deleted"" |
 | Test: "Show Labels" changed to "Hide Labels" | "renders row labels on top when the page opens a v3 link with lp top" |
 | Test: expected item `first` changed to `second` | "renders the toast "Files not added" when the user pastes an image right after dropping a list file" |
+
+## write-line
+
+Recorded on 2026-11-29 and 2026-11-30. Each row changes one expected value of `VIEWS` in `tests/models/write-line.ts`, and the run was the walk of the write line in Chromium. The `saving` rows are the toast "Saving changes": `null` is a closed toast, and `[sent, total]` is the value and the maximum of its bar.
+
+| Field | Edit | Result | First failing message, or note |
+|---|---|---|---|
+| screen | write-line.ts:19 `opened` 1 -> 2 | RED | 0 steps: "row A of version 2 on screen" |
+| address | :19 `opened` 1 -> 2 | RED | 0 steps: "the address should hold version 2" |
+| entries | :19 `opened` 1 -> 2 | RED | 0 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :20 `oneSaved` 2 -> 1 | RED | 1 step: "row A of version 1 on screen" |
+| address | :20 `oneSaved` 2 -> 1 | RED | 1 step: "the address should hold version 1" |
+| entries | :20 `oneSaved` 2 -> 1 | RED | 1 step: "the tab's history should hold 1 entries of the list" |
+| screen | :21 `twoSaved` 3 -> 2 | RED | 2 steps: "row A of version 2 on screen" |
+| address | :21 `twoSaved` 3 -> 2 | RED | 2 steps: "the address should hold version 2" |
+| entries | :21 `twoSaved` 3 -> 2 | RED | 2 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :22 `oneWaits` 4 -> 3 | RED | 3 steps: "row A of version 3 on screen" |
+| address | :22 `oneWaits` 3 -> 2 | RED | 3 steps: "the address should hold version 2" |
+| entries | :22 `oneWaits` 3 -> 2 | RED | 3 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :23 `twoWait` 5 -> 4 | RED | 4 steps: "row A of version 4 on screen" |
+| address | :23 `twoWait` 3 -> 2 | RED | 4 steps: "the address should hold version 2" |
+| entries | :23 `twoWait` 3 -> 2 | RED | 4 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :24 `fourSaved` 4 -> 3 | RED | 4 steps: "row A of version 3 on screen" |
+| address | :24 `fourSaved` 4 -> 3 | RED | 4 steps: "the address should hold version 3" |
+| entries | :24 `fourSaved` 4 -> 3 | RED | 4 steps: "the tab's history should hold 3 entries of the list" |
+| screen | :25 `fiveSaved` 5 -> 4 | RED | 5 steps: "row A of version 4 on screen" |
+| address | :25 `fiveSaved` 5 -> 4 | RED | 5 steps: "the address should hold version 4" |
+| entries | :25 `fiveSaved` 5 -> 4 | RED | 5 steps: "the tab's history should hold 4 entries of the list" |
+| screen | :26 `threeSaved` 3 -> 2 | RED | 5 steps: "row A of version 2 on screen" |
+| address | :26 `threeSaved` 3 -> 2 | RED | 5 steps: "the address should hold version 2" |
+| entries | :26 `threeSaved` 3 -> 2 | RED | 5 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :27 `backWithOne` 3 -> 2 | RED | 4 steps: "row A of version 2 on screen" |
+| address | :27 `backWithOne` 2 -> 1 | RED | 4 steps: "the address should hold version 1" |
+| entries | :27 `backWithOne` 3 -> 2 | RED | 4 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :28 `forwardOntoWaiting` 3 -> 2 | RED | 5 steps: "row A of version 2 on screen" |
+| address | :28 `forwardOntoWaiting` 3 -> 2 | RED | 5 steps: "the address should hold version 2" |
+| entries | :28 `forwardOntoWaiting` 3 -> 2 | RED | 5 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :29 `backWithTwo` 4 -> 3 | RED | 5 steps: "row A of version 3 on screen" |
+| address | :29 `backWithTwo` 2 -> 1 | RED | 5 steps: "the address should hold version 1" |
+| entries | :29 `backWithTwo` 3 -> 2 | RED | 5 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :30 `backTwice` 3 -> 2 | RED | 6 steps: "row A of version 2 on screen" |
+| address | :30 `backTwice` 1 -> 2 | RED | 6 steps: "the address should hold version 2" |
+| entries | :30 `backTwice` 3 -> 2 | RED | 6 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :31 `forwardWithTwo` 4 -> 3 | RED | 6 steps: "row A of version 3 on screen" |
+| address | :31 `forwardWithTwo` 3 -> 2 | RED | 6 steps: "the address should hold version 2" |
+| entries | :31 `forwardWithTwo` 3 -> 2 | RED | 6 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :32 `changeAfterBack` 5 -> 4 | RED | 6 steps: "row A of version 4 on screen" |
+| address | :32 `changeAfterBack` 2 -> 1 | RED | 6 steps: "the address should hold version 1" |
+| entries | :32 `changeAfterBack` 3 -> 2 | RED | 6 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :33 `halfSaved` 5 -> 4 | RED | 7 steps: "row A of version 4 on screen" |
+| address | :33 `halfSaved` 4 -> 3 | RED | 7 steps: "the address should hold version 3" |
+| entries | :33 `halfSaved` 4 -> 3 | RED | 7 steps: "the tab's history should hold 3 entries of the list" |
+| screen | :34 `plainBack` 2 -> 1 | RED | 3 steps: "row A of version 1 on screen" |
+| address | :34 `plainBack` 2 -> 1 | RED | 3 steps: "the address should hold version 1" |
+| entries | :34 `plainBack` 3 -> 2 | RED | 3 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :35 `waitsAfterPlainBack` 3 -> 2 | RED | 4 steps: "row A of version 2 on screen" |
+| address | :35 `waitsAfterPlainBack` 2 -> 1 | RED | 4 steps: "the address should hold version 1" |
+| entries | :35 `waitsAfterPlainBack` 3 -> 2 | RED | 4 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :36 `reloaded` 3 -> 2 | RED | 5 steps: "row A of version 2 on screen" |
+| address | :36 `reloaded` 3 -> 2 | RED | 5 steps: "the address should hold version 2" |
+| entries | :36 `reloaded` 3 -> 2 | RED | 5 steps: "the tab's history should hold 2 entries of the list" |
+| screen | :37 `savedWhenHidden` 5 -> 4 | RED | 5 steps: "row A of version 4 on screen" |
+| address | :37 `savedWhenHidden` 5 -> 4 | RED | 5 steps: "the address should hold version 4" |
+| entries | :37 `savedWhenHidden` 4 -> 3 | RED | 5 steps: "the tab's history should hold 3 entries of the list" |
+| screen | :38 `shownAgain` 5 -> 4 | RED | 6 steps: "row A of version 4 on screen" |
+| address | :38 `shownAgain` 5 -> 4 | RED | 6 steps: "the address should hold version 4" |
+| entries | :38 `shownAgain` 4 -> 3 | RED | 6 steps: "the tab's history should hold 3 entries of the list" |
+| screen | :39 `backAfterHidden` 3 -> 2 | RED | 7 steps: "row A of version 2 on screen" |
+| address | :39 `backAfterHidden` 3 -> 2 | RED | 7 steps: "the address should hold version 2" |
+| entries | :39 `backAfterHidden` 4 -> 3 | RED | 7 steps: "the tab's history should hold 3 entries of the list" |
+| screen | :40 `savedWhenHiddenAfterBack` 4 -> 3 | RED | 6 steps: "row A of version 3 on screen" |
+| address | :40 `savedWhenHiddenAfterBack` 4 -> 3 | RED | 6 steps: "the address should hold version 3" |
+| entries | :40 `savedWhenHiddenAfterBack` 3 -> 2 | RED | 6 steps: "the tab's history should hold 2 entries of the list" |
+| saving | :19 `opened` null -> [0, 1] | RED | 0 steps: "the bar should say that 0 of 1 changes are saved" |
+| saving | :20 `oneSaved` null -> [0, 1] | RED | 1 step: "the bar should say that 0 of 1 changes are saved" |
+| saving | :21 `twoSaved` null -> [0, 1] | RED | 2 steps: "the bar should say that 0 of 1 changes are saved" |
+| saving sent | :22 `oneWaits` [0, 1] -> [1, 1] | RED | 3 steps: "the bar should say that 1 of 1 changes are saved" |
+| saving total | :22 `oneWaits` [0, 1] -> [0, 2] | RED | 3 steps: "the bar: aria-valuemax or its presence differs" |
+| saving sent | :23 `twoWait` [0, 2] -> [1, 2] | RED | 4 steps: "the bar should say that 1 of 2 changes are saved" |
+| saving total | :23 `twoWait` [0, 2] -> [0, 3] | RED | 4 steps: "the bar: aria-valuemax or its presence differs" |
+| saving | :24 `fourSaved` null -> [0, 1] | RED | 6 steps: "the bar should say that 0 of 1 changes are saved" |
+| saving | :25 `fiveSaved` null -> [0, 1] | RED | 5 steps: "the bar should say that 0 of 1 changes are saved" |
+| saving | :26 `threeSaved` null -> [0, 1] | RED | 7 steps: "the bar: aria-valuemax or its presence differs" |
+| saving sent | :27 `backWithOne` [0, 1] -> [1, 1] | RED | 4 steps: "the bar should say that 1 of 1 changes are saved" |
+| saving total | :27 `backWithOne` [0, 1] -> [0, 2] | RED | 4 steps: "the bar: aria-valuemax or its presence differs" |
+| saving sent | :28 `forwardOntoWaiting` [0, 1] -> [1, 1] | RED | 5 steps: "the bar should say that 1 of 1 changes are saved" |
+| saving total | :28 `forwardOntoWaiting` [0, 1] -> [0, 2] | RED | 5 steps: "the bar: aria-valuemax or its presence differs" |
+| saving sent | :29 `backWithTwo` [0, 2] -> [1, 2] | RED | 5 steps: "the bar should say that 1 of 2 changes are saved" |
+| saving total | :29 `backWithTwo` [0, 2] -> [0, 3] | RED | 5 steps: "the bar: aria-valuemax or its presence differs" |
+| saving sent | :30 `backTwice` [0, 2] -> [1, 2] | RED | 6 steps: "the bar should say that 1 of 2 changes are saved" |
+| saving total | :30 `backTwice` [0, 2] -> [0, 3] | RED | 6 steps: "the bar: aria-valuemax or its presence differs" |
+| saving sent | :31 `forwardWithTwo` [0, 2] -> [1, 2] | RED | 6 steps: "the bar should say that 1 of 2 changes are saved" |
+| saving total | :31 `forwardWithTwo` [0, 2] -> [0, 3] | RED | 6 steps: "the bar: aria-valuemax or its presence differs" |
+| saving sent | :32 `changeAfterBack` [0, 3] -> [1, 3] | RED | 6 steps: "the bar should say that 1 of 3 changes are saved" |
+| saving total | :32 `changeAfterBack` [0, 3] -> [0, 4] | RED | 6 steps: "the bar: aria-valuemax or its presence differs" |
+| saving sent | :33 `halfSaved` [2, 3] -> [3, 3] | RED | 7 steps: "the bar should say that 3 of 3 changes are saved" |
+| saving total | :33 `halfSaved` [2, 3] -> [2, 4] | RED | 7 steps: "the bar: aria-valuemax or its presence differs" |
+| saving | :34 `plainBack` null -> [0, 1] | RED | 3 steps: "the bar should say that 0 of 1 changes are saved" |
+| saving sent | :35 `waitsAfterPlainBack` [0, 1] -> [1, 1] | RED | 4 steps: "the bar should say that 1 of 1 changes are saved" |
+| saving total | :35 `waitsAfterPlainBack` [0, 1] -> [0, 2] | RED | 4 steps: "the bar: aria-valuemax or its presence differs" |
+| saving | :36 `reloaded` null -> [0, 1] | RED | 5 steps: "the bar should say that 0 of 1 changes are saved" |
+| saving | :37 `savedWhenHidden` null -> [0, 1] | RED | 5 steps: "the bar should say that 0 of 1 changes are saved" |
+| saving | :38 `shownAgain` null -> [0, 1] | RED | 6 steps: "the bar should say that 0 of 1 changes are saved" |
+| saving | :39 `backAfterHidden` null -> [0, 1] | RED | 7 steps: "the bar should say that 0 of 1 changes are saved" |
+| saving | :40 `savedWhenHiddenAfterBack` null -> [0, 1] | RED | 6 steps: "the bar: aria-valuemax or its presence differs" |
+
+### Breaks of the write line's code
+
+Each row is one changed line of `lib/history/`, run against `tests/unit/lib/history/`. 31 rows, all RED. Four rows were GREEN at first and each got a test: a wake left after `clear`, the next entry as the decider, the entries ahead after a Forward to a link that the trail has not seen, and a new progress object for unchanged counts. Two rows first ran without an end, so the test clock now stops a wake that leads to the same wake again.
+
+| Break | First test that turned red |
+|---|---|
+| `lib/history/budget.ts`: an entry exactly one window old still counts | "returns room again when a spent call is as old as the window" |
+| `lib/history/budget.ts`: a write needs one spare call beyond its cost | "returns room until the calls of the window reach the limit when calls are spent" |
+| `lib/history/budget.ts`: fill leaves the budget empty | "returns no room for a whole window when the budget is filled" |
+| `lib/history/budget.ts`: roomAt answers one window from now | "returns the time at which enough of the oldest calls leave the window when asked for room" |
+| `lib/history/budget.ts`: the stored budget may raise the limit | "returns the default limit when the stored value is "80"" |
+| `lib/history/budget.ts`: a write costs 1 call | "returns 80 calls per 30 seconds, 2 calls for a write and 1 call for a step when read" |
+| `lib/history/writeLine.ts`: the newest waiting write is sent first | "returns each waiting write sent as its own write, oldest first, when the window has room again" |
+| `lib/history/writeLine.ts`: a refused write does not fill the budget | "returns the refused write at the front and a wake one whole window later when the browser refuses it" |
+| `lib/history/writeLine.ts`: Back keeps the newest waiting write | "returns the left step at the front, and the line without its newest write, when Back arrives while 3 writes wait" |
+| `lib/history/writeLine.ts`: Back does not put the left step in the line | "returns the left step at the front, and the line without its newest write, when Back arrives while 3 writes wait" |
+| `lib/history/writeLine.ts`: Forward is handled as Back | "returns the line unchanged when Forward arrives while writes wait" |
+| `lib/history/writeLine.ts`: a flush of replace writes pushes | "returns one replace of the newest list when the line is flushed while only replace writes wait" |
+| `lib/history/writeLine.ts`: a refused flush empties the line | "returns the merged write as the only waiting write, sent one window later, when the browser refuses the flush" |
+| `lib/history/writeLine.ts`: clear leaves the wake timer | "returns an empty line and nothing sent later when the line is cleared while writes wait" |
+| `lib/history/writeLine.ts`: a step costs no call | "returns 1 call spent for a step when two steps and a write leave room for no second write" |
+| `lib/history/writeLine.ts`: a sent write costs no call | "returns the third write as waiting, and its link as the newest, when the budget has room for 2 writes" |
+| `lib/history/writeLine.ts`: a flush costs no call | "returns a later write as waiting when a flush has spent the calls of a write" |
+| `lib/history/writeLine.ts`: a refused flush sets no wake | "returns the merged write as the only waiting write, sent one window later, when the browser refuses the flush" |
+| `lib/history/trail.ts`: a push keeps the entries ahead | "returns the entries after the current one as dropped when a link is pushed after a step back" |
+| `lib/history/trail.ts`: a replace changes nothing | "returns the replaced link as the current entry, and the entry before it unchanged, when the current entry is replaced" |
+| `lib/history/trail.ts`: the same link on both sides reads as Forward | "returns the hint, or -1 without a hint, when the entry before and the entry after have the same link" |
+| `lib/history/trail.ts`: a hint is ignored | "returns the hint, or -1 without a hint, when the entry before and the entry after have the same link" |
+| `lib/history/trail.ts`: a link that lies only ahead reads as Back | "returns 1 when a step jumps forward over two entries" |
+| `lib/history/trail.ts`: the next entry does not decide | "returns 1 when the next entry has the link and an entry further back has that link too" |
+| `lib/history/trail.ts`: Back to an unknown link keeps the entries behind | "returns the entries after the current one as dropped when a link is pushed after a step back" |
+| `lib/history/trail.ts`: Forward to an unknown link keeps the entries ahead | "returns the entries ahead as dropped when a step with the hint forward arrives on a link that the trail has not seen" |
+| `lib/history/writeLine.ts`: the count of sent writes is not set back to 0 | "returns 0 of 1 when the first write joins the waiting ones" |
+| `lib/history/writeLine.ts`: a sent write is not counted | "returns 2 of 3, and then no progress, when the windows pass while 3 writes wait" |
+| `lib/history/writeLine.ts`: the progress is a new object on every change | "returns the same object when the line changes and the counts stay the same" |
+| `lib/history/writeLine.ts`: the progress stays after the line is empty | "returns no progress when every write is sent at once" |
+| `lib/history/writeLine.ts`: the total leaves the sent writes out | "returns 2 of 3, and then no progress, when the windows pass while 3 writes wait" |
+
+Each row below is one changed line of the app, with a production build and the write line tests of `history.spec.ts` and `snapshot-files.spec.ts` in Chromium.
+
+| Break | Result | Tests that turned red, or note |
+|---|---|---|
+| `contexts/TierContext.tsx`: the screen shows the list of the address while a write waits | RED | "renders each change at once and writes each as its own history entry when the user walks the write line"; "renders the change on screen and writes it one window later when the browser ignores its write" and 6 more |
+| `contexts/TierContext.tsx`: an edit builds on the list of the address | RED | "renders each change at once and writes each as its own history entry when the user walks the write line"; "writes one history entry for each of 4 changes, in their order, when the budget has room for 2 writes per window" |
+| `lib/history/browserLine.ts`: the line writes while the page unloads | GREEN | Open. Chromium ignores a history write while the page unloads, so the guard changes nothing there. The guard gives every browser the same outcome, and the state `reloaded` of the walk asserts that outcome. |
+| `lib/history/browserLine.ts`: a waiting write that equals the address is pushed again | RED | "renders each change at once and writes each as its own history entry when the user walks the write line" |
+| `lib/history/browserLine.ts`: an ignored write counts as sent | RED | "renders the change on screen and writes it one window later when the browser ignores its write" |
+| `lib/history/browserLine.ts`: a hidden page writes nothing | RED | "renders each change at once and writes each as its own history entry when the user walks the write line" |
+| `lib/history/browserLine.ts`: the line keeps its writes when the editor path is left | GREEN | Open. Another path has a store of its own, so the old line shows nowhere. The clear stops the old line’s timer. |
+| `lib/history/browserLine.ts`: a thrown refusal counts as sent | RED | "renders the change on screen and writes it one window later when the browser refuses its write" |
+| `components/SavingToast.tsx`: the bar says the total as its value | RED | "renders each change at once and writes each as its own history entry when the user walks the write line"; "renders the change on screen and writes it one window later when the browser refuses its write" |
+| `components/SavingToast.tsx`: the toast stays open after the line is empty | RED | "renders each change at once and writes each as its own history entry when the user walks the write line"; "renders the change on screen and writes it one window later when the browser refuses its write" |
+| `contexts/TierContext.tsx`: the store reports no progress | RED | "renders each change at once and writes each as its own history entry when the user walks the write line"; "renders the change on screen and writes it one window later when the browser refuses its write" |
+| `components/SavingToast.tsx`: the bar counts one change too many | RED | "renders each change at once and writes each as its own history entry when the user walks the write line"; "renders the change on screen and writes it one window later when the browser refuses its write" |
+| `components/SavingToast.tsx`: the drawn width of the green fill | Not run | Open. The checks read the value and the maximum of the bar from its accessible attributes. The drawn width has no check. |
 
 ## zen-layout
 

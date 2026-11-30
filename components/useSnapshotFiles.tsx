@@ -2,7 +2,7 @@
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {flushSync} from 'react-dom';
-import {usePathname, useRouter, useSearchParams} from 'next/navigation';
+import {usePathname, useRouter} from 'next/navigation';
 import {toast} from 'sonner';
 import {
   AlertDialog,
@@ -19,7 +19,6 @@ import {type SnapshotDeviceImage, useCustomImages} from '@/contexts/CustomImages
 import {useAddItemsWithUndo, useLinkImageItems} from '@/components/useAddItems';
 import {zenModeIsOn} from '@/components/usePageState';
 import {recordRecentLink} from '@/components/useRecentLinks';
-import {listAddressWritten} from '@/components/useListSteps';
 import {isIsoMediaFile, sniffImageType} from '@/lib/images/imageType';
 import {linkImageLabels, pastedImageLabel} from '@/lib/images/listImages';
 import {checkImage, type ImageCheckFailure, labelFallback} from '@/lib/images/imageCheck';
@@ -41,7 +40,7 @@ import {
   type SnapshotToOpen,
   snapshotToOpen,
 } from '@/lib/snapshot/open';
-import {itemsToAdd, stateParam} from '@/lib/tierList';
+import {itemsToAdd} from '@/lib/tierList';
 import type Item from '@/models/Item';
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -136,8 +135,7 @@ export const BLANK_LIST_TITLE = 'Custom Tier List';
 export function useSnapshotFiles(): UseSnapshotFiles {
   const router = useRouter();
   const pathname = usePathname();
-  const address = stateParam(useSearchParams().get('state'));
-  const {tiers, tierCortex} = useTierContext();
+  const {tiers, tierCortex, writeLink, shownLink: address} = useTierContext();
   const {addDeviceImages, importDeviceImages} = useCustomImages();
   const addItemsWithUndo = useAddItemsWithUndo();
   const linkImageItems = useLinkImageItems();
@@ -189,10 +187,10 @@ export function useSnapshotFiles(): UseSnapshotFiles {
     });
   }, []);
 
-  const latest = useRef({tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname});
+  const latest = useRef({tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname, writeLink, address});
   useEffect(() => {
-    latest.current = {tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname};
-  }, [tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname]);
+    latest.current = {tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname, writeLink, address};
+  }, [tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname, writeLink, address]);
 
   const waiters = useRef<(() => void)[]>([]);
   const [waitTick, setWaitTick] = useState(0);
@@ -332,8 +330,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
   }, []);
 
   const goToList = useCallback((path: string, state: string, title: string) => {
-    const {pathname: here} = latest.current;
-    const address = stateParam(new URLSearchParams(window.location.search).get('state'));
+    const {pathname: here, address} = latest.current;
     if (here === path && address === state) {
       recordRecentLink({path, state, title});
       finishOpening();
@@ -342,8 +339,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
     target.current = {path, state, from: `${here}?state=${address}`, title};
     const href = `${path}?state=${state}`;
     if (path === here) {
-      window.history.pushState(null, '', href);
-      listAddressWritten('push');
+      latest.current.writeLink(state);
     } else {
       router.push(href);
     }
