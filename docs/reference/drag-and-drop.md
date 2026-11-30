@@ -262,7 +262,7 @@ lib/dnd file may declare one.
 Decisions in the adapter:
 
 - **History stays the undo.** The list changes only on drop: one `moveItem`, `moveRow` or
-  `reorderRows`, one new history entry (`history.pushState`, in the drop handler). During a drag the editor renders a preview (`preview.ts`): a copy of the
+  `reorderRows`, one new history entry (written in the drop handler, through the write line of `docs/reference/link-format.md`). During a drag the editor renders a preview (`preview.ts`): a copy of the
   list that follows the pointer or the arrow keys. React draws every change; dnd-kit's
   optimistic sorting, which moves elements behind React's back (and breaks when an item moves
   to another row), is not used. On drop, `itemMoveFromPreview` or `rowMoveFromPreview` gives

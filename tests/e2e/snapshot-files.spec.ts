@@ -89,6 +89,11 @@ function stateNearCap(json: V3Json, limit: number, seed = 5): string {
   return state;
 }
 
+function rowItemIds(url: string, rowName: string): unknown {
+  const {r: rows} = v3LinkJson(url) as {r: unknown[][]};
+  return rows.find((row) => row.at(-2) === rowName)?.at(-1);
+}
+
 function deviceItemsOf(url: string): number {
   return (v3LinkJson(url) as V3Json).r.flatMap((row) => row[row.length - 1] as object[]).filter((item) => 'd' in item).length;
 }
@@ -911,6 +916,58 @@ test.describe('snapshot files', () => {
         }
       });
     }
+  });
+
+  test.describe('write line', () => {
+    test('renders the list of the file at once, and writes it after the waiting change, when a file opens while a change waits', async ({tierList, page}) => {
+      const tray = ['Winston', 'Sigma'];
+      await tierList.prepareHistoryBudget(1);
+      await tierList.openAfterBlankPage(TANKS, rankingState('image-overwatch', {S: ['Mauga'], '': tray}, 'Before'));
+      const newEntries = await tierList.countNewHistoryEntries();
+      await tierList.drag.dragFirstUnrankedItemToTier('A');
+      const saved = page.url();
+      await tierList.drag.dragFirstUnrankedItemToTierOnScreen('A');
+
+      await tierList.files.openFile(listFile('list.png', {title: 'Snapshot list', path: TANKS, images: [{id: 'snapImage001', label: 'From the file', png: RED_SQUARE}]}));
+      await tierList.files.confirmOpenList({newAddress: false});
+      await expect(tierList.title).toHaveText('Snapshot list');
+      await expect.poll(() => tierList.itemNamesIn('S')).toEqual(['From the file']);
+      expect(page.url()).toBe(saved);
+
+      await tierList.passHistoryWindow();
+      await expect.poll(() => rowItemIds(page.url(), 'A'), {message: 'the waiting change should reach the address first'}).toEqual(tray.map((name) => packageItemId('image-overwatch', name)));
+      await tierList.passHistoryWindow();
+      await expect.poll(() => (v3LinkJson(page.url()) as {t?: string}).t, {message: 'the list of the file should reach the address'}).toBe('Snapshot list');
+      expect(await newEntries()).toBe(3);
+
+      await tierList.goBack();
+      await expect(tierList.title).toHaveText('Before');
+      await expect.poll(() => tierList.itemNamesIn('A')).toEqual(tray);
+    });
+
+    test('renders the list of the file, and writes no waiting change, when a file of another template opens while a change waits', async ({tierList, page}) => {
+      const tray = ['Winston', 'Sigma'];
+      await tierList.prepareHistoryBudget(1);
+      await tierList.openAfterBlankPage(SUPPORTS, rankingState('image-overwatch', {S: ['Mauga'], '': tray}, 'Before'));
+      await tierList.drag.dragFirstUnrankedItemToTier('A');
+      const saved = page.url();
+      await tierList.drag.dragFirstUnrankedItemToTierOnScreen('A');
+
+      await tierList.files.openFile(listFile('list.png', {title: 'Snapshot list', path: TANKS, images: [{id: 'snapImage001', label: 'From the file', png: RED_SQUARE}]}));
+      await tierList.files.confirmOpenList();
+      await expect(tierList.title).toHaveText('Snapshot list');
+      const opened = page.url();
+      expect(new URL(opened).pathname).toBe(TANKS);
+
+      await tierList.passHistoryWindow();
+      await expect(page).toHaveURL(opened);
+      await expect(tierList.title).toHaveText('Snapshot list');
+      await expect.poll(() => tierList.itemNamesIn('S')).toEqual(['From the file']);
+
+      await tierList.goBack();
+      await expect(page).toHaveURL(saved);
+      await expect.poll(() => tierList.itemNamesIn('A')).toEqual(tray.slice(0, 1));
+    });
   });
 
   test.describe('model', () => {
