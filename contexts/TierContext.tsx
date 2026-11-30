@@ -11,6 +11,8 @@ import {recordRecentLink} from "@/components/useRecentLinks";
 import {listAddressWritten} from "@/components/useListSteps";
 import {rankPageTitle} from "@/lib/rankRoute";
 import type {ItemPosition} from "@/lib/dnd/model";
+import {createBrowserLine, storedBudget} from "@/lib/history/browserLine";
+import type {LineProgress} from "@/lib/history/writeLine";
 import {
   createListStore,
   DEFAULT_LAYOUT,
@@ -30,6 +32,9 @@ export interface TierContext {
   urlLength: number;
   shareLink: string;
   linkWrites: number;
+  writeLink: (link: string) => void;
+  shownLink: string | null;
+  saving: LineProgress | undefined;
 
   setTitle: (title: string) => void;
   moveItem: (from: ItemPosition, to: ItemPosition) => void;
@@ -70,11 +75,6 @@ const addressInWindow = () => stateParam(new URLSearchParams(window.location.sea
 
 const pathInWindow = () => decodeURI(window.location.pathname);
 
-const subscribeToHistory = (onChange: () => void) => {
-  window.addEventListener('popstate', onChange);
-  return () => window.removeEventListener('popstate', onChange);
-};
-
 export function TierListProvider({initialItemSet, pageTitle, children}: TierListProviderProps) {
   const pathname = usePathname();
   const routerAddress = stateParam(useSearchParams().get('state'));
@@ -82,7 +82,6 @@ export function TierListProvider({initialItemSet, pageTitle, children}: TierList
     () => (pathInWindow() === pathname ? addressInWindow() : routerAddress),
     [pathname, routerAddress],
   );
-  const address = useSyncExternalStore(subscribeToHistory, addressNow, () => routerAddress);
 
   const [{tierCortex, lists}] = useState(() => {
     const cortex = createTierCortex();
@@ -94,7 +93,12 @@ export function TierListProvider({initialItemSet, pageTitle, children}: TierList
       ),
     };
   });
-  const list = lists.read(address);
+  const [line] = useState(() => createBrowserLine(storedBudget()));
+  const address = useSyncExternalStore(line.subscribeToSteps, addressNow, () => routerAddress);
+  const waitingLink = useSyncExternalStore(line.subscribe, line.newest, () => undefined);
+  const shown = waitingLink === undefined ? address : waitingLink;
+  const saving = useSyncExternalStore(line.subscribe, line.progress, () => undefined);
+  const list = lists.read(shown);
 
   const [layout, setLayout] = useState<ListLayout>(() => list.layout ?? DEFAULT_LAYOUT);
   const [linkWrites, setLinkWrites] = useState(0);
@@ -104,25 +108,32 @@ export function TierListProvider({initialItemSet, pageTitle, children}: TierList
     if (openedLink) recordRecentLink(openedLink);
   }, [openedLink]);
 
-  const write = useCallback((written: ListWrite | null) => {
-    if (!written) return;
-    const href = `${pathname}?state=${written.link}`;
-    if (written.mode === 'replace') window.history.replaceState(null, '', href);
-    else window.history.pushState(null, '', href);
-    listAddressWritten(written.mode);
+  useEffect(() => line.listen(pathname, (mode) => {
+    listAddressWritten(mode);
     setLinkWrites((count) => count + 1);
-  }, [pathname]);
+  }), [line, pathname]);
+
+  const shownNow = useCallback(() => {
+    const waiting = line.newest();
+    return waiting === undefined ? addressNow() : waiting;
+  }, [line, addressNow]);
+
+  const write = useCallback((written: ListWrite | null) => {
+    if (written) line.write(written.link, written.mode);
+  }, [line]);
+
+  const writeLink = useCallback((link: string) => line.write(link, 'push'), [line]);
 
   const change = useCallback((apply: ListChange) => {
-    write(lists.edit(addressNow(), apply, layout));
-  }, [lists, write, layout, addressNow]);
+    write(lists.edit(shownNow(), apply, layout));
+  }, [lists, write, layout, shownNow]);
 
   const changeLayout = useCallback((changes: Partial<ListLayout>) => {
     const next = {...layout, ...changes};
     if (next.labelPosition === layout.labelPosition && next.showLabels === layout.showLabels) return;
     setLayout(next);
-    write(lists.relayout(addressNow(), next));
-  }, [layout, lists, write, addressNow]);
+    write(lists.relayout(shownNow(), next));
+  }, [layout, lists, write, shownNow]);
 
   const actions = useMemo(() => ({
     setTitle: (title: string) => change(listChanges.setTitle(title)),
@@ -144,7 +155,7 @@ export function TierListProvider({initialItemSet, pageTitle, children}: TierList
     toggleLabels: () => changeLayout({showLabels: !layout.showLabels}),
   }), [change, changeLayout, layout.showLabels]);
 
-  const urlLength = address && list.decoded ? pathname.length + address.length + 7 : 0;
+  const urlLength = shown && list.decoded ? pathname.length + shown.length + 7 : 0;
 
   const shareLink = useMemo(() => lists.link(list, layout), [lists, list, layout]);
 
@@ -157,8 +168,11 @@ export function TierListProvider({initialItemSet, pageTitle, children}: TierList
     urlLength,
     shareLink,
     linkWrites,
+    writeLink,
+    shownLink: shown,
+    saving,
     ...actions,
-  }), [tierCortex, list.tiers, list.title, layout, urlLength, shareLink, linkWrites, actions]);
+  }), [tierCortex, list.tiers, list.title, layout, urlLength, shareLink, linkWrites, writeLink, shown, saving, actions]);
 
   return (
     <TierContext.Provider value={value}>

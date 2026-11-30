@@ -89,6 +89,11 @@ function stateNearCap(json: V3Json, limit: number, seed = 5): string {
   return state;
 }
 
+function rowItemIds(url: string, rowName: string): unknown {
+  const {r: rows} = v3LinkJson(url) as {r: unknown[][]};
+  return rows.find((row) => row.at(-2) === rowName)?.at(-1);
+}
+
 function deviceItemsOf(url: string): number {
   return (v3LinkJson(url) as V3Json).r.flatMap((row) => row[row.length - 1] as object[]).filter((item) => 'd' in item).length;
 }
@@ -707,6 +712,100 @@ test.describe('snapshot files', () => {
     });
   });
 
+  test.describe('capture in progress', () => {
+    test('renders "Capturing..." on the capture button when the picture of a capture is still being encoded', async ({tierList}) => {
+      await tierList.share.holdPictureEncoder();
+      await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
+      await tierList.share.openImageTab();
+
+      await tierList.share.startCaptureUntilEncoderAsked();
+
+      await expect(tierList.share.captureButton).toHaveText('Capturing...');
+      await expect(tierList.share.captureButton).toBeDisabled();
+      await expect(tierList.share.capturedImage).toHaveCount(0);
+      await expect(tierList.share.downloadButton).toHaveCount(0);
+
+      await tierList.share.releasePictureEncoder();
+
+      await expect(tierList.share.capturedImage).toBeVisible();
+      await expect(tierList.share.captureButton).toHaveText('Capture Preview');
+      await expect(tierList.share.captureButton).toBeEnabled();
+      await expect(tierList.share.downloadButton).toBeEnabled();
+    });
+
+    test('renders capture steps 1 and 2 as "Done" and step 3 as the current step when the picture is still being encoded', async ({tierList}) => {
+      await tierList.share.holdPictureEncoder();
+      await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
+      await tierList.share.openImageTab();
+
+      await tierList.share.startCaptureUntilEncoderAsked();
+
+      await expect(tierList.share.captureStepRows).toHaveText(['Loading images Done', 'Drawing the image Done', 'Saving the image Step 3 of 3']);
+      await expect(tierList.share.captureStep('Saving the image')).toHaveAttribute('aria-current', 'step');
+      await expect(tierList.share.captureStep('Loading images')).not.toHaveAttribute('aria-current');
+      await expect(tierList.share.captureStep('Drawing the image')).not.toHaveAttribute('aria-current');
+      await expect(tierList.share.captureButton).toHaveText('Capturing...');
+
+      await tierList.share.releasePictureEncoder();
+
+      await expect(tierList.share.capturedImage).toBeVisible();
+      await expect(tierList.share.captureSteps).toHaveCount(0);
+    });
+
+    test('renders no capture steps when the user opens the Image tab, and none after a capture', async ({tierList}) => {
+      await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
+      await tierList.share.openImageTab();
+
+      await expect(tierList.share.captureButton).toHaveText('Capture Preview');
+      await expect(tierList.share.captureSteps).toHaveCount(0);
+
+      await tierList.share.captureInOpenPanel();
+
+      await expect(tierList.share.capturedImage).toBeVisible();
+      await expect(tierList.share.captureSteps).toHaveCount(0);
+    });
+
+    const CARD_PARTS = [
+      {part: 'fonts', loading: 'the fonts of the list card are still loading', failing: 'the fonts of the list card fail to load'},
+      {part: 'wordmark', loading: 'the wordmark of the list card is still loading', failing: 'the wordmark of the list card fails to load'},
+    ] as const;
+
+    for (const {part, loading, failing} of CARD_PARTS) {
+      test(`renders "Loading images" as the current capture step and no picture when ${loading}`, async ({tierList}) => {
+        await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
+        await tierList.share.openImageTab();
+        const requests = part === 'fonts' ? await tierList.share.holdListCardFonts() : await tierList.share.holdListCardWordmark();
+
+        await tierList.share.startCapture();
+        await expect.poll(() => requests.held(), {message: `the capture should ask for the ${part} of the list card`}).toBeGreaterThan(0);
+
+        await expect(tierList.share.captureStepRows).toHaveText(['Loading images Step 1 of 3', 'Drawing the image', 'Saving the image']);
+        await expect(tierList.share.captureStep('Loading images')).toHaveAttribute('aria-current', 'step');
+        await expect(tierList.share.captureStep('Drawing the image')).not.toHaveAttribute('aria-current');
+        await expect(tierList.share.captureStep('Saving the image')).not.toHaveAttribute('aria-current');
+        await expect(tierList.share.captureButton).toHaveText('Capturing...');
+        await expect(tierList.share.capturedImage).toHaveCount(0);
+
+        await requests.release();
+
+        await expect(tierList.share.capturedImage).toBeVisible();
+        await expect(tierList.share.captureButton).toHaveText('Capture Preview');
+        await expect(tierList.share.captureSteps).toHaveCount(0);
+      });
+
+      test(`renders the picture when ${failing}`, async ({tierList}) => {
+        await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
+        await tierList.share.openImageTab();
+        if (part === 'fonts') await tierList.share.failListCardFonts();
+        else await tierList.share.failListCardWordmark();
+
+        await tierList.share.captureInOpenPanel();
+
+        await expect(tierList.share.downloadButton).toBeEnabled();
+      });
+    }
+  });
+
   for (const colorScheme of ['light', 'dark'] as const) {
     test.describe(`Freeze Frame in ${colorScheme} mode`, () => {
       test.use({colorScheme});
@@ -817,6 +916,58 @@ test.describe('snapshot files', () => {
         }
       });
     }
+  });
+
+  test.describe('write line', () => {
+    test('renders the list of the file at once, and writes it after the waiting change, when a file opens while a change waits', async ({tierList, page}) => {
+      const tray = ['Winston', 'Sigma'];
+      await tierList.prepareHistoryBudget(1);
+      await tierList.openAfterBlankPage(TANKS, rankingState('image-overwatch', {S: ['Mauga'], '': tray}, 'Before'));
+      const newEntries = await tierList.countNewHistoryEntries();
+      await tierList.drag.dragFirstUnrankedItemToTier('A');
+      const saved = page.url();
+      await tierList.drag.dragFirstUnrankedItemToTierOnScreen('A');
+
+      await tierList.files.openFile(listFile('list.png', {title: 'Snapshot list', path: TANKS, images: [{id: 'snapImage001', label: 'From the file', png: RED_SQUARE}]}));
+      await tierList.files.confirmOpenList({newAddress: false});
+      await expect(tierList.title).toHaveText('Snapshot list');
+      await expect.poll(() => tierList.itemNamesIn('S')).toEqual(['From the file']);
+      expect(page.url()).toBe(saved);
+
+      await tierList.passHistoryWindow();
+      await expect.poll(() => rowItemIds(page.url(), 'A'), {message: 'the waiting change should reach the address first'}).toEqual(tray.map((name) => packageItemId('image-overwatch', name)));
+      await tierList.passHistoryWindow();
+      await expect.poll(() => (v3LinkJson(page.url()) as {t?: string}).t, {message: 'the list of the file should reach the address'}).toBe('Snapshot list');
+      expect(await newEntries()).toBe(3);
+
+      await tierList.goBack();
+      await expect(tierList.title).toHaveText('Before');
+      await expect.poll(() => tierList.itemNamesIn('A')).toEqual(tray);
+    });
+
+    test('renders the list of the file, and writes no waiting change, when a file of another template opens while a change waits', async ({tierList, page}) => {
+      const tray = ['Winston', 'Sigma'];
+      await tierList.prepareHistoryBudget(1);
+      await tierList.openAfterBlankPage(SUPPORTS, rankingState('image-overwatch', {S: ['Mauga'], '': tray}, 'Before'));
+      await tierList.drag.dragFirstUnrankedItemToTier('A');
+      const saved = page.url();
+      await tierList.drag.dragFirstUnrankedItemToTierOnScreen('A');
+
+      await tierList.files.openFile(listFile('list.png', {title: 'Snapshot list', path: TANKS, images: [{id: 'snapImage001', label: 'From the file', png: RED_SQUARE}]}));
+      await tierList.files.confirmOpenList();
+      await expect(tierList.title).toHaveText('Snapshot list');
+      const opened = page.url();
+      expect(new URL(opened).pathname).toBe(TANKS);
+
+      await tierList.passHistoryWindow();
+      await expect(page).toHaveURL(opened);
+      await expect(tierList.title).toHaveText('Snapshot list');
+      await expect.poll(() => tierList.itemNamesIn('S')).toEqual(['From the file']);
+
+      await tierList.goBack();
+      await expect(page).toHaveURL(saved);
+      await expect.poll(() => tierList.itemNamesIn('A')).toEqual(tray.slice(0, 1));
+    });
   });
 
   test.describe('model', () => {
