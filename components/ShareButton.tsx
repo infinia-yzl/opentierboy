@@ -9,7 +9,6 @@ import {Share1Icon, QuestionMarkCircledIcon, ImageIcon, CameraIcon, DownloadIcon
 import {toast} from 'sonner';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select"
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
-import {Skeleton} from "@/components/ui/skeleton";
 import {FaFacebookF, FaMarkdown, FaXTwitter} from "react-icons/fa6";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs"
 import {Collapsible, CollapsibleContent, CollapsibleTrigger} from "@/components/ui/collapsible";
@@ -29,6 +28,9 @@ import {type ListCardData, PICTURE_FRAMES, type PictureFrameName} from "@/lib/li
 import {markdownText} from "@/lib/markdownText";
 import {onOpenSharePanel, useTips} from "@/components/useTips";
 import {cn} from "@/lib/utils";
+import {fontFacesSettled, imageSettled, styleSheetSettled} from "@/lib/listCard/resources";
+import {framePainted} from "@/lib/framePainted";
+import {type CapturePhase, CaptureSteps} from "@/components/CaptureSteps";
 
 /**
  * Link images come from other sites, and a canvas that draws them without the site's consent
@@ -67,30 +69,24 @@ function captureScale(width: number, height: number): number {
   return width * height * wanted * wanted <= MAX_CANVAS_PIXELS ? wanted : 1;
 }
 
-/**
- * How long Freeze Frame waits for one card image. A server that never answers would otherwise
- * keep the capture waiting; after this time the image draws as it stands (html2canvas has its own
- * image timeout, and link images without CORS become label tiles).
- */
-const IMAGE_WAIT_MS = 5_000;
-
-/** Resolves when the promise settles or after `ms`, whichever comes first. */
-function settledWithin(promise: Promise<unknown>, ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    promise.then(
-      () => { clearTimeout(timer); resolve(); },
-      () => { clearTimeout(timer); resolve(); },
-    );
-  });
+async function cardSettled(card: HTMLElement): Promise<void> {
+  const images = Array.from(card.querySelectorAll('img')).filter((image) => image.dataset.linkImage === undefined);
+  await Promise.all([fontFacesSettled(document.fonts, listCardFont.style.fontFamily), ...images.map(imageSettled)]);
 }
 
-/** Waits until the card's fonts and images are ready to draw, or until each wait times out. */
-async function cardReady(element: HTMLElement): Promise<void> {
-  const family = listCardFont.style.fontFamily;
-  await Promise.all(['400', '600', '900'].map((weight) => settledWithin(document.fonts.load(`${weight} 24px ${family}`), IMAGE_WAIT_MS)));
-  await Promise.all(Array.from(element.querySelectorAll('img')).map((image) =>
-    image.complete ? Promise.resolve() : settledWithin(image.decode(), IMAGE_WAIT_MS)));
+async function cloneSettled(clonedDocument: Document): Promise<void> {
+  const links = Array.from(clonedDocument.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href]:not([disabled])'));
+  await Promise.all(links.map(styleSheetSettled));
+  await fontFacesSettled(clonedDocument.fonts, listCardFont.style.fontFamily);
+}
+
+async function phasePainted(setPhase: (phase: CapturePhase) => void, phase: CapturePhase): Promise<void> {
+  flushSync(() => setPhase(phase));
+  await framePainted(document, window);
+}
+
+function pngOf(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
 type SocialPlatform = 'facebook' | 'twitter';
@@ -127,14 +123,7 @@ function LinkImageNotes({link, device}: {link: number; device: number}) {
         <Alert role="note">
           <InfoCircledIcon className="h-4 w-4"/>
           <AlertDescription>
-            {device === 1 ? (
-              <><strong>1 image from your device isn&apos;t in the link.</strong> People who open the link see its name
-                in its place. To share the image itself, download a Freeze Frame from the Image tab.</>
-            ) : (
-              <><strong>{device} images from your device aren&apos;t in the link.</strong> People who open the link see
-                their names in their place. To share the images themselves, download a Freeze Frame from the Image
-                tab.</>
-            )}
+            {device === 1 ? '1 device image shows as a placeholder.' : `${device} device images show as placeholders.`}
           </AlertDescription>
         </Alert>
       )}
@@ -167,11 +156,16 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
   const pathname = usePathname();
   // The picture and the list it shows, taken together: Download embeds that list, even when the
   // list on screen has changed since.
-  const [capture, setCapture] = useState<Capture | null>(null);
+  const [capture, setCapture] = useState<(Capture & {previewUrl: string}) | null>(null);
   const imageBlob = capture?.picture ?? null;
+  const previewUrl = capture?.previewUrl ?? null;
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
   const [captureMethod, setCaptureMethod] = useState<CaptureMethod>('pro');
   const [frame, setFrame] = useState<FrameChoice>('whole');
-  const [isCapturing, setIsCapturing] = useState(false);
+  const [phase, setPhase] = useState<CapturePhase>('idle');
+  const isCapturing = phase !== 'idle';
   const [isSaving, setIsSaving] = useState(false);
   const downloadSnapshot = useSnapshotDownload();
   // The "link is the save" tip: a ring on this button while its toast shows, and the toast's
@@ -196,26 +190,24 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
   };
 
   const captureImage = useCallback(async () => {
-    setIsCapturing(true);
-    // The list the picture shows: the card is built from the list on screen right now.
     const shown = {state: shareLink, path: pathname, title};
     const data = listCard(frame === 'whole' ? undefined : frame);
 
     try {
-      // The card renders hidden at the top of the page (components/ListCard.tsx); the copy of
-      // the page that html2canvas draws shows it.
+      await phasePainted(setPhase, 'preparing');
       flushSync(() => setCard(data));
       const element = cardRef.current;
       if (!element) throw new Error('The list card did not render');
-      await cardReady(element);
-      const prepareLinkImages = await prepareLinkImagesForCapture();
-      const onclone = (clonedDocument: Document) => {
+      const [prepareLinkImages] = await Promise.all([prepareLinkImagesForCapture(), cardSettled(element)]);
+
+      await phasePainted(setPhase, 'drawing');
+      const onclone = async (clonedDocument: Document) => {
         prepareLinkImages(clonedDocument);
         const clonedCard = clonedDocument.querySelector<HTMLElement>('[data-list-card]');
         if (clonedCard) clonedCard.style.visibility = 'visible';
+        await cloneSettled(clonedDocument);
       };
-      // A picture frame is drawn at exactly its size (1200×675, 1080×1080 or 1080×1350), the
-      // size the sites it is made for expect; the whole list keeps its sharper scale.
+      const ignoreElements = (node: Element) => node.parentElement === document.body && node !== element;
       const scale = data.frame ? 1 : captureScale(data.width, data.height);
       const area = {
         x: 0, y: 0, width: data.width, height: data.height, scrollX: -window.scrollX, scrollY: -window.scrollY,
@@ -249,22 +241,25 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
           return originalDrawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
         };
 
-        await html2canvas(element, {canvas, scale, useCORS: true, onclone, ...area});
+        await html2canvas(element, {canvas, scale, useCORS: true, onclone, ignoreElements, ...area});
       } else {
-        canvas = await html2canvasPro(element, {scale, useCORS: true, onclone, ...area});
+        canvas = await html2canvasPro(element, {scale, useCORS: true, onclone, ignoreElements, ...area});
       }
 
-      canvas.toBlob((blob: Blob | null) => {
-        if (blob) setCapture({picture: blob, ...shown});
-      }, 'image/png');
-
-      toast.success('Image captured successfully');
+      await phasePainted(setPhase, 'encoding');
+      const blob = await pngOf(canvas);
+      if (blob) {
+        setCapture({picture: blob, previewUrl: URL.createObjectURL(blob), ...shown});
+        toast.success('Image captured successfully');
+      } else {
+        toast.error(`Failed to capture image with ${captureMethod} method`);
+      }
     } catch (error) {
       console.error(`Error capturing image with ${captureMethod} method:`, error);
       toast.error(`Failed to capture image with ${captureMethod} method`);
     } finally {
       setCard(null);
-      setIsCapturing(false);
+      setPhase('idle');
     }
   }, [captureMethod, frame, shareLink, pathname, title, listCard]);
 
@@ -348,12 +343,12 @@ What do you think? 🤔
                   <span>As URL</span>
                   <TooltipProvider>
                     <Tooltip>
-                      <TooltipTrigger>
-                        <QuestionMarkCircledIcon className="h-4 w-4"/>
+                      <TooltipTrigger aria-label="Tips for sharing the link">
+                        <QuestionMarkCircledIcon aria-hidden="true" className="h-4 w-4"/>
                       </TooltipTrigger>
                       <TooltipContent>
                         Consider using URL shorteners for ease of sharing.
-                        Images added from your device will be replaced with placeholders.
+                        Device images show as placeholders.
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
@@ -375,11 +370,11 @@ What do you think? 🤔
                 </div>
                 <div className="flex flex-col items-center gap-2">
                   <div className="flex flex-row space-x-2">
-                    <Button variant="outline" size="icon" onClick={() => shareToSocial('facebook')}>
-                      <FaFacebookF className="h-4 w-4"/>
+                    <Button variant="outline" size="icon" aria-label="Share on Facebook" onClick={() => shareToSocial('facebook')}>
+                      <FaFacebookF aria-hidden="true" className="h-4 w-4"/>
                     </Button>
-                    <Button variant="outline" size="icon" onClick={() => shareToSocial('twitter')}>
-                      <FaXTwitter className="h-4 w-4"/>
+                    <Button variant="outline" size="icon" aria-label="Share on X" onClick={() => shareToSocial('twitter')}>
+                      <FaXTwitter aria-hidden="true" className="h-4 w-4"/>
                     </Button>
                   </div>
                 </div>
@@ -431,10 +426,10 @@ What do you think? 🤔
                 </CollapsibleContent>
               </Collapsible>
 
-              {imageBlob && (
+              {previewUrl && (
                 <div className="relative w-full h-[200px] rounded-md overflow-hidden bg-muted">
                   <Image
-                    src={URL.createObjectURL(imageBlob)}
+                    src={previewUrl}
                     alt="Captured tier list"
                     fill
                     style={{objectFit: "contain"}}
@@ -445,9 +440,7 @@ What do you think? 🤔
               {isCapturing && (
                 <div className="space-y-2 w-full">
                   <p className="text-center italic">Freeze frame!</p>
-                  <Skeleton className="h-6 w-full"/>
-                  <Skeleton className="h-6 w-full"/>
-                  <Skeleton className="h-6 w-full"/>
+                  <CaptureSteps phase={phase}/>
                 </div>
               )}
 
