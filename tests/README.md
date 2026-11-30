@@ -298,7 +298,9 @@ them, and it does not check how they do it.
   `openAsVisitor`, `openInChromiumProfile` and the worker's `browser`), `page.request`,
   `context.request`, the `request` fixture and the runner's `fetch()` (guarded when the module
   is first imported). A blocked request fails the test, also one marked `test.fail()`; one
-  outside a test fails its file or the worker. Play image sites with
+  outside a test fails its file or the worker. One regular expression decides what is outside
+  (`tests/support/external-address.ts`): Playwright matches it on its own side, so the site's
+  own requests go through without asking the test process. Play image sites with
   `tests/support/image-sites.ts`. Lint refuses the ways around it (`route.continue()`,
   `route.fetch()`, `browser.newContext()`, `browser.newPage()`, `launch()`...) outside
   `tests/support`. Known limits, not guarded: `node:http` and `node:https` in tests, a route

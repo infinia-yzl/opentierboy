@@ -6,6 +6,7 @@ import {TierListPage} from '../pages/tier-list-page';
 import {SitePage} from '../pages/site-page';
 import sharedLinks from '../fixtures/shared-links.json';
 import {sendBypassOnlyToSite} from './vercel-bypass';
+import {externalAddress, isExternal} from './external-address';
 import {INSPECTOR_HOSTNAMES, modelInspectOn} from './model-inspect';
 import {expectHydrated} from './hydrated';
 import {BENIGN_PAGE_ERRORS} from './machines';
@@ -59,18 +60,6 @@ let requestSink: string[] | null = null;
 const blockedOutsideTests: string[] = [];
 const currentBlockedList = () => requestSink ?? blockedOutsideTests;
 
-const LOCAL_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]'];
-const VERCEL_TOOLBAR_HOSTNAMES = ['vercel.live', 'vercel.com', 'assets.vercel.com'];
-
-function isSiteOrLocal(url: URL, siteURL: URL | undefined): boolean {
-  if (url.host === siteURL?.host || LOCAL_HOSTNAMES.includes(url.hostname)) return true;
-  const deployed = siteURL !== undefined && !LOCAL_HOSTNAMES.includes(siteURL.hostname);
-  return deployed && VERCEL_TOOLBAR_HOSTNAMES.includes(url.hostname);
-}
-
-const isExternal = (url: URL, siteURL: URL | undefined) =>
-  (url.protocol === 'http:' || url.protocol === 'https:') && !isSiteOrLocal(url, siteURL);
-
 const REQUEST_METHODS = new Set(['fetch', 'get', 'post', 'put', 'patch', 'delete', 'head']);
 
 function guardRequestContext(request: APIRequestContext, baseURL: string | undefined, blocked: string[]): APIRequestContext {
@@ -99,10 +88,7 @@ async function guardContext(context: BrowserContext, baseURL: string | undefined
   guardedContexts.add(context);
   const siteURL = baseURL ? new URL(baseURL) : undefined;
   await context.route(
-    (url) => {
-      guardCalls.get(context)?.(url.href);
-      return isExternal(url, siteURL);
-    },
+    externalAddress(siteURL),
     async (route) => {
       blocked.push(route.request().url());
       await route.abort('blockedbyclient');
@@ -160,7 +146,6 @@ interface NetworkWatch {
 }
 
 const watches = new WeakMap<BrowserContext, NetworkWatch>();
-const guardCalls = new WeakMap<BrowserContext, (url: string) => void>();
 
 const testFailed = (testInfo: TestInfo) => testInfo.status !== testInfo.expectedStatus && testInfo.status !== 'skipped';
 
@@ -168,15 +153,11 @@ function watchNetwork(context: BrowserContext, started: number): NetworkWatch {
   const at = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
   const short = (url: string) => (url.length > 160 ? `${url.slice(0, 157)}...` : url);
   const waiting = new Map<PageRequest, string>();
-  const guarded = new Map<string, string>();
   const events: string[] = [];
   const note = (event: string) => {
     events.push(`${at()} ${event}`);
     if (events.length > 30) events.shift();
   };
-  guardCalls.set(context, (url) => {
-    if (!guarded.has(url)) guarded.set(url, at());
-  });
   const watch = (page: Page) => {
     note(`page opened at ${short(page.url())}`);
     page.on('request', (request) => void waiting.set(request, `${at()} ${request.method()} ${request.resourceType()} ${short(request.url())}`));
@@ -208,14 +189,10 @@ function watchNetwork(context: BrowserContext, started: number): NetworkWatch {
       note(`probe of the page: ${short(await Promise.race([answer, silence]))}`);
     }
   };
-  const guardNote = (request: PageRequest) => {
-    const seen = guarded.get(request.url());
-    return seen === undefined ? 'the route guard never saw it' : `the route guard saw it at ${seen}`;
-  };
   const report = (heading: string) => [
     heading,
     `Requests still waiting (started at): ${waiting.size === 0 ? 'none' : ''}`,
-    ...[...waiting.entries()].map(([request, line]) => `  ${line} (${guardNote(request)})`),
+    ...[...waiting.values()].map((line) => `  ${line}`),
     'Last page events:',
     ...events.map((line) => `  ${line}`),
   ].join('\n');
