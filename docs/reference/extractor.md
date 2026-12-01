@@ -60,6 +60,15 @@ person marks. Everything runs in the browser. The picture and its crops never re
    `addDeviceImages`, which runs `prepareImageForStore` and the device image store, like "From
    your device".
 
+## The dialog
+
+`components/ItemExtractor.tsx` joins the parts. `components/useExtractorSession.ts` runs the
+reducer of `lib/extract/session.ts` and the slow steps: read the file, find items, find items of
+a size, create the list. The view parts are `ExtractorIntake.tsx` (the drop area before a
+picture), `ExtractorStage.tsx` (the picture and its borders), `ExtractorPanel.tsx` (status, the
+fit and the tiles) and `ExtractorNames.tsx` (step "2 Names"). Their words are in
+`components/extractorText.ts`.
+
 ## The detector (`lib/extract/`)
 
 Plain TypeScript: pixels in (`{width, height, data}` with RGBA bytes), boxes with scores out. No
@@ -77,6 +86,7 @@ boxes on the sample screenshots when the prototype sorts tied scores in a stable
 | `detect.ts` | `findItems(picture)`: the size vote, seeds, grid completion and the choice among heights. `findItemsOfSize(picture, box)`: snap the given border to nearby lines (5 pixels), then every rectangle of that size |
 | `borders.ts` | Border edits for the dialog: add with the limits, move, resize, "Same size for all" (`resizeWithPeers`), the kept square and its cut (`moveCuts`), and the crop plan of each fit |
 | `names.ts` | Automatic names, pasted lists of names |
+| `session.ts` | The dialog's state as plain data and `sessionStep(session, event)`, the reducer that `useReducer` runs. An event for an older picture changes nothing |
 
 `lib/extract/worker.ts` runs the detector in a Web Worker from the app's own origin
 (`components/useItemDetector.ts`). The worker and the fallback on the page answer each request
