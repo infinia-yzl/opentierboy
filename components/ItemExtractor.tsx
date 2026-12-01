@@ -11,7 +11,7 @@ import {ExtractorCrop} from '@/components/ExtractorCrop';
 import {ExtractorStage} from '@/components/ExtractorStage';
 import {ExtractorNames} from '@/components/ExtractorNames';
 import {useItemDetector} from '@/components/useItemDetector';
-import {checkPictureFile, cropItem, type LoadedPicture, loadPicture, picturePixels} from '@/components/extractorPicture';
+import {checkPictureFile, cropItem, detectionPixels, type LoadedPicture, loadPicture} from '@/lib/extract/browser';
 import type {NewListOutcome} from '@/components/useSnapshotFiles';
 import {useCustomImages} from '@/contexts/CustomImagesContext';
 import {DEVICE_IMAGE_REFUSAL_MESSAGES} from '@/lib/images/messages';
@@ -25,7 +25,7 @@ import {
   removeBorder,
 } from '@/lib/extract/borders';
 import {itemNames} from '@/lib/extract/names';
-import {type Box, readingOrder, type ScoredBox} from '@/lib/extract/geometry';
+import {type Box, readingOrder} from '@/lib/extract/geometry';
 import type Item from '@/models/Item';
 import {cn} from '@/lib/utils';
 
@@ -65,7 +65,6 @@ interface Source {
   readonly id: number;
   readonly name: string;
   readonly loaded: LoadedPicture;
-  readonly factor: number;
 }
 
 type Status = {kind: 'idle'} | {kind: 'busy'; text: string} | {kind: 'done'; text: string};
@@ -168,10 +167,6 @@ const ItemExtractor: React.FC<ItemExtractorProps> = ({open, onOpenChange, onCrea
     setCreateError(null);
   }, [detector]);
 
-  const toPicture = (boxes: readonly ScoredBox[], factor: number): Box[] => boxes.map((box) => ({
-    x: box.x * factor, y: box.y * factor, width: box.width * factor, height: box.height * factor,
-  }));
-
   const addFound = useCallback((current: Border[], boxes: Box[], bounds: {width: number; height: number}) => {
     const result = addBorders(current, boxes, bounds);
     if (result.leftOut > 0) setNotice(EXTRACTOR_TEXT.maxBorders);
@@ -200,13 +195,13 @@ const ItemExtractor: React.FC<ItemExtractorProps> = ({open, onOpenChange, onCrea
       setStatus({kind: 'idle'});
       return;
     }
-    const pixels = await picturePixels(check.blob, loaded).catch(() => null);
+    const pixels = await detectionPixels(check.blob, loaded).catch(() => null);
     if (!alive.current || id !== sources.current) {
       URL.revokeObjectURL(loaded.url);
       return;
     }
     if (sourceRef.current) URL.revokeObjectURL(sourceRef.current.loaded.url);
-    const next = {id, name: file.name, loaded, factor: pixels?.factor ?? 1};
+    const next = {id, name: file.name, loaded};
     sourceRef.current = next;
     setSource(next);
     setBorders([]);
@@ -221,13 +216,13 @@ const ItemExtractor: React.FC<ItemExtractorProps> = ({open, onOpenChange, onCrea
       return;
     }
     setStatus({kind: 'busy', text: EXTRACTOR_TEXT.looking});
-    const found = await detector.findItems(id, pixels.picture);
+    const found = await detector.findItems(id, pixels);
     if (!alive.current || id !== sources.current) return;
     if (found === null) {
       setStatus({kind: 'done', text: EXTRACTOR_TEXT.lookingFailed});
       return;
     }
-    const result = addFound([], toPicture(found, next.factor), loaded);
+    const result = addFound([], found, loaded);
     setBorders(result.borders);
     setStatus({kind: 'done', text: result.borders.length > 0 ? foundText(result.borders.length) : EXTRACTOR_TEXT.noneFound});
   }, [creating, detector, addFound]);
@@ -242,14 +237,13 @@ const ItemExtractor: React.FC<ItemExtractorProps> = ({open, onOpenChange, onCrea
     if (!source || !border) return;
     const id = source.id;
     setStatus({kind: 'busy', text: EXTRACTOR_TEXT.looking});
-    const given = {x: border.x / source.factor, y: border.y / source.factor, width: border.width / source.factor, height: border.height / source.factor};
-    const found = await detector.findItemsOfSize(id, given);
+    const found = await detector.findItemsOfSize(id, border);
     if (!alive.current || id !== sources.current) return;
     if (found === null) {
       setStatus({kind: 'done', text: EXTRACTOR_TEXT.lookingFailed});
       return;
     }
-    const result = addFound(borders, toPicture(found, source.factor), source.loaded);
+    const result = addFound(borders, found, source.loaded);
     setBorders(result.borders);
     setStatus({kind: 'done', text: result.added > 0 ? moreFoundText(result.added) : EXTRACTOR_TEXT.noMore});
   };

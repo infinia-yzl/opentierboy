@@ -46,7 +46,7 @@ person marks. Everything runs in the browser. The picture and its crops never re
 
 ## The picture is untrusted input
 
-1. `checkPictureFile` (`components/extractorPicture.ts`) sniffs the type from the bytes (PNG,
+1. `checkPictureFile` (`lib/extract/browser.ts`) sniffs the type from the bytes (PNG,
    JPEG, WebP or GIF), refuses AVIF and HEIC, and reads the declared size from the header. A
    picture above the pixel caps of `lib/images/imageCheck.ts` is refused before it is decoded.
    The messages are those of "From your device" (`DEVICE_IMAGE_REFUSAL_MESSAGES`). SVG and other
@@ -63,7 +63,8 @@ person marks. Everything runs in the browser. The picture and its crops never re
 ## The detector (`lib/extract/`)
 
 Plain TypeScript: pixels in (`{width, height, data}` with RGBA bytes), boxes with scores out. No
-React, DOM, canvas or WebAssembly. It is a port of the stage 0 prototypes, and gives the same
+React, DOM, canvas or WebAssembly, apart from two files of the browser side: `browser.ts` (the
+picture file, its pixels and the crops) and `worker.ts` (the Web Worker). It is a port of the stage 0 prototypes, and gives the same
 boxes on the sample screenshots when the prototype sorts tied scores in a stable order.
 
 | File | What it does |
@@ -77,8 +78,10 @@ boxes on the sample screenshots when the prototype sorts tied scores in a stable
 | `borders.ts` | Border edits for the dialog: add with the limits, move, resize, "Same size for all" (`resizeWithPeers`), the kept square and its cut (`moveCuts`), and the crop plan of each fit |
 | `names.ts` | Automatic names, pasted lists of names |
 
-`components/extractorWorker.ts` runs the detector in a Web Worker from the app's own origin
-(`useItemDetector`). A run on a 2,560 by 1,440 picture takes about 0.3 to 0.7 seconds, too long
+`lib/extract/worker.ts` runs the detector in a Web Worker from the app's own origin
+(`components/useItemDetector.ts`). The worker and the fallback on the page answer each request
+with the same function, `answerRequest` (`lib/extract/protocol.ts`), and the hook gives and takes
+boxes in pixels of the original picture. A run on a 2,560 by 1,440 picture takes about 0.3 to 0.7 seconds, too long
 for the main thread. The Content Security Policy has no `worker-src`, so workers fall back to
 `script-src 'self'`, which allows the worker's chunk: no policy change. Where a worker cannot
 start, the detector runs on the page after one turn of the event loop.

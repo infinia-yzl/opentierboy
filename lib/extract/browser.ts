@@ -2,10 +2,15 @@ import {DEFAULT_IMAGE_CHECK_LIMITS} from '@/lib/images/imageCheck';
 import {isIsoMediaFile, readImageSize, sniffImageType} from '@/lib/images/imageType';
 import {previewableImage} from '@/lib/images/prepareImage';
 import {DEVICE_IMAGE_REFUSAL_MESSAGES} from '@/lib/images/messages';
-import {type Border, cropPlan, type Fit} from '@/lib/extract/borders';
-import type {Picture} from '@/lib/extract/picture';
+import {type Border, cropPlan, type Fit} from './borders';
+import type {Picture} from './picture';
 
-export const DETECTION_MAX_WIDTH = 2560;
+const DETECTION_MAX_WIDTH = 2560;
+
+export interface DetectionPixels {
+  readonly picture: Picture;
+  readonly factor: number;
+}
 
 export type PictureCheck = {ok: true; blob: Blob} | {ok: false; message: string};
 
@@ -69,7 +74,7 @@ async function decodedSource(blob: Blob, loaded: LoadedPicture): Promise<{source
   return {source: loaded.image, release: () => undefined};
 }
 
-export async function picturePixels(blob: Blob, loaded: LoadedPicture): Promise<{picture: Picture; factor: number} | null> {
+export async function detectionPixels(blob: Blob, loaded: LoadedPicture): Promise<DetectionPixels | null> {
   const factor = Math.max(1, loaded.width / DETECTION_MAX_WIDTH);
   const width = Math.max(1, Math.round(loaded.width / factor));
   const height = Math.max(1, Math.round(loaded.height / factor));

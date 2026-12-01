@@ -1,57 +1,42 @@
 import {useCallback, useEffect, useMemo, useRef} from 'react';
-import {findItemsInPrepared, findItemsOfSizeInPrepared, prepare, type Prepared} from '@/lib/extract/detect';
-import type {Box, ScoredBox} from '@/lib/extract/geometry';
-import type {Picture} from '@/lib/extract/picture';
+import type {DetectionPixels} from '@/lib/extract/browser';
+import {type Box, scaleBox} from '@/lib/extract/geometry';
+import {answerRequest, type DetectorAnswer, type DetectorCache, type DetectorRequest} from '@/lib/extract/protocol';
 
-export type ExtractorRequest =
-  | {kind: 'picture'; id: number; job: number; picture: Picture}
-  | {kind: 'size'; id: number; job: number; box: Box};
-
-export type ExtractorResponse =
-  | {kind: 'boxes'; job: number; boxes: ScoredBox[]; ms: number}
-  | {kind: 'failed'; job: number};
-
-type Waiting = (boxes: ScoredBox[] | null) => void;
+interface Waiting {
+  readonly resolve: (boxes: Box[] | null) => void;
+  readonly scale: number;
+}
 
 interface Runner {
-  readonly send: (request: ExtractorRequest) => void;
+  readonly send: (request: DetectorRequest) => void;
   readonly stop: () => void;
 }
 
-function inlineRunner(answer: (response: ExtractorResponse) => void): Runner {
-  let prepared: {id: number; data: Prepared} | null = null;
+function inlineRunner(answer: (response: DetectorAnswer) => void): Runner {
+  let cache: DetectorCache | null = null;
   let stopped = false;
   return {
     send: (request) => {
       setTimeout(() => {
         if (stopped) return;
-        try {
-          const started = performance.now();
-          if (request.kind === 'picture') {
-            prepared = {id: request.id, data: prepare(request.picture)};
-            answer({kind: 'boxes', job: request.job, boxes: findItemsInPrepared(prepared.data), ms: performance.now() - started});
-          } else if (prepared && prepared.id === request.id) {
-            answer({kind: 'boxes', job: request.job, boxes: findItemsOfSizeInPrepared(prepared.data, request.box), ms: performance.now() - started});
-          } else {
-            answer({kind: 'failed', job: request.job});
-          }
-        } catch {
-          answer({kind: 'failed', job: request.job});
-        }
+        const answered = answerRequest(cache, request);
+        cache = answered.cache;
+        answer(answered.answer);
       }, 0);
     },
     stop: () => {
       stopped = true;
-      prepared = null;
+      cache = null;
     },
   };
 }
 
-function workerRunner(answer: (response: ExtractorResponse) => void, failed: () => void): Runner | null {
+function workerRunner(answer: (response: DetectorAnswer) => void, failed: () => void): Runner | null {
   if (typeof Worker === 'undefined') return null;
   try {
-    const worker = new Worker(new URL('./extractorWorker.ts', import.meta.url), {type: 'module'});
-    worker.addEventListener('message', (event: MessageEvent<ExtractorResponse>) => answer(event.data));
+    const worker = new Worker(new URL('../lib/extract/worker.ts', import.meta.url), {type: 'module'});
+    worker.addEventListener('message', (event: MessageEvent<DetectorAnswer>) => answer(event.data));
     worker.addEventListener('error', () => {
       worker.terminate();
       failed();
@@ -62,23 +47,28 @@ function workerRunner(answer: (response: ExtractorResponse) => void, failed: () 
   }
 }
 
+const shrinkBox = (box: Box, factor: number): Box => ({
+  x: box.x / factor, y: box.y / factor, width: box.width / factor, height: box.height / factor,
+});
+
 export interface ItemDetector {
-  readonly findItems: (id: number, picture: Picture) => Promise<ScoredBox[] | null>;
-  readonly findItemsOfSize: (id: number, box: Box) => Promise<ScoredBox[] | null>;
+  readonly findItems: (id: number, pixels: DetectionPixels) => Promise<Box[] | null>;
+  readonly findItemsOfSize: (id: number, box: Box) => Promise<Box[] | null>;
   readonly stop: () => void;
 }
 
 export function useItemDetector(): ItemDetector {
   const runner = useRef<Runner | null>(null);
   const waiting = useRef(new Map<number, Waiting>());
-  const requests = useRef(new Map<number, ExtractorRequest>());
-  const lastPicture = useRef<ExtractorRequest | null>(null);
+  const requests = useRef(new Map<number, DetectorRequest>());
+  const lastPicture = useRef<DetectorRequest | null>(null);
+  const factor = useRef({id: 0, value: 1});
   const jobs = useRef(0);
 
   const stop = useCallback(() => {
     runner.current?.stop();
     runner.current = null;
-    waiting.current.forEach((resolve) => resolve(null));
+    waiting.current.forEach(({resolve}) => resolve(null));
     waiting.current.clear();
     requests.current.clear();
     lastPicture.current = null;
@@ -86,13 +76,13 @@ export function useItemDetector(): ItemDetector {
 
   useEffect(() => stop, [stop]);
 
-  const run = useCallback((build: (job: number) => ExtractorRequest): Promise<ScoredBox[] | null> => {
-    const answer = (response: ExtractorResponse) => {
+  const run = useCallback((build: (job: number) => DetectorRequest, scale: number): Promise<Box[] | null> => {
+    const answer = (response: DetectorAnswer) => {
       requests.current.delete(response.job);
-      const resolve = waiting.current.get(response.job);
-      if (!resolve) return;
+      const job = waiting.current.get(response.job);
+      if (!job) return;
       waiting.current.delete(response.job);
-      resolve(response.kind === 'boxes' ? response.boxes : null);
+      job.resolve(response.kind === 'boxes' ? response.boxes.map((box) => scaleBox(box, job.scale)) : null);
     };
     const fallBack = () => {
       const inline = inlineRunner(answer);
@@ -109,12 +99,20 @@ export function useItemDetector(): ItemDetector {
     requests.current.set(job, request);
     const current = runner.current;
     return new Promise((resolve) => {
-      waiting.current.set(job, resolve);
+      waiting.current.set(job, {resolve, scale});
       current.send(request);
     });
   }, []);
 
-  const findItems = useCallback((id: number, picture: Picture) => run((job) => ({kind: 'picture', id, job, picture})), [run]);
-  const findItemsOfSize = useCallback((id: number, box: Box) => run((job) => ({kind: 'size', id, job, box})), [run]);
+  const findItems = useCallback((id: number, pixels: DetectionPixels) => {
+    factor.current = {id, value: pixels.factor};
+    return run((job) => ({kind: 'picture', id, job, picture: pixels.picture}), pixels.factor);
+  }, [run]);
+
+  const findItemsOfSize = useCallback((id: number, box: Box) => {
+    const scale = factor.current.id === id ? factor.current.value : 1;
+    return run((job) => ({kind: 'size', id, job, box: shrinkBox(box, scale)}), scale);
+  }, [run]);
+
   return useMemo(() => ({findItems, findItemsOfSize, stop}), [findItems, findItemsOfSize, stop]);
 }
