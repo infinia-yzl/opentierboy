@@ -74,7 +74,7 @@ const ItemTile: React.FC<ItemTileProps> = memo(({
   // keyboard focus, and the tile lets the tag out of its box. A label tile shows its name inside.
   const captioned = isCompact && showLabel && hasImage;
   const box = (
-    <div className={`group/tile relative ${tileClassName({shape})} overflow-hidden compact:overflow-visible`}
+    <div data-strip-tile="" className={`group/tile relative ${tileClassName({shape})} overflow-hidden compact:overflow-visible`}
          title={domain ? `Image from ${domain}` : undefined}
          onDragStart={preventNativeDrag}>
       {hasImage ? (

@@ -202,7 +202,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
       const element = cardRef.current;
       if (!element) throw new Error('The list card did not render');
       const [prepareLinkImages] = await Promise.all([prepareLinkImagesForCapture(), cardSettled(element)]);
-      const rowsBox = rowsBoxOf(element);
+      const rowsBox = rowsBoxOf(element, Math.max(0, tiers.length - 1));
 
       await phasePainted(setPhase, 'drawing');
       const onclone = async (clonedDocument: Document) => {

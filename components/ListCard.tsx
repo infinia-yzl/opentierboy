@@ -64,7 +64,7 @@ function rowNameSize(name: string, tile: number, max: number): number {
 function Tile({tile, size, showName}: {tile: ListCardTile; size: number; showName: boolean}) {
   if (!tile.src) {
     return (
-      <div style={{
+      <div data-strip-tile="" style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', width: size, height: size, flexShrink: 0,
         boxSizing: 'border-box', padding: 4, overflow: 'hidden', background: LIST_CARD_COLORS.labelTile,
         color: LIST_CARD_COLORS.labelTileText, fontSize: Math.max(9, Math.round(size * 0.14)), fontWeight: 600,
@@ -75,7 +75,7 @@ function Tile({tile, size, showName}: {tile: ListCardTile; size: number; showNam
     );
   }
   return (
-    <div style={{display: 'flex', position: 'relative', width: size, height: size, flexShrink: 0, overflow: 'hidden'}}>
+    <div data-strip-tile="" style={{display: 'flex', position: 'relative', width: size, height: size, flexShrink: 0, overflow: 'hidden'}}>
       {/* eslint-disable-next-line @next/next/no-img-element -- both renderers need a plain <img> (satori has no next/image) */}
       <img
         src={tile.src}
@@ -138,7 +138,7 @@ function Rows({card, layout}: {card: ListCardData; layout: RowsLayout}) {
 
 function Row({row, tile, showNames, layout}: {row: ListCardRow; tile: number; showNames: boolean; layout: RowsLayout}) {
   return (
-    <div style={{
+    <div data-tier-row="" style={{
       display: 'flex', width: '100%', backgroundImage: row.background,
       borderBottom: `${LIST_CARD.rowBorder}px solid ${LIST_CARD_COLORS.rowLine}`,
     }}>

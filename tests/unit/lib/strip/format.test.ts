@@ -59,7 +59,7 @@ describe('writeStripData', () => {
     expect(result).toEqual({
       ok: true,
       bytes: sealed([...FIVE_ROWS_HEAD, 9, ...utf8('Best maps')], 20),
-      written: {itemIds: false, ink: false, title: true, rowNames: true},
+      written: {itemIds: false, ink: false, title: true, rowNames: true, tiles: false},
     });
   });
 
@@ -67,7 +67,7 @@ describe('writeStripData', () => {
     expect(writeStripData(FIVE_ROWS, 40)).toEqual({
       ok: true,
       bytes: sealed([...FIVE_ROWS_HEAD, 9, ...utf8('Best maps')], 40),
-      written: {itemIds: false, ink: false, title: true, rowNames: true},
+      written: {itemIds: false, ink: false, title: true, rowNames: true, tiles: false},
     });
   });
 
@@ -75,7 +75,7 @@ describe('writeStripData', () => {
     expect(writeStripData(FIVE_ROWS, 19)).toEqual({
       ok: true,
       bytes: sealed([0x2c, ...FIVE_ROWS_HEAD.slice(1), 8, ...utf8('Best map')], 19),
-      written: {itemIds: false, ink: false, title: false, rowNames: true},
+      written: {itemIds: false, ink: false, title: false, rowNames: true, tiles: false},
     });
   });
 
@@ -95,7 +95,7 @@ describe('writeStripData', () => {
     expect(writeStripData(list, 31)).toEqual({
       ok: true,
       bytes: sealed([0x24, 2, 0, 0, 0, 15, ...utf8('Twenty letters '), 3, ...utf8('Top'), 3, ...utf8('Low')], 31),
-      written: {itemIds: false, ink: false, title: false, rowNames: true},
+      written: {itemIds: false, ink: false, title: false, rowNames: true, tiles: false},
     });
   });
 
@@ -104,7 +104,7 @@ describe('writeStripData', () => {
     expect(writeStripData(list, 30)).toEqual({
       ok: true,
       bytes: sealed([0x22, 2, 0, 0, 0, 20, ...utf8('Twenty letters long!')], 30),
-      written: {itemIds: false, ink: false, title: true, rowNames: false},
+      written: {itemIds: false, ink: false, title: true, rowNames: false, tiles: false},
     });
   });
 
@@ -124,7 +124,7 @@ describe('writeStripData', () => {
     expect(writeStripData(list, 16)).toEqual({
       ok: true,
       bytes: sealed([0x20, 2, 1, 0, 0, 0, 3, ...utf8('Top'), 0], 16),
-      written: {itemIds: false, ink: false, title: true, rowNames: true},
+      written: {itemIds: false, ink: false, title: true, rowNames: true, tiles: false},
     });
   });
 
@@ -133,7 +133,7 @@ describe('writeStripData', () => {
     expect(writeStripData(list, 12)).toEqual({
       ok: true,
       bytes: sealed([0x22, 2, 0, 0, 0, 0, 0], 12),
-      written: {itemIds: false, ink: false, title: true, rowNames: false},
+      written: {itemIds: false, ink: false, title: true, rowNames: false, tiles: false},
     });
   });
 
@@ -156,7 +156,7 @@ describe('writeStripData', () => {
     expect(writeStripData(list, 20, NUMBERS)).toEqual({
       ok: true,
       bytes: sealed([0x30, 1, 3, 3, 1, 8, 1, 0, 200, 0, 127, 128, 0, 3, ...utf8('Top')], 20),
-      written: {itemIds: true, ink: false, title: true, rowNames: true},
+      written: {itemIds: true, ink: false, title: true, rowNames: true, tiles: false},
     });
   });
 
@@ -191,12 +191,12 @@ describe('writeStripData', () => {
     expect(writeStripData(list, 13, NUMBERS)).toEqual({
       ok: true,
       bytes: sealed([0x34, 0, 10, 1, 4, 0x12, 0x34, 0x56, 0x78, 0x9a, 0], 13),
-      written: {itemIds: true, ink: false, title: false, rowNames: true},
+      written: {itemIds: true, ink: false, title: false, rowNames: true, tiles: false},
     });
     expect(writeStripData(list, 12, NUMBERS)).toEqual({
       ok: true,
       bytes: sealed([0x20, 0, 10, 1, 84], 12),
-      written: {itemIds: false, ink: false, title: true, rowNames: true},
+      written: {itemIds: false, ink: false, title: true, rowNames: true, tiles: false},
     });
   });
 
@@ -221,7 +221,7 @@ describe('writeStripData', () => {
     expect(writeStripData(list, 7)).toEqual({
       ok: true,
       bytes: sealed([0x20, 0, 20, 0, 0], 7),
-      written: {itemIds: false, ink: false, title: true, rowNames: true},
+      written: {itemIds: false, ink: false, title: true, rowNames: true, tiles: false},
     });
   });
 
@@ -431,5 +431,60 @@ describe('readStripData', () => {
     }
     expect(Array.from(codes.keys()).sort()).toEqual(['malformed', 'ok']);
     expect(codes.get('malformed')).toBeGreaterThan(15_000);
+  });
+});
+
+describe('tile measures', () => {
+  const TILES = {
+    width: 4800, perLine: 9, itemsLeft: 480, tileWidth: 384, tileHeight: 384,
+    picture: {x: 0, y: 0, width: 384, height: 320},
+    rows: [{top: 4, shown: 2}, {top: 392, shown: 1}, {top: 780, shown: 0}, {top: 1168, shown: 3}, {top: 1556, shown: 1}],
+  };
+  const WITH_TILES: StripList = {...FIVE_ROWS, tiles: TILES};
+  const readOf = (list: StripList): ReadList => ({
+    title: list.title,
+    titleCut: false,
+    rows: list.rows.map(row => ({name: row.name, items: row.items.map(item => ({ink: item.ink}))})),
+    unranked: list.unranked.map(item => ({ink: item.ink})),
+  });
+
+  it('returns the measures after the title, and reads them back, when they fit the room', () => {
+    const result = writeStripData(WITH_TILES, 60);
+    expect(result.ok && result.written).toEqual({itemIds: false, ink: false, title: true, rowNames: true, tiles: true});
+    expect(readStripData(written(WITH_TILES, 60))).toEqual({ok: true, list: {...readOf(FIVE_ROWS), tiles: TILES}});
+  });
+
+  it('returns the measures and a cut title when the whole title and the measures pass the room', () => {
+    const result = writeStripData(WITH_TILES, 44);
+    expect(result.ok && result.written).toMatchObject({tiles: true, title: false});
+    const read = readStripData(written(WITH_TILES, 44));
+    expect(read.ok && read.list.tiles).toEqual(TILES);
+    expect(read.ok && read.list.titleCut).toBe(true);
+  });
+
+  it('returns no measures when the measures and the length byte of the title pass the room', () => {
+    const result = writeStripData(WITH_TILES, 30);
+    expect(result.ok && result.written.tiles).toBe(false);
+    const read = readStripData(written(WITH_TILES, 30));
+    expect(read.ok && read.list.tiles).toBeUndefined();
+  });
+
+  it('returns no measures when a row counts more visible tiles than items, or the rows do not match', () => {
+    const tooMany = {...TILES, rows: TILES.rows.map((row, index) => (index === 0 ? {...row, shown: 3} : row))};
+    expect(writeStripData({...FIVE_ROWS, tiles: tooMany}, 60)).toMatchObject({ok: true, written: {tiles: false}});
+    expect(writeStripData({...FIVE_ROWS, tiles: {...TILES, rows: TILES.rows.slice(1)}}, 60)).toMatchObject({ok: true, written: {tiles: false}});
+  });
+
+  it('returns malformed when the measures count more visible tiles than items in a row', () => {
+    const data = written(WITH_TILES, 60);
+    const measuresStart = FIVE_ROWS_HEAD.length + 1 + utf8('Best maps').length;
+    const shownOfFirstRow = measuresStart + 16;
+    expect(data[shownOfFirstRow]).toBe(2);
+    data[shownOfFirstRow] = 3;
+    const end = data.length - 2;
+    const checksum = crc16(data.subarray(0, end));
+    data[end] = checksum >> 8;
+    data[end + 1] = checksum & 0xff;
+    expect(readStripData(data)).toEqual({ok: false, code: 'malformed'});
   });
 });

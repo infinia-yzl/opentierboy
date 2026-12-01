@@ -2,7 +2,9 @@ import {type ReadResult, type StripList, type Written, MIN_DATA_BYTES, readStrip
 import {type ItemNumbers, NO_ITEM_NUMBERS} from './itemNumbers';
 import {MAX_CODE_BYTES, addCheckBytes, recoverData} from './reedSolomon';
 
-export type {ReadItem, ReadList, ReadResult, ReadRow, StripItem, StripList, StripRow, Written} from './format';
+export type {ReadItem, ReadList, ReadResult, ReadRow, StripBoxQuarters, StripItem, StripList, StripRow, StripTileRow, StripTiles, Written} from './format';
+export type {TileBox} from './tiles';
+export {tileBoxes} from './tiles';
 export {STANDARD_ROW_NAMES, STRIP_LIMITS, STRIP_VERSION, shownTitle} from './format';
 export type {ItemNumber, ItemNumbers, NumberedItem} from './itemNumbers';
 export {NO_ITEM_NUMBERS, createItemNumbers, registryItemNumbers} from './itemNumbers';

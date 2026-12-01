@@ -2,9 +2,10 @@
 
 import React, {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {ITEM_NUMBERS, stripListOf} from '@/components/magicBorderList';
+import {measureStripTiles, sameStripTiles} from '@/components/stripTiles';
 import {useMagicBorder} from '@/components/useAppearance';
 import {useTierContext} from '@/contexts/TierContext';
-import {type StripLook, type StripPart, type StripShape, stripCellCount, stripDrawing, writeStrip} from '@/lib/strip';
+import {type StripLook, type StripPart, type StripShape, type StripTiles, stripCellCount, stripDrawing, writeStrip} from '@/lib/strip';
 import {cn} from '@/lib/utils';
 
 const STARRY_INK: Record<StripPart, string> = {
@@ -23,9 +24,10 @@ function inkOf(look: StripLook, shape: StripShape): string {
 
 export function MagicBorder({children, className}: {children: React.ReactNode; className?: string}) {
   const [choice] = useMagicBorder();
-  const {tiers, title} = useTierContext();
+  const {tiers, title, labelPosition, showLabels} = useTierContext();
   const contentRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{readonly width: number; readonly height: number} | null>(null);
+  const [tiles, setTiles] = useState<StripTiles | undefined>(undefined);
 
   useLayoutEffect(() => {
     const content = contentRef.current;
@@ -35,11 +37,18 @@ export function MagicBorder({children, className}: {children: React.ReactNode; c
     return () => observer.disconnect();
   }, []);
 
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    if (choice === 'off' || !content) return;
+    const measured = measureStripTiles(content, Math.max(0, tiers.length - 1));
+    setTiles(current => (sameStripTiles(current, measured) ? current : measured));
+  }, [choice, tiers, size, labelPosition, showLabels]);
+
   const drawing = useMemo(() => {
     if (choice === 'off' || size === null || size.width <= 0 || size.height <= 0) return null;
-    const cells = writeStrip(stripListOf(title, tiers), stripCellCount(choice, size.width, size.height), ITEM_NUMBERS);
+    const cells = writeStrip(stripListOf(title, tiers, tiles), stripCellCount(choice, size.width, size.height), ITEM_NUMBERS);
     return {look: choice, ...stripDrawing(choice, size.width, size.height, cells.ok ? cells.cells : [])};
-  }, [choice, size, tiers, title]);
+  }, [choice, size, tiers, title, tiles]);
 
   return (
     <div className={cn('relative magic-border:p-3', className)} data-magic-border={drawing?.look}>
