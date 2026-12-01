@@ -116,7 +116,8 @@ UTF-8 bytes, then the bytes.
 | 6 | Ink map | flag 0x01 | 1 bit per item, 1 for an item with scribbles over it |
 | 7 | Title | always | a text. Flag 0x04 says that the title was cut to fit |
 | 8 | Row names | when flags 0x08 and 0x02 are both off | one text per ranked row |
-| 9 | Checksum | always | 2 bytes |
+| 9 | Tile measures | when its first byte is not 0 | where each tile of the ranked rows sits, in whole CSS pixels (see "Tile measures") |
+| 10 | Checksum | always | 2 bytes |
 
 Items are in reading order everywhere: the rows from top to bottom, each from its first item
 to its last, then the unranked items. Bits are packed from the highest bit of each byte. Bytes
@@ -138,6 +139,9 @@ fields:
 - Fields 1 to 4 and the length byte of the title must fit. If they do not fit, the writer
   returns `no-room` and the strip holds no list.
 - Field 5 and field 6 are written whole or left out.
+- Field 9 is written whole or left out, and it comes before the title and the row names. The
+  writer adds it only when a ranked item has no item number, because the reader needs it only
+  to cut such a picture out of a screenshot. A list of image-set items keeps its whole title.
 - The row names are written whole or left out. They are written when they fit together with
   the whole title, or together with 16 bytes of a longer title (its length byte and 15 bytes
   of text).
@@ -165,6 +169,26 @@ number when two sets have the same count. Other items have the value 0.
 A reader that does not know a number returns that item without an id. This happens when the
 picture is newer than the reader.
 
+### Tile measures
+
+Field 9 is a list of numbers: the tiles on one line of a row, the width of the rows, the left
+edge of the first tile, the distance from one tile to the next across and down, the box of the
+picture inside a tile (left, top, width, height), and the top of the first row. All values are
+CSS pixels from the top-left corner of the rows. The picture box ends where the highest caption
+of a tile starts, so a cut picture has no label in it.
+
+The last number says how the other rows follow:
+
+- **1 or more:** the rows follow the line rule. Each row is as many lines of tiles as its items
+  need (at least 1), then a gap of this number minus 1 pixels. Every tile of the row is shown.
+  The writer uses this form when every row top is within 1 pixel of the rule.
+- **0:** one top and one count of shown tiles follows for each ranked row. The list card of
+  Freeze Frame needs this form, because a row may show fewer tiles than it has items.
+
+`tileBoxes` (`lib/strip/tiles.ts`) turns the measures and the box that the reader found into
+the box of every tile in picture pixels. The scale is the width of that box divided by the
+width of the rows plus the two strips.
+
 ## What the reader checks
 
 A picture is untrusted input. `readStrip` and `readStripData` return a result and do not throw
@@ -181,8 +205,9 @@ The reader refuses bytes as `malformed` when a field runs past the end, a number
 where 1 byte is enough, a text is invalid UTF-8, the list has more than 99 ranked rows or more
 than 5,000 items, the standard-names flag is set for another number of rows than 3, 5 or 7 or
 together with flag 0x02, the bits per item are wider than the largest value needs, every item
-number is 0, the ink map has every bit 0, a spare bit after the last item is 1, or a byte of
-the padding is not 0.
+number is 0, the ink map has every bit 0, a spare bit after the last item is 1, the tile
+measures give 0 tiles on a line or a tile of 0 pixels, a row shows more tiles than it has
+items, or a byte of the padding is not 0.
 
 Every name and the title are plain text. Code that shows them renders them as text.
 
@@ -247,6 +272,36 @@ photo), and marks that are narrower than about 2.5 px (a video of low definition
   the whole list, also when the card shows a part of it ("+2 more rows"). Link previews have no
   strip. With Off the picture has none either.
 - Items of an image set are written by their numbers. Scribbles are not in the ink map yet.
+- The strip holds the tile measures of the rows it surrounds. `components/stripTiles.ts`
+  measures the elements marked `data-tier-row`, `data-strip-tiles` (the tiles of a row),
+  `data-strip-tile` and `data-strip-caption`, in the editor and in the list card alike. The
+  editor measures again after each change to the rows, so a tile that is still settling after a
+  drag never stays in the measures.
+
+## Opening the list in a picture
+
+A person drops, pastes or opens one picture in the editor, the same three ways as a Freeze
+Frame file. A Freeze Frame file opens by its own path and keeps its labels. Any other picture
+goes to the reader:
+
+1. `findListInPicture` (`components/pictureListOpen.ts`) decodes the picture with
+   `createImageBitmap`, shrinks it to the reader's size limits and hands the pixels to a worker
+   (`components/stripReaderWorker.ts`, through `components/useStripReader.ts`), because reading
+   a large screenshot takes up to about 2 seconds. Without workers the reading runs on the page.
+2. When the reader finds a list, `pictureListOf` (`lib/strip/pictureList.ts`) builds it. Items
+   of an image set come back by their numbers. Every other ranked item is cut out of the
+   picture at its tile box and becomes a picture from this device with an empty label. The
+   strip measures only the ranked rows, so an unranked item without a number is left out, and
+   so is a ranked item whose tile the picture hides.
+3. The editor asks "Open the list in this picture?". When items are left out, the dialog says
+   how many. "Open list" stores the cut pictures like the images of a Freeze Frame file
+   (`importDeviceImages`: drawn again, at most 512 pixels, content-addressed ids) and opens the
+   list on the current page with one Back step, through the shared opener.
+
+A picture without a readable strip is added as one image, as before. A strip of a newer format
+version gets the message of a newer file.
+
+## Limits
 
 ## Limits
 

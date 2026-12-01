@@ -88,7 +88,7 @@ function Tile({tile, size, showName}: {tile: ListCardTile; size: number; showNam
         style={{width: size, height: size, objectFit: 'contain'}}
       />
       {showName && (
-        <div style={{
+        <div data-strip-caption="" style={{
           display: 'block', position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center',
           padding: '2px 3px', background: LIST_CARD_COLORS.nameStrip, color: LIST_CARD_COLORS.text,
           fontSize: Math.round(size * 0.13), fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden',
@@ -150,7 +150,7 @@ function Row({row, tile, showNames, layout}: {row: ListCardRow; tile: number; sh
       }}>
         {row.name}
       </div>
-      <div style={{display: 'flex', flexWrap: 'wrap', width: layout.contentWidth}}>
+      <div data-strip-tiles="" style={{display: 'flex', flexWrap: 'wrap', width: layout.contentWidth}}>
         {row.tiles.map((item) => <Tile key={item.key} tile={item} size={tile} showName={showNames}/>)}
         {row.more > 0 && (
           <div style={{

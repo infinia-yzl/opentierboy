@@ -9,9 +9,9 @@ const LIST: ReadList = {
   rows: [{name: 'S', items: [item, item, item]}, {name: 'A', items: [item, item]}],
   unranked: [item],
   tiles: {
-    width: 1600, perLine: 2, itemsLeft: 320, tileWidth: 400, tileHeight: 480,
-    picture: {x: 0, y: 0, width: 400, height: 400},
-    rows: [{top: 0, shown: 3}, {top: 960, shown: 1}],
+    width: 400, perLine: 2, itemsLeft: 80, tileWidth: 100, tileHeight: 120,
+    picture: {x: 0, y: 0, width: 100, height: 100},
+    rows: [{top: 0, shown: 3}, {top: 240, shown: 1}],
   },
 };
 

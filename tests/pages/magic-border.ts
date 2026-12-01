@@ -1,6 +1,8 @@
+import {PNG} from 'pngjs';
 import {type PictureReading, type ReadList, type StripLook, type StripReading, registryItemNumbers} from '@/lib/strip';
 import registry from '../../image-registry.lock.json';
 import {findStripInPicture, pictureSize, readStripInPicture} from '../support/strip-pictures';
+import {pngFile} from '../support/snapshot-files';
 import {expect} from '../support/test';
 import type {TierListPage} from './tier-list-page';
 
@@ -70,6 +72,48 @@ export class MagicBorder {
 
   async expectNotFound() {
     await expect.poll(async () => (await this.find()).ok, {message: 'whether the reader finds a list in a screenshot of the page'}).toBe(false);
+  }
+
+  get openListDialog() {
+    return this.tierList.page.getByRole('alertdialog', {name: 'Open the list in this picture?'});
+  }
+
+  async screenshotFile() {
+    await this.tierList.page.mouse.move(0, 0);
+    let picture: Buffer = Buffer.alloc(0);
+    await expect.poll(async () => {
+      picture = await this.tierList.page.screenshot();
+      return findStripInPicture(picture, ITEM_NUMBERS).ok;
+    }, {message: 'the reader should find the strip in a screenshot of the page'}).toBe(true);
+    return pngFile('screenshot.png', picture);
+  }
+
+  async dropScreenshot(file: {name: string; mimeType: string; buffer: Buffer}) {
+    await this.tierList.files.dropFile(file);
+    await expect(this.openListDialog, 'the editor should offer to open the list in the picture').toBeVisible();
+  }
+
+  async openListOfPicture() {
+    const before = this.tierList.page.url();
+    await this.openListDialog.getByRole('button', {name: 'Open list'}).click();
+    await expect(this.openListDialog).toBeHidden();
+    await expect(this.tierList.page, 'the list of the picture should open').not.toHaveURL(before);
+  }
+
+  async meanColourOfPictureIn(tierName: string): Promise<number[]> {
+    const tile = this.tierList.itemsIn(tierName).first();
+    await expect(tile, `row ${tierName} should hold a tile`).toBeVisible();
+    const png = PNG.sync.read(await tile.screenshot());
+    const sums = [0, 0, 0];
+    let count = 0;
+    for (let y = Math.floor(png.height / 4); y < Math.ceil((png.height * 3) / 4); y++) {
+      for (let x = Math.floor(png.width / 4); x < Math.ceil((png.width * 3) / 4); x++) {
+        const at = (y * png.width + x) * 4;
+        for (let channel = 0; channel < 3; channel++) sums[channel] += png.data[at + channel];
+        count++;
+      }
+    }
+    return sums.map((sum) => Math.round(sum / count));
   }
 
   async expectNoStrip() {

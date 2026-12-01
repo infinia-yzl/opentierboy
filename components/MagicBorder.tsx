@@ -40,8 +40,22 @@ export function MagicBorder({children, className}: {children: React.ReactNode; c
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (choice === 'off' || !content) return;
-    const measured = measureStripTiles(content, Math.max(0, tiers.length - 1));
-    setTiles(current => (sameStripTiles(current, measured) ? current : measured));
+    const rankedRows = Math.max(0, tiers.length - 1);
+    const measure = () => {
+      const measured = measureStripTiles(content, rankedRows);
+      setTiles(current => (sameStripTiles(current, measured) ? current : measured));
+    };
+    measure();
+    let frame = 0;
+    const observer = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
+    observer.observe(content, {childList: true, subtree: true});
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [choice, tiers, size, labelPosition, showLabels]);
 
   const drawing = useMemo(() => {

@@ -70,6 +70,10 @@ For contributors and agents: two ways to keep lists on this device, the snapshot
     "Your browser could not save the image.", and the list still opens. Opening the same file
     again stores nothing new and gives the same link; when the address already shows that list,
     nothing changes. Cancel changes nothing. Focus returns to the Add images button.
+  - One picture without a snapshot list goes to the Magic Border reader first. A picture with a
+    readable strip asks "Open the list in this picture?" and opens like a file, with one Back
+    step; its own pictures are cut out of it (`docs/reference/strip-format.md`, "Opening the
+    list in a picture").
   - A PNG without a list, any other picture, and a PNG with bytes after its end or a damaged
     minor chunk become items, like "From your device".
   - Anything else shows a plain message (damaged, too large, made by a newer version). A list

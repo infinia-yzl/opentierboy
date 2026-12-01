@@ -436,10 +436,11 @@ describe('readStripData', () => {
 
 describe('tile measures', () => {
   const TILES = {
-    width: 4800, perLine: 9, itemsLeft: 480, tileWidth: 384, tileHeight: 384,
-    picture: {x: 0, y: 0, width: 384, height: 320},
-    rows: [{top: 4, shown: 2}, {top: 392, shown: 1}, {top: 780, shown: 0}, {top: 1168, shown: 3}, {top: 1556, shown: 1}],
+    width: 1200, perLine: 9, itemsLeft: 120, tileWidth: 96, tileHeight: 96,
+    picture: {x: 0, y: 0, width: 96, height: 80},
+    rows: [{top: 1, shown: 2}, {top: 98, shown: 1}, {top: 195, shown: 0}, {top: 292, shown: 3}, {top: 389, shown: 1}],
   };
+  const CARD_TILES = {...TILES, rows: [{top: 0, shown: 2}, {top: 120, shown: 1}, {top: 240, shown: 0}, {top: 360, shown: 2}, {top: 480, shown: 1}]};
   const WITH_TILES: StripList = {...FIVE_ROWS, tiles: TILES};
   const readOf = (list: StripList): ReadList => ({
     title: list.title,
@@ -447,6 +448,10 @@ describe('tile measures', () => {
     rows: list.rows.map(row => ({name: row.name, items: row.items.map(item => ({ink: item.ink}))})),
     unranked: list.unranked.map(item => ({ink: item.ink})),
   });
+  const numberedRows = (own: number | undefined) => FIVE_ROWS.rows.map((row, rowIndex) => ({
+    ...row,
+    items: row.items.map((_, index) => (rowIndex * 3 + index === own ? {ink: false} : fromSet(`image-game-${rowIndex * 3 + index}.webp`))),
+  }));
 
   it('returns the measures after the title, and reads them back, when they fit the room', () => {
     const result = writeStripData(WITH_TILES, 60);
@@ -454,19 +459,40 @@ describe('tile measures', () => {
     expect(readStripData(written(WITH_TILES, 60))).toEqual({ok: true, list: {...readOf(FIVE_ROWS), tiles: TILES}});
   });
 
+  it('returns the place of each row and its visible tiles when the rows do not follow the line rule', () => {
+    const list: StripList = {...FIVE_ROWS, tiles: CARD_TILES};
+    expect(readStripData(written(list, 60))).toEqual({ok: true, list: {...readOf(FIVE_ROWS), tiles: CARD_TILES}});
+  });
+
+  it('returns the tops of the line rule when a row top is 1 pixel from it', () => {
+    const list: StripList = {...FIVE_ROWS, tiles: {...TILES, rows: TILES.rows.map((row, index) => (index === 2 ? {...row, top: row.top + 1} : row))}};
+    const read = readStripData(written(list, 60));
+    expect(read.ok && read.list.tiles).toEqual(TILES);
+  });
+
   it('returns the measures and a cut title when the whole title and the measures pass the room', () => {
-    const result = writeStripData(WITH_TILES, 44);
+    const result = writeStripData(WITH_TILES, 28);
     expect(result.ok && result.written).toMatchObject({tiles: true, title: false});
-    const read = readStripData(written(WITH_TILES, 44));
+    const read = readStripData(written(WITH_TILES, 28));
     expect(read.ok && read.list.tiles).toEqual(TILES);
     expect(read.ok && read.list.titleCut).toBe(true);
   });
 
   it('returns no measures when the measures and the length byte of the title pass the room', () => {
-    const result = writeStripData(WITH_TILES, 30);
-    expect(result.ok && result.written.tiles).toBe(false);
-    const read = readStripData(written(WITH_TILES, 30));
+    const result = writeStripData(WITH_TILES, 22);
+    expect(result.ok && result.written).toMatchObject({tiles: false, title: true});
+    const read = readStripData(written(WITH_TILES, 22));
     expect(read.ok && read.list.tiles).toBeUndefined();
+  });
+
+  it('returns the whole title and no measures when every ranked item has a number in the image sets', () => {
+    const result = writeStripData({...WITH_TILES, rows: numberedRows(undefined), unranked: [own()]}, 30, NUMBERS);
+    expect(result.ok && result.written).toMatchObject({itemIds: true, title: true, tiles: false});
+  });
+
+  it('returns the measures when one ranked item has no number in the image sets', () => {
+    const result = writeStripData({...WITH_TILES, rows: numberedRows(3), unranked: []}, 60, NUMBERS);
+    expect(result.ok && result.written).toMatchObject({itemIds: true, tiles: true});
   });
 
   it('returns no measures when a row counts more visible tiles than items, or the rows do not match', () => {
@@ -476,9 +502,9 @@ describe('tile measures', () => {
   });
 
   it('returns malformed when the measures count more visible tiles than items in a row', () => {
-    const data = written(WITH_TILES, 60);
+    const data = written({...FIVE_ROWS, tiles: CARD_TILES}, 60);
     const measuresStart = FIVE_ROWS_HEAD.length + 1 + utf8('Best maps').length;
-    const shownOfFirstRow = measuresStart + 16;
+    const shownOfFirstRow = measuresStart + 13;
     expect(data[shownOfFirstRow]).toBe(2);
     data[shownOfFirstRow] = 3;
     const end = data.length - 2;

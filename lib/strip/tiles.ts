@@ -9,15 +9,13 @@ export interface TileBox {
   readonly height: number;
 }
 
-const QUARTERS = 4;
-
 export function tileBoxes(list: ReadList, box: PictureBox): (TileBox | null)[][] | null {
   const {tiles} = list;
   if (!tiles || tiles.width === 0 || box.right <= box.left) return null;
-  const scale = (box.right - box.left) / (tiles.width / QUARTERS + 2 * STRIP_THICKNESS);
+  const scale = (box.right - box.left) / (tiles.width + 2 * STRIP_THICKNESS);
   const left = box.left + STRIP_THICKNESS * scale;
   const top = box.top + STRIP_THICKNESS * scale;
-  const pixels = (quarters: number): number => (quarters / QUARTERS) * scale;
+  const pixels = (css: number): number => css * scale;
   const {picture, perLine} = tiles;
   return list.rows.map((row, rowIndex) => row.items.map((_, index) => {
     if (index >= tiles.rows[rowIndex].shown) return null;

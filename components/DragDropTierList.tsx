@@ -75,6 +75,7 @@ const TierItems = memo<{
     <>
       <div
         ref={ref}
+        data-strip-tiles=""
         className={`relative flex-1 min-w-0 min-h-16 md:min-h-20 compact:min-h-12 stage:min-h-(--stage-tile) flex flex-wrap content-start ${className} ${isDropTarget ? 'ring-2 ring-inset ring-ring/60' : ''}`}
       >
         {tier.items.map((item, itemIndex) => (

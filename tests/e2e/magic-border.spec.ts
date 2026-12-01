@@ -5,6 +5,7 @@ import {
 } from '../models/magic-border';
 import type {SitePage} from '../pages/site-page';
 import type {TierListPage} from '../pages/tier-list-page';
+import {imageFile} from '../support/image-sites';
 import {packageItemId, rankingState} from '../support/links';
 import {attachCoverage, MODEL_PART_TIMEOUT, walkModel, walkParts} from '../support/machines';
 import {modelSut} from '../support/model-sut';
@@ -15,6 +16,8 @@ const TITLE = 'Tanks, season 9';
 const RANKED = {S: ['Winston', 'D.Va'], A: ['Zarya'], C: ['Roadhog', 'Orisa', 'Sigma']};
 const UNRANKED = ['Ramattra', 'Mauga'];
 const LIST = rankingState('image-overwatch', {...RANKED, '': UNRANKED}, TITLE);
+const OTHER_RANKED = {S: ['Mauga'], A: ['Sigma', 'Winston']};
+const OTHER_LIST = rankingState('image-overwatch', {...OTHER_RANKED, '': ['Zarya']}, 'Tanks, season 10');
 const LOOKS: MagicBorderLook[] = ['starry', 'screentone', 'speed'];
 
 const items = (names: readonly string[]) => names.map((name) => ({id: packageItemId('image-overwatch', name), ink: false}));
@@ -192,6 +195,35 @@ test.describe('magic border', () => {
       await tierList.magicBorder.expectNotFound();
       await tierList.share.capturePreview();
       expect((await tierList.share.stripFoundInDownloadedPicture()).ok).toBe(false);
+    });
+  });
+
+  test.describe('opening', () => {
+    test('renders the list of a screenshot, one Back step away, when the user drops the screenshot and opens its list', async ({site, tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await site.appearanceMenuReady();
+      const screenshot = await tierList.magicBorder.screenshotFile();
+      await tierList.goto(TANKS, OTHER_LIST);
+      await tierList.magicBorder.dropScreenshot(screenshot);
+      await tierList.magicBorder.openListOfPicture();
+      expect(await Promise.all(['S', 'A', 'C', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([RANKED.S, RANKED.A, RANKED.C, UNRANKED]);
+      await tierList.goBack();
+      expect(await Promise.all(['S', 'A', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([OTHER_RANKED.S, OTHER_RANKED.A, ['Zarya']]);
+    });
+
+    test('renders an upload cut out of the screenshot without its label when the user opens the list of the screenshot', async ({site, tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await site.appearanceMenuReady();
+      await tierList.deviceImages.addItemsFromDevice([imageFile('red-square.png')]);
+      await tierList.drag.moveItemWithKeyboard('red-square', ['ArrowUp']);
+      expect(await tierList.itemNamesIn('F')).toEqual(['red-square']);
+      const screenshot = await tierList.magicBorder.screenshotFile();
+      await tierList.goto(TANKS, OTHER_LIST);
+      await tierList.magicBorder.dropScreenshot(screenshot);
+      await tierList.magicBorder.openListOfPicture();
+      expect(await tierList.itemNamesIn('F')).toEqual(['']);
+      const [red, green, blue] = await tierList.magicBorder.meanColourOfPictureIn('F');
+      expect({red: red > 200, green: green < 60, blue: blue < 60}, `the mean colour ${red}, ${green}, ${blue} should be red`).toEqual({red: true, green: true, blue: true});
     });
   });
 

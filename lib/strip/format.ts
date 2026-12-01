@@ -36,7 +36,7 @@ export interface StripRow {
   readonly items: readonly StripItem[];
 }
 
-export interface StripBoxQuarters {
+export interface StripTileArea {
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -54,7 +54,7 @@ export interface StripTiles {
   readonly itemsLeft: number;
   readonly tileWidth: number;
   readonly tileHeight: number;
-  readonly picture: StripBoxQuarters;
+  readonly picture: StripTileArea;
   readonly rows: readonly StripTileRow[];
 }
 
@@ -156,16 +156,40 @@ function packed(values: readonly number[], width: number): number[] {
   return bytes;
 }
 
+const ROW_TOP_SLACK = 1;
+
+function regularTops(firstTop: number, gap: number, counts: readonly number[], perLine: number, tileHeight: number): number[] {
+  const tops: number[] = [];
+  let top = firstTop;
+  for (const count of counts) {
+    tops.push(top);
+    top += Math.max(1, Math.ceil(count / perLine)) * tileHeight + gap;
+  }
+  return tops;
+}
+
+function regularGap(tiles: StripTiles, counts: readonly number[]): number | undefined {
+  if (tiles.rows.some((row, index) => row.shown !== counts[index])) return undefined;
+  const first = tiles.rows[0];
+  if (!first) return 0;
+  const gap = tiles.rows.length > 1 ? tiles.rows[1].top - first.top - Math.max(1, Math.ceil(counts[0] / tiles.perLine)) * tiles.tileHeight : 0;
+  if (gap < 0) return undefined;
+  const tops = regularTops(first.top, gap, counts, tiles.perLine, tiles.tileHeight);
+  return tiles.rows.every((row, index) => Math.abs(row.top - tops[index]) <= ROW_TOP_SLACK) ? gap : undefined;
+}
+
 function tilesField(tiles: StripTiles | undefined, rows: readonly StripRow[]): number[] {
   if (!tiles || tiles.rows.length !== rows.length) return [];
   const {picture} = tiles;
+  const counts = rows.map(row => row.items.length);
+  const gap = regularGap(tiles, counts);
   const values = [
     tiles.perLine, tiles.width, tiles.itemsLeft, tiles.tileWidth, tiles.tileHeight,
-    picture.x, picture.y, picture.width, picture.height,
-    ...tiles.rows.flatMap(row => [row.top, row.shown]),
+    picture.x, picture.y, picture.width, picture.height, tiles.rows[0]?.top ?? 0,
+    ...(gap === undefined ? [0, ...tiles.rows.flatMap(row => [row.top, row.shown])] : [gap + 1]),
   ];
   const fits = values.every(value => Number.isInteger(value) && value >= 0 && value <= MAX_VARINT);
-  const shownFits = tiles.rows.every((row, index) => row.shown <= rows[index].items.length);
+  const shownFits = tiles.rows.every((row, index) => row.shown <= counts[index]);
   return fits && shownFits && tiles.perLine > 0 && tiles.tileWidth > 0 && tiles.tileHeight > 0 ? values.flatMap(varint) : [];
 }
 
@@ -196,7 +220,9 @@ export function writeStripData(list: StripList, room: number, numbers: ItemNumbe
   const ink = items.some(item => item.ink) && add(packed(items.map(item => (item.ink ? 1 : 0)), 1));
   if (ink) flags |= FLAG_INK;
 
-  const measures = tilesField(list.tiles, list.rows);
+  const rankedCount = list.rows.reduce((sum, row) => sum + row.items.length, 0);
+  const everyRankedNumbered = itemIds && numbered.values.slice(0, rankedCount).every(value => value !== 0);
+  const measures = everyRankedNumbered ? [] : tilesField(list.tiles, list.rows);
   const tiles = measures.length > 0 && bytes.length + measures.length + 1 <= end;
   const left = end - bytes.length - (tiles ? measures.length : 0);
   const whole = text(list.title);
@@ -324,9 +350,12 @@ export function readStripData(data: Uint8Array, numbers: ItemNumbers = NO_ITEM_N
 
   let tiles: StripTiles | undefined;
   if (cursor.at < end && data[cursor.at] !== 0) {
-    const [perLine, width, itemsLeft, tileWidth, tileHeight, x, y, pictureWidth, pictureHeight] = Array.from({length: 9}, () => readVarint(cursor));
-    const tileRows = Array.from({length: rowCount}, () => ({top: readVarint(cursor), shown: readVarint(cursor)}));
-    if (cursor.failed || tileWidth === 0 || tileHeight === 0 || tileRows.some((row, index) => row.shown > counts[index])) return malformed;
+    const [perLine, width, itemsLeft, tileWidth, tileHeight, x, y, pictureWidth, pictureHeight, firstTop, gapCode] = Array.from({length: 11}, () => readVarint(cursor));
+    const ranked = counts.slice(0, rowCount);
+    const tileRows = gapCode === 0
+      ? Array.from({length: rowCount}, () => ({top: readVarint(cursor), shown: readVarint(cursor)}))
+      : regularTops(firstTop, gapCode - 1, ranked, Math.max(1, perLine), tileHeight).map((top, index) => ({top, shown: ranked[index]}));
+    if (cursor.failed || perLine === 0 || tileWidth === 0 || tileHeight === 0 || tileRows.some((row, index) => row.shown > counts[index])) return malformed;
     tiles = {width, perLine, itemsLeft, tileWidth, tileHeight, picture: {x, y, width: pictureWidth, height: pictureHeight}, rows: tileRows};
   }
 

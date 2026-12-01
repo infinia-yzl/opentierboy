@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 371 |
+| RED: the walk failed on the changed value | 376 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN. The 98 rows of `write-line` were recorded on 2026-11-29 and 2026-11-30 and are all RED. The 15 rows of `item-extractor` were recorded on 2026-11-28 and are all RED.
@@ -622,6 +622,16 @@ The next 3 rows were recorded on 2026-11-29 for the strip in the Freeze Frame pi
 | app: the strip is drawn 12 px to the right and down in the picture | `components/magicBorderCanvas.ts` | RED | 7 tests; first: "renders a starry strip with the list in it in the Freeze Frame picture when the user chooses Starry" |
 | app: the picture has a strip with Magic Border off | `components/ShareButton.tsx` | RED | 1 tests; first: "renders a picture without a strip when Magic Border is off" |
 | app: the strip of the picture holds an empty title | `components/magicBorderCanvas.ts` | RED | 7 tests; first: "renders a starry strip with the list in it in the Freeze Frame picture when the user chooses Starry" |
+
+The next 5 rows were recorded on 2026-12-02 for opening the list in a picture. The 3 app rows ran the "opening" tests of `tests/e2e/magic-border.spec.ts` in Chromium, with a new build for each break; the 2 format rows ran the unit tests of `tests/unit/lib/strip/`. Every file was restored afterwards.
+
+| Field | Edit | Result | First failing message, or note |
+|---|---|---|---|
+| app: every uploaded picture is left out | `lib/strip/pictureList.ts` | RED | 1 tests; first: "renders an upload cut out of the screenshot without its label when the user opens the list of the screenshot" |
+| app: the reader never finds a list | `components/pictureListOpen.ts` | RED | 2 tests; first: "renders the list of a screenshot, one Back step away, when the user drops the screenshot and opens its list" |
+| app: each tile box is one tile to the right | `lib/strip/tiles.ts` | RED | 1 tests; first: "renders an upload cut out of the screenshot without its label when the user opens the list of the screenshot" |
+| format: the line rule adds 1 px to each row | `lib/strip/format.ts` `regularTops` | RED | 2 tests; first: "returns the tops of the line rule when a row top is 1 pixel from it" |
+| list: every row name is empty | `lib/strip/pictureList.ts` | RED | 2 tests; first: "returns image-set items by id and a cut for each uploaded picture when every tile has a box" |
 
 The next 4 rows were recorded on 2026-11-29 for the reader of the app in the "reader" tests of `tests/e2e/magic-border.spec.ts` (Chromium, without a new build, because each row changed a test file).
 

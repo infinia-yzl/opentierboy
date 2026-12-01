@@ -17,6 +17,9 @@ import {type SnapshotDeviceImage, useCustomImages} from '@/contexts/CustomImages
 import {useAddItemsWithUndo, useLinkImageItems} from '@/components/useAddItems';
 import {zenModeIsOn} from '@/components/usePageState';
 import type {ListOpener} from '@/components/useOpenList';
+import {findListInPicture} from '@/components/pictureListOpen';
+import {useStripReader} from '@/components/useStripReader';
+import type {CanonicalState} from '@/lib/state';
 import {useTierContext} from '@/contexts/TierContext';
 import {isIsoMediaFile, sniffImageType} from '@/lib/images/imageType';
 import {linkImageLabels, pastedImageLabel} from '@/lib/images/listImages';
@@ -111,6 +114,21 @@ export function snapshotImages(snapshot: SnapshotToOpen): SnapshotDeviceImage[] 
 }
 
 
+interface ListToOpen {
+  readonly source: 'file' | 'picture';
+  readonly list: CanonicalState;
+  readonly state: string;
+  readonly path: string;
+  readonly images: SnapshotDeviceImage[];
+  readonly leftOut: number;
+}
+
+function leftOutText(count: number): string {
+  return count === 1
+    ? '1 item is not in the picture, so it is left out.'
+    : `${count} items are not in the picture, so they are left out.`;
+}
+
 export interface UseSnapshotFiles {
   openFiles: (files: File[]) => void;
   /**
@@ -129,7 +147,9 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
   const {addDeviceImages, importDeviceImages} = useCustomImages();
   const addItemsWithUndo = useAddItemsWithUndo();
   const linkImageItems = useLinkImageItems();
-  const [pending, setPending] = useState<SnapshotToOpen | null>(null);
+  const [pending, setPending] = useState<ListToOpen | null>(null);
+  const [offered, setOffered] = useState<ListToOpen | null>(null);
+  const readStrip = useStripReader();
   const [opening, setOpening] = useState(false);
   const openFileButtonRef = useRef<HTMLButtonElement | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -198,6 +218,12 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
     setWaitTick((tick) => tick + 1);
   }), []);
 
+  const offer = useCallback((toOpen: ListToOpen) => {
+    opener.hold();
+    setOffered(toOpen);
+    setPending(toOpen);
+  }, [opener]);
+
   const addAsItems = useCallback(async (files: File[], moves: number) => {
     const {tiers: current, addDeviceImages: add} = latest.current;
     const taken = new Set(current.flatMap((tier) => tier.items.map((item) => item.content)));
@@ -253,18 +279,32 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
         const check = await checkFile(pictures[0]);
         if (gone()) return;
         if (check.kind === 'snapshot') {
-          opener.hold();
-          setPending(check.snapshot);
+          const {snapshot} = check;
+          offer({source: 'file', list: snapshot.list, state: snapshot.state, path: snapshot.path, images: snapshotImages(snapshot), leftOut: 0});
           return;
         }
         if (check.kind === 'message') {
           toast.error('Could not open the file', {description: check.message});
           return;
         }
+        const inPicture = await findListInPicture(pictures[0], readStrip);
+        if (gone()) return;
+        if (inPicture.kind === 'message') {
+          toast.error('Could not open the file', {description: inPicture.message});
+          return;
+        }
+        if (inPicture.kind === 'list') {
+          if (opener.isBusy()) {
+            notAdded(pictures, 'list');
+            return;
+          }
+          offer({source: 'picture', path: window.location.pathname, ...inPicture.found});
+          return;
+        }
       }
       await addAsItems(pictures, moves);
     }
-  }, [addAsItems, notAdded, gone, opener]);
+  }, [addAsItems, notAdded, gone, opener, readStrip, offer]);
 
   const openLinks = useCallback((found: FoundLinkImages) => {
     if (!alive.current || found.accepted.length === 0) return;
@@ -315,7 +355,7 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
     }
   }, [untilRendered, notAdded, gone, opener]);
 
-  const openPending = useCallback(async (snapshot: SnapshotToOpen) => {
+  const openPending = useCallback(async (snapshot: ListToOpen) => {
     setOpening(true);
     const moves = historyMoves.current;
     const abandoned = () => {
@@ -325,7 +365,7 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
       return true;
     };
     try {
-      const {ids, errors} = await importDeviceImages(snapshotImages(snapshot));
+      const {ids, errors} = await importDeviceImages(snapshot.images);
       if (abandoned()) return;
       const state = snapshotLinkAfterImport(snapshot, ids);
       if (snapshotLinkTooLong(state)) {
@@ -353,9 +393,9 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
         openFileButtonRef.current?.focus();
       }}>
         <AlertDialogHeader>
-          <AlertDialogTitle>Open the list in this file?</AlertDialogTitle>
+          <AlertDialogTitle>{offered?.source === 'picture' ? 'Open the list in this picture?' : 'Open the list in this file?'}</AlertDialogTitle>
           <AlertDialogDescription aria-live="polite">
-            {opening ? 'Opening the list…' : 'Your current list stays one Back step away.'}
+            {opening ? 'Opening the list…' : [offered && offered.leftOut > 0 ? leftOutText(offered.leftOut) : '', 'Your current list stays one Back step away.'].filter(Boolean).join(' ')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

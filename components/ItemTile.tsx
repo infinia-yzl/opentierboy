@@ -113,6 +113,7 @@ const ItemTile: React.FC<ItemTileProps> = memo(({
             // The label background is a plain rgb() value: "Original html2canvas" (Freeze Frame)
             // cannot read the oklab() colour that Tailwind 4 writes for bg-black/30.
             <div
+              data-strip-caption=""
               className={`absolute bottom-0 left-0 right-0 bg-[rgb(0_0_0/0.3)] ${
                 isScrolling ? '' : 'tile-label-blur backdrop-blur-xs will-change-transform transform-gpu'
               }  p-1 stage:p-[calc(var(--stage-label)*0.25)] transition-all ease-in-out compact:hidden`}
