@@ -141,25 +141,11 @@ export class Scribble {
     }, writes);
   }
 
-  async setInkWriteLimit(limit: {writes: number; windowMs: number} | null) {
-    await this.page.evaluate(([key, value]) => {
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
-    }, ['otb-ink-write-limit', limit === null ? null : JSON.stringify(limit)] as const);
-  }
-
-  async drawNoteHeld(target: Locator, notes: number) {
+  async drawNoteWaiting(target: Locator, notes: number) {
     const before = this.page.url();
     await this.drawCircleOn(target);
     await this.expectNotes(notes);
-    expect(this.page.url(), 'a held note should not be in the address yet').toBe(before);
-  }
-
-  async hidePage() {
-    await this.page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
+    expect(this.page.url(), 'a waiting note should not be in the address yet').toBe(before);
   }
 
   async expectCaptionUnder(itemName: string) {

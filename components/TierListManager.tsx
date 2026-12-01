@@ -33,6 +33,7 @@ import {CameraIcon, QuestionMarkCircledIcon} from "@radix-ui/react-icons";
 import {GiCardAceSpades, GiLightBackpack, GiScrollQuill} from "react-icons/gi";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {EditorTips} from "@/components/EditorTips";
+import {SavingToast} from "@/components/SavingToast";
 
 interface TierListManagerProps {
   initialItemSet?: ItemSet;
@@ -45,6 +46,7 @@ const TierListManager: React.FC<TierListManagerProps> = ({initialItemSet, title}
     <CustomImagesProvider>
       <TierListEditor/>
       <EditorTips/>
+      <SavingToast/>
     </CustomImagesProvider>
   </TierListProvider>
 );
@@ -63,7 +65,7 @@ const TierListEditor: React.FC = () => {
   useStageAttributes();
   const stage = useActiveStage();
   const pathname = usePathname();
-  const inkLength = inkAddressLength(useScribble().addressInk);
+  const inkLength = inkAddressLength(useScribble().shownInk);
   const addressLength = urlLength > 0 ? urlLength + inkLength : inkLength > 0 ? pathname.length + inkLength : 0;
 
   return (

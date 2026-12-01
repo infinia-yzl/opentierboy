@@ -33,7 +33,7 @@ import {framePainted} from "@/lib/framePainted";
 import {type CapturePhase, CaptureSteps} from "@/components/CaptureSteps";
 import {Switch} from "@/components/ui/switch";
 import {ScribbleIcon} from "@/components/ScribbleIcon";
-import {saveScribbleNotes, useScribble} from "@/components/useScribble";
+import {useScribble} from "@/components/useScribble";
 
 /**
  * Link images come from other sites, and a canvas that draws them without the site's consent
@@ -178,10 +178,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
   const [isSaving, setIsSaving] = useState(false);
   const downloadSnapshot = useSnapshotDownload();
   const [panelOpen, setPanelOpen] = useState(false);
-  const showPanel = useCallback((open: boolean) => {
-    if (open) saveScribbleNotes();
-    setPanelOpen(open);
-  }, []);
+  const showPanel = useCallback((open: boolean) => setPanelOpen(open), []);
   useEffect(() => onOpenSharePanel(() => showPanel(true)), [showPanel]);
   const tipRing = useTips().current === 'link-save';
   const listCard = useListCardData();

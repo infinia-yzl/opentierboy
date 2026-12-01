@@ -225,12 +225,17 @@ Browser history is the list's undo (product rule 2), and one history entry for e
 Ink has one approved exception (owner decision, 2026-11-25): a run of drawing between two
 changes to the list is **one** history entry.
 
-- The first ink change of a run adds an entry (`history.pushState`). Each later ink change of
-  the run updates that entry (`history.replaceState`). Drawing a stroke, "Remove last note"
-  and "Clear scribbles" are ink changes.
+Ink is written through the same line of history writes as the list (`lib/history/`,
+`docs/reference/link-format.md`, "The write line"; owner decision, 2026-12-01). Each entry of the
+line holds the list and the ink together, so a change to the list keeps the newest ink, and a
+stroke keeps the newest list, also while earlier writes wait.
+
+- The first ink change of a run adds an entry (`writeInk` sends a push). Each later ink change
+  of the run updates that entry (a replace). Drawing a stroke, "Remove last note" and "Clear
+  scribbles" are ink changes. The line tracks the run (`lib/history/browserLine.ts`).
 - A change to the list ends the run, and so do Back and Forward. The next ink change starts a
-  new run with a new entry. A change to the list keeps the ink of the address in the address
-  it writes, and adds its one entry as before.
+  new run with a new entry. A change to the list writes the ink of the screen as it is read
+  (`inkOfNextListWrite`): unreadable ink is left out, and text after the ink value is dropped.
 - A label setting (the label position, Show Labels) rewrites the current entry (A3). It does
   not end a run.
 - Back removes the whole run, and Forward brings it back. The Zen bar's step count counts a run
@@ -240,41 +245,13 @@ changes to the list is **one** history entry.
   before it. Back from it changes nothing on screen.
 - Opening another list (another template, a Freeze Frame file, a link, Recently viewed) writes
   an address without `ink=`: the old list's ink stays behind, one Back step away.
-- **Two history calls for each write.** After every `pushState` or `replaceState` of the app,
-  the Next.js router writes its own state into the same entry with one `replaceState` (same
-  address). So one stroke, or one change to the list, is two calls against a browser's limit.
-  The pen guards its own write. The router's call is not the app's to guard: if the browser
-  refuses it, the page ends on Next's error screen.
-- **A fast burst of strokes.** Browsers limit how often a page may write its history (Safari:
-  100 calls in 30 seconds, then a `SecurityError`). The pen writes the address after every
-  stroke, and it counts its own writes: at most 20 in 30 seconds (`INK_WRITE_LIMIT` in
-  `lib/scribble/writeLimit.ts`), which is 40 of those 100 calls and leaves room for changes to
-  the list. `inkWriteDecision` takes the times of the pen's last writes and the time now, and
-  answers `'write'` or `'hold'`. A stroke past the limit waits: it stays on screen and in
-  memory, exactly like a note whose write the browser refused, and the address has the last
-  value that was written. Waiting notes are written by the next thing the person does that may
-  write: the next ink change once fewer than 20 writes are 30 seconds old or younger, the pen
-  turned off, a change to the list, the Share panel opened, or the page hidden (`pagehide`, or
-  `visibilitychange` to hidden). Only the first of these depends on the count; the other four
-  write at once. The pen reads the clock only to count: it sets no timer and writes nothing
-  later by itself. The entry of the run stays one entry, so Back still removes the whole run.
-  Back or Forward while notes wait drops them: Forward then brings back the notes that were
-  written.
-- **A lower limit.** The local storage key `otb-ink-write-limit` can hold a lower limit as JSON,
-  such as `{"writes":2,"windowMs":86400000}`: `writes` from 0 to 20 and `windowMs` from 30,000
-  to 86,400,000. It is read at each write and checked (`inkWriteLimitFrom`); anything else
-  means the default. It can only make the pen write less often, never more. The end-to-end
-  tests use it to reach the limit with three strokes, without drawing 20 and without a clock.
-  No test reached a browser's own limit.
-- **A history write that the browser refuses.** When a write is refused, or the address does
-  not take the value, the notes stay on screen and in memory, for the address they were drawn
-  on. They are written with the next ink change, with the next change to the list, when the pen
-  turns off, when the Share panel opens, or when the page is hidden. Until then the Share panel
-  shares what the screen shows. Back, Forward, or another list at this page (a Freeze Frame
-  file, another template) drops them. Next.js learns a new address before the browser takes
-  the call, so after a refused write the pen hands it the address of the window again; without
-  that, Next.js would write the refused value itself a moment later, in place of the entry
-  before the run.
+- **Waiting ink.** The line keeps the editor below the browser's limit of history calls. A
+  stroke past the line's budget, or a stroke whose write the browser refused, shows on screen at
+  once and waits in the line with the toast "Saving changes", like a change to the list. It is
+  written when the window has room, in order with the other waiting writes. Turning the pen off
+  and opening the Share panel write nothing: the Share panel shares what the screen shows. When
+  the page becomes hidden, the line writes the newest list and ink at once. Back while a stroke
+  waits drops it with the newest entry of the line, and Forward brings back what was written.
 
 ## Share
 

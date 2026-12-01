@@ -1130,40 +1130,31 @@ test.describe('scribble', () => {
   test.describe('refused history write', () => {
     test.beforeEach(async ({tierList}) => {
       await tierList.scribble.prepareInkWriteRefusals();
+      await tierList.prepareHistoryBudget(40);
     });
 
-    test('renders the note and writes it with the next note when the browser refuses one history write', async ({tierList}) => {
+    test('renders the note at once and writes it with the next note one window later when the browser refuses its history write', async ({tierList}) => {
       const {scribble} = tierList;
       await scribble.gotoWithScribble(TANKS, LIST);
+      const newEntries = await tierList.countNewHistoryEntries();
       await scribble.refuseNextInkWrite();
 
       await scribble.drawCircleOn(tierList.item('Mauga'));
 
       await scribble.expectNotes(1);
       expect(scribble.inkInAddress()).toBeNull();
-
-      await scribble.drawNoteAndWaitForInk(tierList.item('Sigma'), 2);
+      await tierList.expectSavingToast([0, 1]);
+      await scribble.drawNoteWaiting(tierList.item('Sigma'), 2);
+      await tierList.passHistoryWindow();
+      await expect.poll(() => scribble.inkInAddress(), {message: 'the ink value of the address'}).not.toBeNull();
+      await tierList.expectSavingToast(null);
+      expect(await newEntries()).toBe(1);
       await tierList.reload();
-
       await scribble.expectNotes(2);
       await expect.poll(() => scribble.noteNames()).toEqual(['Note 1 on Mauga', 'Note 2 on Sigma']);
     });
 
-    test('writes the note to the address when the user turns Scribble off after the browser refused one history write', async ({tierList, page}) => {
-      const {scribble} = tierList;
-      await scribble.gotoWithScribble(TANKS, LIST);
-      await scribble.refuseNextInkWrite();
-      await scribble.drawCircleOn(tierList.item('Mauga'));
-      await scribble.expectNotes(1);
-
-      await scribble.setScribble(false);
-
-      await expect(page).toHaveURL(/[?&]ink=1\./);
-      await tierList.reload();
-      await scribble.expectNotes(1);
-    });
-
-    test('renders the list of a snapshot file without the unsaved note when the user opens the file after a refused history write', async ({tierList}) => {
+    test('renders the list of the file at once, and the refused note one Back step before it, when it opens after a refused write', async ({tierList}) => {
       const {scribble} = tierList;
       await tierList.goto(TANKS, LIST);
       await tierList.share.capturePreview();
@@ -1178,20 +1169,24 @@ test.describe('scribble', () => {
       expect(scribble.inkInAddress()).toBeNull();
 
       await tierList.files.dropFile(pngFile(file.name, file.buffer));
-      await tierList.files.confirmOpenList();
+      await tierList.files.confirmOpenList({newAddress: false});
 
       await expect(tierList.itemIn('C', 'Winston')).toBeVisible();
       await scribble.expectNotes(0);
+      await tierList.passHistoryWindow();
+      await tierList.expectSavingToast(null);
       expect(scribble.inkInAddress()).toBeNull();
-      await scribble.drawNoteAndWaitForInk(tierList.item('Sigma'), 1);
-      await expect.poll(() => scribble.noteNames()).toEqual(['Note 1 on Sigma']);
+      await tierList.zen.stepInZenBar('Back');
+      await expect(tierList.itemIn('B', 'Winston')).toBeVisible();
+      await scribble.expectNotes(1);
+      await expect.poll(() => scribble.noteNames()).toEqual(['Note 1 on Mauga']);
     });
 
-    test('writes the note on screen to the copied link when the browser refused to write it to the address twice', async ({tierList, openAsVisitor}) => {
+    test('writes the note on screen to the copied link when the browser refused its history write', async ({tierList, openAsVisitor}) => {
       const {scribble} = tierList;
       await tierList.share.readCopiedText();
       await scribble.gotoWithScribble(TANKS, LIST);
-      await scribble.refuseNextInkWrite(2);
+      await scribble.refuseNextInkWrite();
       await scribble.drawCircleOn(tierList.item('Mauga'));
       await scribble.expectNotes(1);
       await tierList.zen.setZenMode(false);
@@ -1206,7 +1201,7 @@ test.describe('scribble', () => {
       await expect.poll(() => friend.scribble.noteNames()).toEqual(['Note 1 on Mauga']);
     });
 
-    test('writes the note with the list change when the user moves an item by keyboard after the browser refused a write', async ({tierList}) => {
+    test('writes the note and the list change one window later when an item moves by keyboard after a refused write', async ({tierList}) => {
       const {scribble} = tierList;
       await scribble.gotoWithScribble(TANKS, LIST);
       await scribble.drawNoteAndWaitForInk(tierList.item('Mauga'), 1);
@@ -1214,7 +1209,10 @@ test.describe('scribble', () => {
       await scribble.drawCircleOn(tierList.item('Sigma'));
       await scribble.expectNotes(2);
 
-      await tierList.drag.moveItemWithKeyboard('Winston', ['ArrowUp']);
+      await tierList.drag.moveItemWithKeyboard('Winston', ['ArrowUp'], {waitForLink: false});
+      await expect(tierList.itemIn('B', 'Winston')).toBeVisible();
+      await tierList.passHistoryWindow();
+      await tierList.expectSavingToast(null);
       await tierList.reload();
 
       await scribble.expectNotes(2);
@@ -1222,108 +1220,37 @@ test.describe('scribble', () => {
     });
   });
 
-  test.describe('fast drawing', () => {
-    const TWO_WRITES = {writes: 2, windowMs: 86_400_000};
-    const NO_WRITES = {writes: 0, windowMs: 30_000};
-
-    test('renders the third note, and writes 2 notes to the address, when the limit is 2 ink writes', async ({tierList}) => {
+  test.describe('waiting ink', () => {
+    test('renders the third note at once, and writes it to the entry of the run one window later, when the budget allows 2 writes', async ({tierList}) => {
       const {scribble} = tierList;
+      await tierList.prepareHistoryBudget(2);
       await scribble.gotoWithScribble(TANKS, LIST);
-      await scribble.setInkWriteLimit(TWO_WRITES);
       const newEntries = await tierList.countNewHistoryEntries();
       await scribble.drawNoteAndWaitForInk(tierList.item('Mauga'), 1);
       await scribble.drawNoteAndWaitForInk(tierList.item('Winston'), 2);
       const written = scribble.inkInAddress();
 
-      await scribble.drawNoteHeld(tierList.item('Sigma'), 3);
-      await scribble.drawNoteHeld(tierList.tierLabel('F'), 4);
+      await scribble.drawNoteWaiting(tierList.item('Sigma'), 3);
 
       expect(scribble.inkInAddress()).toBe(written);
+      await tierList.expectSavingToast([0, 1]);
+      await expect(tierList.zen.zenStepCount).toHaveText('2 / 2');
+      await tierList.passHistoryWindow();
+      await expect.poll(() => scribble.inkInAddress(), {message: 'the ink value of the address'}).not.toBe(written);
+      await tierList.expectSavingToast(null);
       expect(await newEntries()).toBe(1);
       await expect(tierList.zen.zenStepCount).toHaveText('2 / 2');
-      await expect.poll(async () => (await scribble.noteNames()).slice(0, 3)).toEqual(['Note 1 on Mauga', 'Note 2 on Winston', 'Note 3 on Sigma']);
-    });
-
-    test('writes every note to the entry of the run when the user turns Scribble off after notes past the limit', async ({tierList, page}) => {
-      const {scribble} = tierList;
-      await scribble.gotoWithScribble(TANKS, LIST);
-      await scribble.setInkWriteLimit(TWO_WRITES);
-      const newEntries = await tierList.countNewHistoryEntries();
-      await scribble.drawNoteAndWaitForInk(tierList.item('Mauga'), 1);
-      await scribble.drawNoteAndWaitForInk(tierList.item('Winston'), 2);
-      await scribble.drawNoteHeld(tierList.item('Sigma'), 3);
-      const before = page.url();
-
-      await scribble.setScribble(false);
-
-      await expect(page, 'pen off should write the notes').not.toHaveURL(before);
-      expect(await newEntries()).toBe(1);
-      await expect(tierList.zen.zenStepCount).toHaveText('2 / 2');
-      await scribble.setScribble(true);
-      await tierList.zen.stepInZenBar('Back');
-      await scribble.expectNotes(0);
-      expect(scribble.inkInAddress()).toBeNull();
-      await tierList.zen.stepInZenBar('Forward');
-      await scribble.expectNotes(3);
       await tierList.reload();
-      await scribble.expectNotes(3);
       await expect.poll(() => scribble.noteNames()).toEqual(['Note 1 on Mauga', 'Note 2 on Winston', 'Note 3 on Sigma']);
     });
 
-    test('writes the waiting note and the next note with 1 new history entry when the limit allows a write again', async ({tierList, page}) => {
+    test('renders no note after Back, and the 2 written notes after Forward, when a third note waited', async ({tierList}) => {
       const {scribble} = tierList;
+      await tierList.prepareHistoryBudget(2);
       await scribble.gotoWithScribble(TANKS, LIST);
-      await scribble.setInkWriteLimit(NO_WRITES);
-      const newEntries = await tierList.countNewHistoryEntries();
-      await scribble.drawNoteHeld(tierList.item('Mauga'), 1);
-      expect(scribble.inkInAddress()).toBeNull();
-      expect(await newEntries()).toBe(0);
-      await scribble.setInkWriteLimit(null);
-
-      await scribble.drawNoteAndWaitForInk(tierList.item('Sigma'), 2);
-
-      expect(await newEntries()).toBe(1);
-      await expect(tierList.zen.zenStepCount).toHaveText('2 / 2');
-      await tierList.reload();
-      await scribble.expectNotes(2);
-      await expect.poll(() => scribble.noteNames()).toEqual(['Note 1 on Mauga', 'Note 2 on Sigma']);
-      await expect(page).toHaveURL(/[?&]ink=1\./);
-    });
-
-    test('writes the waiting note with the list change when the user moves an item by keyboard after a note past the limit', async ({tierList}) => {
-      const {scribble} = tierList;
-      await scribble.gotoWithScribble(TANKS, LIST);
-      await scribble.setInkWriteLimit(NO_WRITES);
-      await scribble.drawNoteHeld(tierList.item('Mauga'), 1);
-
-      await tierList.drag.moveItemWithKeyboard('Winston', ['ArrowUp']);
-      await tierList.reload();
-
-      await scribble.expectNotes(1);
-      await expect(tierList.itemIn('B', 'Winston')).toBeVisible();
-    });
-
-    test('writes the waiting note to the address when the page becomes hidden after a note past the limit', async ({tierList, page}) => {
-      const {scribble} = tierList;
-      await scribble.gotoWithScribble(TANKS, LIST);
-      await scribble.setInkWriteLimit(NO_WRITES);
-      await scribble.drawNoteHeld(tierList.item('Mauga'), 1);
-
-      await scribble.hidePage();
-
-      await expect(page).toHaveURL(/[?&]ink=1\./);
-      await expect(tierList.zen.zenStepCount).toHaveText('2 / 2');
-      await tierList.reload();
-      await scribble.expectNotes(1);
-    });
-
-    test('renders no note after Back, and the 2 written notes after Forward, when a third note waited past the limit', async ({tierList}) => {
-      const {scribble} = tierList;
-      await scribble.gotoWithScribble(TANKS, LIST);
-      await scribble.setInkWriteLimit(TWO_WRITES);
       await scribble.drawNoteAndWaitForInk(tierList.item('Mauga'), 1);
       await scribble.drawNoteAndWaitForInk(tierList.item('Winston'), 2);
-      await scribble.drawNoteHeld(tierList.item('Sigma'), 3);
+      await scribble.drawNoteWaiting(tierList.item('Sigma'), 3);
 
       await tierList.zen.stepInZenBar('Back');
 
@@ -1331,29 +1258,48 @@ test.describe('scribble', () => {
       expect(scribble.inkInAddress()).toBeNull();
       await tierList.zen.stepInZenBar('Forward');
       await scribble.expectNotes(2);
+      await tierList.passHistoryWindow();
+      await tierList.expectSavingToast(null);
       await expect.poll(() => scribble.noteNames()).toEqual(['Note 1 on Mauga', 'Note 2 on Winston']);
     });
 
-    test('writes the unsaved note to the address and the copied link when the user opens Share after a refused pen-off write', async ({tierList, page, openAsVisitor}) => {
+    test('writes the waiting note and the list change as 2 entries when the user moves an item by keyboard while a note waits', async ({tierList}) => {
       const {scribble} = tierList;
-      await scribble.prepareInkWriteRefusals();
-      await tierList.share.readCopiedText();
+      await tierList.prepareHistoryBudget(1);
       await scribble.gotoWithScribble(TANKS, LIST);
-      await scribble.setInkWriteLimit(NO_WRITES);
-      await scribble.drawNoteHeld(tierList.item('Mauga'), 1);
-      await scribble.refuseNextInkWrite();
-      await tierList.zen.setZenMode(false);
-      await scribble.expectNotes(1);
-      expect(scribble.inkInAddress()).toBeNull();
+      const newEntries = await tierList.countNewHistoryEntries();
+      await scribble.drawNoteAndWaitForInk(tierList.item('Mauga'), 1);
+      await scribble.drawNoteWaiting(tierList.item('Sigma'), 2);
 
-      await tierList.share.openSharePanel();
+      await tierList.drag.moveItemWithKeyboard('Winston', ['ArrowUp'], {waitForLink: false});
 
-      await expect(page).toHaveURL(/[?&]ink=1\./);
-      await tierList.share.copyLinkInOpenPanel();
-      const copied = await tierList.share.copiedLink();
-      expect(new URL(copied).searchParams.get('ink')?.replace(/ /g, '+')).toBe(scribble.inkInAddress());
-      const friend = await openAsVisitor(copied);
-      await friend.scribble.expectNotes(1);
+      await tierList.expectSavingToast([0, 2]);
+      await tierList.passHistoryWindow();
+      await tierList.passHistoryWindow();
+      await tierList.expectSavingToast(null);
+      expect(await newEntries()).toBe(2);
+      await tierList.reload();
+      await scribble.expectNotes(2);
+      await expect(tierList.itemIn('B', 'Winston')).toBeVisible();
+    });
+
+    test('writes the waiting note to the entry of the run when the page becomes hidden', async ({tierList}) => {
+      const {scribble} = tierList;
+      await tierList.prepareHistoryBudget(1);
+      await scribble.gotoWithScribble(TANKS, LIST);
+      const newEntries = await tierList.countNewHistoryEntries();
+      await scribble.drawNoteAndWaitForInk(tierList.item('Mauga'), 1);
+      const written = scribble.inkInAddress();
+      await scribble.drawNoteWaiting(tierList.item('Sigma'), 2);
+
+      await tierList.hidePage();
+
+      await expect.poll(() => scribble.inkInAddress(), {message: 'the hidden page should write the waiting note'}).not.toBe(written);
+      await tierList.expectSavingToast(null);
+      expect(await newEntries()).toBe(1);
+      await tierList.showPage();
+      await tierList.reload();
+      await expect.poll(() => scribble.noteNames()).toEqual(['Note 1 on Mauga', 'Note 2 on Sigma']);
     });
   });
 
@@ -1430,31 +1376,23 @@ test.describe('scribble', () => {
         reset: async () => {
           onScreen = null;
           await tierList.openAfterBlankPage(TANKS, LIST);
-          await scribble.setInkWriteLimit(null);
           await tierList.zen.setZenMode(true);
           await scribble.setScribble(true);
         },
         events: {
           DRAW_NOTE: async () => {
             if (!onScreen) throw new Error('No state was checked yet');
-            const {notes} = inkHistoryViewOf(onScreen);
-            await scribble.drawNoteAndWaitForInk(targets()[notes], notes + 1);
+            const {notes, waiting} = inkHistoryViewOf(onScreen);
+            if (waiting) await scribble.drawNoteWaiting(targets()[notes], notes + 1);
+            else await scribble.drawNoteAndWaitForInk(targets()[notes], notes + 1);
           },
           DRAW_NOTE_REFUSED: async () => {
+            if (!onScreen) throw new Error('No state was checked yet');
+            const {notes} = inkHistoryViewOf(onScreen);
             await scribble.refuseNextInkWrite();
-            await scribble.drawCircleOn(tierList.item('Mauga'));
+            await scribble.drawNoteWaiting(targets()[notes], notes + 1);
           },
-          DRAW_NOTE_PAST_LIMIT: async () => {
-            await scribble.setInkWriteLimit({writes: 0, windowMs: 30_000});
-            await scribble.drawNoteHeld(tierList.item('Orisa'), 2);
-          },
-          PEN_OFF_AND_ON: async () => {
-            const before = page.url();
-            await scribble.setScribble(false);
-            await expect(page, 'pen off should write the waiting note').not.toHaveURL(before);
-            await scribble.setInkWriteLimit(null);
-            await scribble.setScribble(true);
-          },
+          WINDOW_PASSES: () => tierList.passHistoryWindow(),
           REMOVE_LAST_NOTE: () => scribble.removeLastNote(),
           CLEAR: () => scribble.clear(),
           CHANGE_LIST: async () => {
@@ -1473,13 +1411,14 @@ test.describe('scribble', () => {
         states: {
           '*': async (_page, snapshot) => {
             onScreen = snapshot;
-            const {notes, step, total, listChanged, inkInAddress, notesInAddress} = inkHistoryViewOf(snapshot);
+            const {notes, step, total, listChanged, inkInAddress, notesInAddress, waiting} = inkHistoryViewOf(snapshot);
             await scribble.expectNotes(notes);
             await expect(tierList.zen.zenStepCount).toHaveText(`${step} / ${total}`);
             if (inkInAddress) await expect(page).toHaveURL(/[?&]ink=1\./);
             else await expect(page).not.toHaveURL(/[?&]ink=/);
             await expect.poll(() => inkNoteCount(page.url()), {message: 'the notes in the ink value of the address'}).toBe(notesInAddress);
             await expect(tierList.itemIn(listChanged ? 'A' : 'C', 'Winston')).toBeVisible();
+            await expect(tierList.savingToast, waiting ? 'the toast "Saving changes" should show while a note waits' : 'the toast "Saving changes" should be closed').toHaveCount(waiting ? 1 : 0);
           },
         },
         testInfo,
@@ -1492,6 +1431,7 @@ test.describe('scribble', () => {
       test(`renders each state of the ink history machine when the user walks every transition (${part.name})`, async ({tierList, page}, testInfo) => {
         test.setTimeout(MODEL_PART_TIMEOUT);
         await tierList.scribble.prepareInkWriteRefusals();
+        await tierList.prepareHistoryBudget(40);
         const coverage = await walkModel(inkHistoryModel, inkHistorySut(tierList, page, testInfo), part);
         await attachCoverage(testInfo, inkHistoryModel, coverage, part);
       });
