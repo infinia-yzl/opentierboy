@@ -2,7 +2,6 @@
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {flushSync} from 'react-dom';
-import {usePathname, useRouter} from 'next/navigation';
 import {toast} from 'sonner';
 import {
   AlertDialog,
@@ -14,11 +13,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {useTierContext} from '@/contexts/TierContext';
 import {type SnapshotDeviceImage, useCustomImages} from '@/contexts/CustomImagesContext';
 import {useAddItemsWithUndo, useLinkImageItems} from '@/components/useAddItems';
 import {zenModeIsOn} from '@/components/usePageState';
-import {recordRecentLink} from '@/components/useRecentLinks';
+import type {ListOpener} from '@/components/useOpenList';
+import {useTierContext} from '@/contexts/TierContext';
 import {isIsoMediaFile, sniffImageType} from '@/lib/images/imageType';
 import {linkImageLabels, pastedImageLabel} from '@/lib/images/listImages';
 import {checkImage, type ImageCheckFailure, labelFallback} from '@/lib/images/imageCheck';
@@ -40,8 +39,6 @@ import {
   type SnapshotToOpen,
   snapshotToOpen,
 } from '@/lib/snapshot/open';
-import {itemsToAdd} from '@/lib/tierList';
-import type Item from '@/models/Item';
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 export const NOT_A_PICTURE = 'This file is not a picture.';
@@ -124,26 +121,16 @@ export interface UseSnapshotFiles {
   dialog: React.ReactNode;
   /** The Add images button: focus returns to it when the dialog closes. */
   openFileButtonRef: React.RefObject<HTMLButtonElement | null>;
-  openNewList: (items: Item[]) => NewListOutcome;
 }
 
-export type NewListOutcome = 'opened' | 'busy' | 'too-long' | 'empty';
-
-export const BLANK_LIST_PATH = '/rank';
-export const BLANK_LIST_TITLE = 'Custom Tier List';
-
-export function useSnapshotFiles(): UseSnapshotFiles {
-  const router = useRouter();
-  const pathname = usePathname();
-  const {tiers, tierCortex, writeLink, shownLink: address} = useTierContext();
+export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
+  const {tiers} = useTierContext();
   const {addDeviceImages, importDeviceImages} = useCustomImages();
   const addItemsWithUndo = useAddItemsWithUndo();
   const linkImageItems = useLinkImageItems();
   const [pending, setPending] = useState<SnapshotToOpen | null>(null);
   const [opening, setOpening] = useState(false);
-  const target = useRef<{path: string; state: string; from: string; title: string} | null>(null);
   const openFileButtonRef = useRef<HTMLButtonElement | null>(null);
-  const busy = useRef(false);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const alive = useRef(true);
   const leaving = useRef(false);
@@ -187,10 +174,15 @@ export function useSnapshotFiles(): UseSnapshotFiles {
     });
   }, []);
 
-  const latest = useRef({tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname, writeLink, address});
+  const latest = useRef({tiers, addDeviceImages, addItemsWithUndo, linkImageItems});
   useEffect(() => {
-    latest.current = {tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname, writeLink, address};
-  }, [tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname, writeLink, address]);
+    latest.current = {tiers, addDeviceImages, addItemsWithUndo, linkImageItems};
+  }, [tiers, addDeviceImages, addItemsWithUndo, linkImageItems]);
+
+  useEffect(() => opener.onFinish(() => {
+    setOpening(false);
+    setPending(null);
+  }), [opener]);
 
   const waiters = useRef<(() => void)[]>([]);
   const [waitTick, setWaitTick] = useState(0);
@@ -228,7 +220,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
   const openFiles = useCallback((files: File[]) => {
     if (files.length === 0 || !alive.current) return;
     leaving.current = false;
-    if (busy.current) {
+    if (opener.isBusy()) {
       notAdded(files, 'list');
       return;
     }
@@ -242,7 +234,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
         notAdded(files, 'history');
         return;
       }
-      if (busy.current) {
+      if (opener.isBusy()) {
         notAdded(files, 'list');
         return;
       }
@@ -260,7 +252,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
         const check = await checkFile(pictures[0]);
         if (gone()) return;
         if (check.kind === 'snapshot') {
-          busy.current = true;
+          opener.hold();
           setPending(check.snapshot);
           return;
         }
@@ -271,13 +263,13 @@ export function useSnapshotFiles(): UseSnapshotFiles {
       }
       await addAsItems(pictures, moves);
     }
-  }, [addAsItems, notAdded, gone]);
+  }, [addAsItems, notAdded, gone, opener]);
 
   const openLinks = useCallback((found: FoundLinkImages) => {
     if (!alive.current || found.accepted.length === 0) return;
     const names = found.accepted.map((link) => linkImageLabel(link.url, link.displayDomain));
     leaving.current = false;
-    if (busy.current) {
+    if (opener.isBusy()) {
       notAdded(names, 'list');
       return;
     }
@@ -291,7 +283,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
         notAdded(names, 'history');
         return;
       }
-      if (busy.current) {
+      if (opener.isBusy()) {
         notAdded(names, 'list');
         return;
       }
@@ -320,30 +312,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
       flushSync(() => latest.current.addItemsWithUndo(latest.current.linkImageItems(images)));
       await untilRendered();
     }
-  }, [untilRendered, notAdded, gone]);
-
-  const finishOpening = useCallback(() => {
-    target.current = null;
-    busy.current = false;
-    setOpening(false);
-    setPending(null);
-  }, []);
-
-  const goToList = useCallback((path: string, state: string, title: string) => {
-    const {pathname: here, address} = latest.current;
-    if (here === path && address === state) {
-      recordRecentLink({path, state, title});
-      finishOpening();
-      return;
-    }
-    target.current = {path, state, from: `${here}?state=${address}`, title};
-    const href = `${path}?state=${state}`;
-    if (path === here) {
-      latest.current.writeLink(state);
-    } else {
-      router.push(href);
-    }
-  }, [router, finishOpening]);
+  }, [untilRendered, notAdded, gone, opener]);
 
   const openPending = useCallback(async (snapshot: SnapshotToOpen) => {
     setOpening(true);
@@ -351,7 +320,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
     const abandoned = () => {
       if (!alive.current) return true;
       if (!leaving.current && historyMoves.current === moves) return false;
-      finishOpening();
+      opener.finish();
       return true;
     };
     try {
@@ -360,50 +329,23 @@ export function useSnapshotFiles(): UseSnapshotFiles {
       const state = snapshotLinkAfterImport(snapshot, ids);
       if (snapshotLinkTooLong(state)) {
         toast.error('Could not open the file', {description: SNAPSHOT_MESSAGES.tooLarge});
-        finishOpening();
+        opener.finish();
         return;
       }
       if (errors.length > 0) toast.error('Some images could not be added', {description: errors.join(' ')});
-      goToList(snapshot.path, state, snapshot.list.title ?? '');
+      opener.goToList(snapshot.path, state, snapshot.list.title ?? '');
     } catch {
       if (!alive.current) return;
       toast.error('Could not open the file', {description: SNAPSHOT_MESSAGES.damaged});
-      finishOpening();
+      opener.finish();
     }
-  }, [importDeviceImages, finishOpening, goToList]);
-
-  const openNewList = useCallback((items: Item[]): NewListOutcome => {
-    if (!alive.current || items.length === 0) return 'empty';
-    if (busy.current) return 'busy';
-    const tiers = tierCortex.getInitialTiers(undefined, undefined);
-    const added = itemsToAdd(tiers, items);
-    const last = tiers.length - 1;
-    const state = tierCortex.encodeListForURL(BLANK_LIST_TITLE, tiers.map((tier, index) => (
-      index === last ? {...tier, items: [...tier.items, ...added]} : tier
-    )));
-    if (snapshotLinkTooLong(state)) return 'too-long';
-    busy.current = true;
-    leaving.current = false;
-    goToList(BLANK_LIST_PATH, state, BLANK_LIST_TITLE);
-    return 'opened';
-  }, [tierCortex, goToList]);
-
-  useEffect(() => {
-    const opened = target.current;
-    if (!opened) return;
-    if (pathname === opened.path && address === opened.state) {
-      recordRecentLink({path: opened.path, state: opened.state, title: opened.title});
-      finishOpening();
-    } else if (`${pathname}?state=${address}` !== opened.from) {
-      finishOpening();
-    }
-  }, [pathname, address, finishOpening]);
+  }, [importDeviceImages, opener]);
 
   const dialog = (
     <AlertDialog open={pending !== null} onOpenChange={(open) => {
       if (open || opening) return;
       setPending(null);
-      busy.current = false;
+      opener.release();
     }}>
       <AlertDialogContent onCloseAutoFocus={(event) => {
         event.preventDefault();
@@ -429,7 +371,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
     </AlertDialog>
   );
 
-  return {openFiles, openLinks, dialog, openFileButtonRef, openNewList};
+  return {openFiles, openLinks, dialog, openFileButtonRef};
 }
 
 /** True for a drag or drop that carries files. */

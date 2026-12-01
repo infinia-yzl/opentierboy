@@ -10,7 +10,7 @@ import {ExtractorPanel} from '@/components/ExtractorPanel';
 import {ExtractorStage} from '@/components/ExtractorStage';
 import {createText, EXTRACTOR_TEXT, statusText} from '@/components/extractorText';
 import {useExtractorSession} from '@/components/useExtractorSession';
-import type {NewListOutcome} from '@/components/useSnapshotFiles';
+import type {NewListOutcome} from '@/components/useOpenList';
 import type {Size} from '@/lib/extract/geometry';
 import {isBusy} from '@/lib/extract/session';
 import type Item from '@/models/Item';

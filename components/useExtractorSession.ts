@@ -2,7 +2,7 @@ import {type Dispatch, useCallback, useEffect, useMemo, useReducer, useRef} from
 import {toast} from 'sonner';
 import {EXTRACTOR_TEXT} from '@/components/extractorText';
 import {useItemDetector} from '@/components/useItemDetector';
-import type {NewListOutcome} from '@/components/useSnapshotFiles';
+import type {NewListOutcome} from '@/components/useOpenList';
 import {useCustomImages} from '@/contexts/CustomImagesContext';
 import type {Border} from '@/lib/extract/borders';
 import {checkPictureFile, cropItem, detectionPixels, type LoadedPicture, loadPicture} from '@/lib/extract/browser';
