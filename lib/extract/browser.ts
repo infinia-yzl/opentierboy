@@ -1,6 +1,5 @@
 import {DEFAULT_IMAGE_CHECK_LIMITS} from '@/lib/images/imageCheck';
-import {isIsoMediaFile, readImageSize, sniffImageType} from '@/lib/images/imageType';
-import {previewableImage} from '@/lib/images/prepareImage';
+import {checkImageHead} from '@/lib/images/prepareImage';
 import {DEVICE_IMAGE_REFUSAL_MESSAGES} from '@/lib/images/messages';
 import {type Border, cropPlan, type Fit} from './borders';
 import type {Picture} from './picture';
@@ -16,18 +15,11 @@ export type PictureCheck = {ok: true; blob: Blob} | {ok: false; message: string}
 
 export async function checkPictureFile(file: Blob): Promise<PictureCheck> {
   try {
-    if (file.size === 0) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES.empty};
-    const head = new Uint8Array(await file.slice(0, 512 * 1024).arrayBuffer());
-    if (isIsoMediaFile(head) || /^image\/(avif|heic|heif)\b/.test(file.type)) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES['avif-heic']};
-    const type = sniffImageType(head);
-    if (!type) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES['unsupported-type']};
-    const size = readImageSize(head);
-    const {maxWidth, maxHeight, maxPixels} = DEFAULT_IMAGE_CHECK_LIMITS;
-    if (size && (size.width > maxWidth || size.height > maxHeight || size.width * size.height > maxPixels)) {
-      return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES['too-many-pixels']};
-    }
-    const checked = await previewableImage(file);
-    return checked ? {ok: true, blob: checked.blob} : {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES.unreadable};
+    const head = await checkImageHead(file);
+    if (!head.ok) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES[head.reason]};
+    if (!head.type) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES['unsupported-type']};
+    if (!head.size) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES.unreadable};
+    return {ok: true, blob: new Blob([file], {type: head.type})};
   } catch {
     return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES.unreadable};
   }

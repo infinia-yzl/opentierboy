@@ -46,8 +46,10 @@ person marks. Everything runs in the browser. The picture and its crops never re
 
 ## The picture is untrusted input
 
-1. `checkPictureFile` (`lib/extract/browser.ts`) sniffs the type from the bytes (PNG,
-   JPEG, WebP or GIF), refuses AVIF and HEIC, and reads the declared size from the header. A
+1. `checkPictureFile` (`lib/extract/browser.ts`) runs the head check of "From your device"
+   (`checkImageHead` in `lib/images/prepareImage.ts`): it refuses files over 50 MB, sniffs the
+   type from the bytes (PNG, JPEG, WebP or GIF), refuses AVIF and HEIC, and reads the declared
+   size from the header. A
    picture above the pixel caps of `lib/images/imageCheck.ts` is refused before it is decoded.
    The messages are those of "From your device" (`DEVICE_IMAGE_REFUSAL_MESSAGES`). SVG and other
    formats are refused: the extractor works on raster pictures only.

@@ -29,6 +29,7 @@ import {
   MAX_LINKS_PER_ADD,
 } from '@/lib/images/droppedLinks';
 import {IMAGE_CHECK_FAILURE_MESSAGES} from '@/lib/images/messages';
+import {hasFiles} from '@/lib/images/transfer';
 import {readSnapshotFile, SNAPSHOT_PNG_LIMITS} from '@/lib/snapshot';
 import {imageBytesFromDataUrl} from '@/lib/snapshot/dataUrl';
 import {
@@ -374,10 +375,7 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
   return {openFiles, openLinks, dialog, openFileButtonRef};
 }
 
-/** True for a drag or drop that carries files. */
-function carriesFiles(event: DragEvent): boolean {
-  return Array.from(event.dataTransfer?.types ?? []).includes('Files');
-}
+const carriesFiles = (event: DragEvent): boolean => hasFiles(event.dataTransfer);
 
 /** True for a drag or drop that carries files, a link or text: something that may add images. */
 function carriesImagesOrLinks(event: DragEvent): boolean {

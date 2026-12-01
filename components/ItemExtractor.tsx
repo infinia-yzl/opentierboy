@@ -13,6 +13,7 @@ import {useExtractorSession} from '@/components/useExtractorSession';
 import type {NewListOutcome} from '@/components/useOpenList';
 import type {Size} from '@/lib/extract/geometry';
 import {isBusy} from '@/lib/extract/session';
+import {filesIn, hasFiles} from '@/lib/images/transfer';
 import type Item from '@/models/Item';
 
 interface ItemExtractorProps {
@@ -33,16 +34,6 @@ function useStageScale(picture: Size | null) {
   }, [frame]);
   const scale = picture && size.width > 0 && size.height > 0 ? Math.min(size.width / picture.width, size.height / picture.height) : 0;
   return {setFrame, scale};
-}
-
-function pictureFiles(data: DataTransfer | null): File[] {
-  if (!data) return [];
-  const files = Array.from(data.files ?? []);
-  const fromItems = files.length > 0 ? files : Array.from(data.items ?? [])
-    .filter((item) => item.kind === 'file')
-    .map((item) => item.getAsFile())
-    .filter((file): file is File => file !== null);
-  return fromItems;
 }
 
 const ItemExtractor: React.FC<ItemExtractorProps> = ({open, onOpenChange, onCreate, onCloseAutoFocus}) => {
@@ -67,23 +58,23 @@ const ItemExtractor: React.FC<ItemExtractorProps> = ({open, onOpenChange, onCrea
   });
 
   const onDragOver = (event: React.DragEvent) => {
-    if (!Array.from(event.dataTransfer.types).includes('Files')) return;
+    if (!hasFiles(event.dataTransfer)) return;
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = creating ? 'none' : 'copy';
   };
 
   const onDrop = (event: React.DragEvent) => {
-    if (!Array.from(event.dataTransfer.types).includes('Files')) return;
+    if (!hasFiles(event.dataTransfer)) return;
     event.preventDefault();
     event.stopPropagation();
-    takeFiles(pictureFiles(event.dataTransfer));
+    takeFiles(filesIn(event.dataTransfer));
   };
 
   const onPaste = (event: React.ClipboardEvent) => {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('input, textarea')) return;
-    const files = pictureFiles(event.clipboardData).filter((file) => file.type.startsWith('image/'));
+    const files = filesIn(event.clipboardData).filter((file) => file.type.startsWith('image/'));
     if (files.length === 0) return;
     event.preventDefault();
     takeFiles(files);

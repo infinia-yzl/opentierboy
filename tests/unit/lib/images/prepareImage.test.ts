@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
-import {asRasterImage, previewableImage, type CanvasLike, type DecodedImage, type DecodeHints, isPixelCapError, pixelCapError, prepareImageForStore} from '@/lib/images/prepareImage';
+import {asRasterImage, checkImageHead, previewableImage, type CanvasLike, type DecodedImage, type DecodeHints, isPixelCapError, pixelCapError, prepareImageForStore} from '@/lib/images/prepareImage';
 import {avifWithFalseSize, heicStart} from '../../support/avif';
 
 /** An AVIF that libavif (through sharp) wrote: 300 x 200, with an empty av1C (no sequence header there). */
@@ -280,5 +280,31 @@ describe('isPixelCapError', () => {
   it('returns false when the value is another Error or a plain object with code PIXEL_CAP', () => {
     expect(isPixelCapError(new Error('other'))).toBe(false);
     expect(isPixelCapError({code: 'PIXEL_CAP'})).toBe(false);
+  });
+});
+
+describe('checkImageHead', () => {
+  const png = (width: number, height: number, type = 'image/png') => {
+    const bytes = new Uint8Array(100);
+    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+    new DataView(bytes.buffer).setUint32(16, width);
+    new DataView(bytes.buffer).setUint32(20, height);
+    return new Blob([bytes], {type});
+  };
+
+  it('returns the sniffed type and the declared size when a PNG is within the limits', async () => {
+    expect(await checkImageHead(png(300, 200, 'text/plain'))).toEqual({ok: true, type: 'image/png', size: {width: 300, height: 200}});
+  });
+
+  it('returns no type when the browser calls the file an image that is not raster', async () => {
+    expect(await checkImageHead(new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], {type: 'image/svg+xml'}))).toEqual({ok: true, type: null, size: null});
+  });
+
+  it('returns each refusal when the file breaks one limit', async () => {
+    expect(await checkImageHead(new Blob([]))).toEqual({ok: false, reason: 'empty'});
+    expect(await checkImageHead(png(300, 200), {maxInputBytes: 50})).toEqual({ok: false, reason: 'too-large'});
+    expect(await checkImageHead(new Blob([heicStart()], {type: 'image/heic'}))).toEqual({ok: false, reason: 'avif-heic'});
+    expect(await checkImageHead(new Blob(['notes'], {type: 'text/plain'}))).toEqual({ok: false, reason: 'unsupported-type'});
+    expect(await checkImageHead(png(12_000, 12_000))).toEqual({ok: false, reason: 'too-many-pixels'});
   });
 });
