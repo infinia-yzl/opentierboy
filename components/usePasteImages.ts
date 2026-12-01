@@ -1,18 +1,9 @@
 import {useEffect} from 'react';
 import {type FoundLinkImages, foundNothing, linkImagesFromPaste} from '@/lib/images/droppedLinks';
 import {zenModeIsOn} from '@/components/usePageState';
+import {filesIn} from '@/lib/images/transfer';
 
-/** Images in a paste event, from its files or its file items. */
-function pastedImages(event: ClipboardEvent): File[] {
-  const data = event.clipboardData;
-  if (!data) return [];
-  const files = Array.from(data.files ?? []);
-  const fromItems = files.length > 0 ? files : Array.from(data.items ?? [])
-    .filter((item) => item.kind === 'file')
-    .map((item) => item.getAsFile())
-    .filter((file): file is File => file !== null);
-  return fromItems.filter((file) => file.type.startsWith('image/'));
-}
+const pastedImages = (event: ClipboardEvent): File[] => filesIn(event.clipboardData).filter((file) => file.type.startsWith('image/'));
 
 /**
  * Pasting an image anywhere in the editor opens it like a dropped file (`openFiles` from

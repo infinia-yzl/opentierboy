@@ -1,4 +1,5 @@
-import {type Box, greyValues, type Picture, roundHalfEven, type ScoredBox, workingPicture, type WorkingPicture} from './picture';
+import {type Box, readingOrder, type ScoredBox, type Size} from './geometry';
+import {greyValues, type Picture, roundHalfEven, workingPicture, type WorkingPicture} from './picture';
 import {horizontalCover, horizontalRuns, lineMasks, type SideSums, sideSums, topEdges, verticalCover} from './lines';
 import {modes} from './modes';
 import {
@@ -7,7 +8,6 @@ import {
   contentEntropy,
   rectangleScores,
   regularity,
-  type Size,
 } from './rectangles';
 
 export const DETECTOR_LIMITS = Object.freeze({
@@ -29,6 +29,8 @@ export const DETECTOR_LIMITS = Object.freeze({
   givenSeedSide: 0.5,
   snapReach: 5,
   snapCost: 0.04,
+  tallestRow: 3.2,
+  shortestRow: 2.6,
 });
 
 export interface Prepared {
@@ -64,7 +66,7 @@ export function prepare(picture: Picture): Prepared {
   };
 }
 
-export interface Group {
+interface Group {
   readonly width: number;
   readonly height: number;
   readonly boxes: readonly Candidate[];
@@ -90,7 +92,7 @@ function heightVotes(prepared: Prepared, width: number): number[] {
     for (const from of stack) {
       for (const to of stack) {
         const distance = to - from;
-        if (distance >= DETECTOR_LIMITS.smallestLine && distance <= 3.2 * width && distance >= width / 2.6) heights.push(distance);
+        if (distance >= DETECTOR_LIMITS.smallestLine && distance <= DETECTOR_LIMITS.tallestRow * width && distance >= width / DETECTOR_LIMITS.shortestRow) heights.push(distance);
       }
     }
   }
@@ -113,7 +115,7 @@ function describe(prepared: Prepared, boxes: Candidate[], size: Size, seeds: num
   };
 }
 
-export function itemGroups(prepared: Prepared): Group[] {
+function itemGroups(prepared: Prepared): Group[] {
   const groups: Group[] = [];
   const tried = new Set<string>();
   for (const {value: width, votes} of modes(prepared.lineLengths, 2, DETECTOR_LIMITS.widthModes)) {
@@ -144,7 +146,7 @@ export function itemGroups(prepared: Prepared): Group[] {
   return groups.sort((a, b) => b.score - a.score);
 }
 
-export function mainGroup(groups: readonly Group[]): Group | null {
+function mainGroup(groups: readonly Group[]): Group | null {
   const usable = groups.filter((group) => group.boxes.length >= DETECTOR_LIMITS.minimumItems
     && group.entropy >= DETECTOR_LIMITS.minimumEntropy
     && group.regularity >= DETECTOR_LIMITS.minimumRegularity
@@ -174,24 +176,8 @@ function inPicture(prepared: Prepared, boxes: readonly Candidate[], size: Size):
   }));
 }
 
-export function readingOrder<T extends Box>(boxes: readonly T[]): T[] {
-  const sorted = [...boxes].sort((a, b) => a.y - b.y || a.x - b.x);
-  const rows: T[][] = [];
-  for (const box of sorted) {
-    const row = rows[rows.length - 1];
-    const centre = box.y + box.height / 2;
-    if (row && centre < row[0].y + row[0].height && centre > row[0].y) row.push(box);
-    else rows.push([box]);
-  }
-  return rows.flatMap((row) => row.sort((a, b) => a.x - b.x));
-}
-
-export function findItemsInWorking(prepared: Prepared): Group | null {
-  return mainGroup(itemGroups(prepared));
-}
-
 export function findItemsInPrepared(prepared: Prepared): ScoredBox[] {
-  const group = findItemsInWorking(prepared);
+  const group = mainGroup(itemGroups(prepared));
   return group ? readingOrder(inPicture(prepared, group.boxes, group)) : [];
 }
 
@@ -199,7 +185,7 @@ export function findItems(picture: Picture): ScoredBox[] {
   return findItemsInPrepared(prepare(picture));
 }
 
-export function snapBox(sums: SideSums, box: Box): Candidate & Size {
+function snapBox(sums: SideSums, box: Box): Candidate & Size {
   const {width: W, height: H} = sums;
   const reach = DETECTOR_LIMITS.snapReach;
   const {x, y, width: w, height: h} = box;
@@ -223,7 +209,7 @@ export function snapBox(sums: SideSums, box: Box): Candidate & Size {
   return best;
 }
 
-export function findItemsOfSizeInWorking(prepared: Prepared, given: Box): {boxes: Candidate[]; size: Size} {
+function findItemsOfSizeInWorking(prepared: Prepared, given: Box): {boxes: Candidate[]; size: Size} {
   const {scale} = prepared.working;
   const start = {
     x: roundHalfEven(given.x * scale),

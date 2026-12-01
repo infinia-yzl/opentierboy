@@ -46,8 +46,10 @@ person marks. Everything runs in the browser. The picture and its crops never re
 
 ## The picture is untrusted input
 
-1. `checkPictureFile` (`components/extractorPicture.ts`) sniffs the type from the bytes (PNG,
-   JPEG, WebP or GIF), refuses AVIF and HEIC, and reads the declared size from the header. A
+1. `checkPictureFile` (`lib/extract/browser.ts`) runs the head check of "From your device"
+   (`checkImageHead` in `lib/images/prepareImage.ts`): it refuses files over 50 MB, sniffs the
+   type from the bytes (PNG, JPEG, WebP or GIF), refuses AVIF and HEIC, and reads the declared
+   size from the header. A
    picture above the pixel caps of `lib/images/imageCheck.ts` is refused before it is decoded.
    The messages are those of "From your device" (`DEVICE_IMAGE_REFUSAL_MESSAGES`). SVG and other
    formats are refused: the extractor works on raster pictures only.
@@ -60,24 +62,38 @@ person marks. Everything runs in the browser. The picture and its crops never re
    `addDeviceImages`, which runs `prepareImageForStore` and the device image store, like "From
    your device".
 
+## The dialog
+
+`components/ItemExtractor.tsx` joins the parts. `components/useExtractorSession.ts` runs the
+reducer of `lib/extract/session.ts` and the slow steps: read the file, find items, find items of
+a size, create the list. The view parts are `ExtractorIntake.tsx` (the drop area before a
+picture), `ExtractorStage.tsx` (the picture and its borders), `ExtractorPanel.tsx` (status, the
+fit and the tiles) and `ExtractorNames.tsx` (step "2 Names"). Their words are in
+`components/extractorText.ts`.
+
 ## The detector (`lib/extract/`)
 
 Plain TypeScript: pixels in (`{width, height, data}` with RGBA bytes), boxes with scores out. No
-React, DOM, canvas or WebAssembly. It is a port of the stage 0 prototypes, and gives the same
+React, DOM, canvas or WebAssembly, apart from two files of the browser side: `browser.ts` (the
+picture file, its pixels and the crops) and `worker.ts` (the Web Worker). It is a port of the stage 0 prototypes, and gives the same
 boxes on the sample screenshots when the prototype sorts tied scores in a stable order.
 
 | File | What it does |
 | --- | --- |
+| `geometry.ts` | Boxes and sizes, `clamp`, the overlap of two boxes, `scaleBox` and `readingOrder` (row by row, left to right) |
 | `picture.ts` | The working picture: 1,280 pixels wide, scaled by pixel area like OpenCV's `INTER_AREA`, and grey values |
 | `lines.ts` | Edge masks (neighbour differences over 7), closing and opening with OpenCV's kernel anchors, line runs, and sums along rows and columns |
 | `modes.ts` | The most voted values of a histogram (the size vote) |
 | `rectangles.ts` | For one size, a score at every position from its four sides; local maxima; completing rows and columns; regular spacing; content entropy |
-| `detect.ts` | `findItems(picture)`: the size vote, seeds, grid completion and the choice among heights. `findItemsOfSize(picture, box)`: snap the given border to nearby lines (5 pixels), then every rectangle of that size. `readingOrder` |
-| `borders.ts` | Border edits for the dialog: add with the limits, move, resize, "Same size for all", the kept square, and the crop plan of each fit |
+| `detect.ts` | `findItems(picture)`: the size vote, seeds, grid completion and the choice among heights. `findItemsOfSize(picture, box)`: snap the given border to nearby lines (5 pixels), then every rectangle of that size |
+| `borders.ts` | Border edits for the dialog: add with the limits, move, resize, "Same size for all" (`resizeWithPeers`), the kept square and its cut (`moveCuts`), and the crop plan of each fit |
 | `names.ts` | Automatic names, pasted lists of names |
+| `session.ts` | The dialog's state as plain data and `sessionStep(session, event)`, the reducer that `useReducer` runs. An event for an older picture changes nothing |
 
-`components/extractorWorker.ts` runs the detector in a Web Worker from the app's own origin
-(`useItemDetector`). A run on a 2,560 by 1,440 picture takes about 0.3 to 0.7 seconds, too long
+`lib/extract/worker.ts` runs the detector in a Web Worker from the app's own origin
+(`components/useItemDetector.ts`). The worker and the fallback on the page answer each request
+with the same function, `answerRequest` (`lib/extract/protocol.ts`), and the hook gives and takes
+boxes in pixels of the original picture. A run on a 2,560 by 1,440 picture takes about 0.3 to 0.7 seconds, too long
 for the main thread. The Content Security Policy has no `worker-src`, so workers fall back to
 `script-src 'self'`, which allows the worker's chunk: no policy change. Where a worker cannot
 start, the detector runs on the page after one turn of the event loop.

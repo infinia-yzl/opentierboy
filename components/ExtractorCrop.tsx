@@ -1,14 +1,13 @@
 import React from 'react';
 import Image from 'next/image';
 import {cn} from '@/lib/utils';
-import type {Box} from '@/lib/extract/picture';
-import type {Bounds} from '@/lib/extract/borders';
+import type {Box, Size} from '@/lib/extract/geometry';
 
 export type CropShape = 'as-is' | 'contain' | 'fill';
 
 interface ExtractorCropProps {
   src: string;
-  picture: Bounds;
+  picture: Size;
   box: Box;
   size: number;
   shape: CropShape;

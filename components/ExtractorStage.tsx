@@ -2,33 +2,27 @@ import React, {useId, useRef, useState} from 'react';
 import Image from 'next/image';
 import {
   type Border,
-  type Bounds,
+  type BorderChange,
   type Fit,
   type Handle,
   HANDLES,
   keptSquare,
-  moveBorder,
-  moveCut,
-  resizeBorder,
-  resizeEvery,
+  moveCuts,
+  moveOne,
+  resizeWithPeers,
 } from '@/lib/extract/borders';
-import type {Box} from '@/lib/extract/picture';
-
-export interface StageChange {
-  borders: Border[];
-  atSmallest: boolean;
-}
+import type {Box, Point, Size} from '@/lib/extract/geometry';
 
 interface ExtractorStageProps {
   src: string;
-  picture: Bounds;
+  picture: Size;
   scale: number;
   borders: readonly Border[];
   selected: number | null;
   fit: Fit;
   sameSize: boolean;
   onSelect: (id: number | null) => void;
-  onChange: (change: StageChange) => void;
+  onChange: (change: BorderChange) => void;
   onDraw: (box: Box) => void;
   onRemove: (id: number) => void;
 }
@@ -41,7 +35,7 @@ type Drag =
 const HANDLE_PIXELS = 10;
 const LABEL_PIXELS = 12;
 
-function handlePoint(border: Border, handle: Handle): {x: number; y: number} {
+function handlePoint(border: Border, handle: Handle): Point {
   const x = handle.includes('w') ? border.x : handle.includes('e') ? border.x + border.width : border.x + border.width / 2;
   const y = handle.includes('n') ? border.y : handle.includes('s') ? border.y + border.height : border.y + border.height / 2;
   return {x, y};
@@ -59,21 +53,6 @@ const KEY_STEPS: Record<string, {dx: number; dy: number}> = {
   ArrowDown: {dx: 0, dy: 1},
 };
 
-export function resizeWithPeers(start: readonly Border[], id: number, handle: Handle, dx: number, dy: number, picture: Bounds, sameSize: boolean): StageChange {
-  const original = start.find((border) => border.id === id);
-  if (!original) return {borders: [...start], atSmallest: false};
-  const resized = resizeBorder(original, handle, dx, dy, picture);
-  if (!sameSize) {
-    return {borders: start.map((border) => (border.id === id ? resized.border : border)), atSmallest: resized.atSmallest};
-  }
-  const others = resizeEvery(start.filter((border) => border.id !== id), resized.change, picture);
-  const byId = new Map(others.borders.map((border) => [border.id, border]));
-  return {
-    borders: start.map((border) => (border.id === id ? resized.border : byId.get(border.id) ?? border)),
-    atSmallest: resized.atSmallest || others.atSmallest,
-  };
-}
-
 export const ExtractorStage: React.FC<ExtractorStageProps> = ({
   src, picture, scale, borders, selected, fit, sameSize, onSelect, onChange, onDraw, onRemove,
 }) => {
@@ -83,7 +62,7 @@ export const ExtractorStage: React.FC<ExtractorStageProps> = ({
   const hintId = useId();
   const unit = 1 / scale;
 
-  const toPicture = (event: React.PointerEvent) => {
+  const pointerInPicture = (event: React.PointerEvent): Point => {
     const rect = svg.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return {x: 0, y: 0};
     return {
@@ -92,7 +71,7 @@ export const ExtractorStage: React.FC<ExtractorStageProps> = ({
     };
   };
 
-  const drawnBox = (from: {x: number; y: number}, to: {x: number; y: number}): Box => ({
+  const drawnBox = (from: Point, to: Point): Box => ({
     x: Math.round(Math.min(from.x, to.x)),
     y: Math.round(Math.min(from.y, to.y)),
     width: Math.round(Math.abs(to.x - from.x)),
@@ -101,7 +80,7 @@ export const ExtractorStage: React.FC<ExtractorStageProps> = ({
 
   const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
     if (event.button !== 0 || !svg.current) return;
-    const point = toPicture(event);
+    const point = pointerInPicture(event);
     const target = event.target instanceof Element ? event.target : null;
     const handle = target?.closest('[data-handle]')?.getAttribute('data-handle') as Handle | null | undefined;
     const cut = target?.closest('[data-cut]')?.getAttribute('data-cut');
@@ -126,7 +105,7 @@ export const ExtractorStage: React.FC<ExtractorStageProps> = ({
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     const current = drag.current;
     if (!current) return;
-    const point = toPicture(event);
+    const point = pointerInPicture(event);
     const dx = point.x - current.x;
     const dy = point.y - current.y;
     if (current.kind === 'draw') {
@@ -134,20 +113,15 @@ export const ExtractorStage: React.FC<ExtractorStageProps> = ({
       return;
     }
     if (current.kind === 'move') {
-      onChange({borders: current.start.map((border) => (border.id === current.id ? moveBorder(border, dx, dy, picture) : border)), atSmallest: false});
+      onChange(moveOne(current.start, current.id, dx, dy, picture));
       return;
     }
     if (current.kind === 'resize') {
       onChange(resizeWithPeers(current.start, current.id, current.handle, dx, dy, picture, sameSize));
       return;
     }
-    const dragged = current.start.find((border) => border.id === current.id);
-    if (!dragged) return;
-    const delta = keptSquare(dragged).along === 'x' ? dx : dy;
-    onChange({
-      borders: current.start.map((border) => (border.id === current.id || sameSize ? moveCut(border, delta) : border)),
-      atSmallest: false,
-    });
+    const moved = moveCuts(current.start, current.id, dx, dy, sameSize);
+    if (moved) onChange(moved);
   };
 
   const onPointerEnd = (event: React.PointerEvent<SVGSVGElement>) => {
@@ -156,7 +130,7 @@ export const ExtractorStage: React.FC<ExtractorStageProps> = ({
     if (svg.current?.hasPointerCapture(event.pointerId)) svg.current.releasePointerCapture(event.pointerId);
     if (current?.kind === 'draw') {
       setDrawing(null);
-      const box = drawnBox(current, toPicture(event));
+      const box = drawnBox(current, pointerInPicture(event));
       if (box.width > 2 || box.height > 2) onDraw(box);
     }
   };
@@ -175,7 +149,7 @@ export const ExtractorStage: React.FC<ExtractorStageProps> = ({
       onChange(resizeWithPeers(borders, border.id, handle, step.dx, step.dy, picture, sameSize));
       return;
     }
-    onChange({borders: borders.map((other) => (other.id === border.id ? moveBorder(other, step.dx, step.dy, picture) : other)), atSmallest: false});
+    onChange(moveOne(borders, border.id, step.dx, step.dy, picture));
   };
 
   const selectedBorder = borders.find((border) => border.id === selected) ?? null;

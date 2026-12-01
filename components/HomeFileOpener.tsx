@@ -23,11 +23,7 @@ import {
   snapshotLinkTooLong,
   type SnapshotToOpen,
 } from '@/lib/snapshot/open';
-import {itemsToAdd} from '@/lib/tierList';
-
-/** The editor page of a new blank list, and its title (app/rank/[[...slug]]/page.tsx). */
-const BLANK_LIST_PATH = '/rank';
-const BLANK_LIST_TITLE = 'Custom Tier List';
+import {BLANK_LIST_PATH, BLANK_LIST_TITLE, newListWithItems} from '@/lib/tierList';
 
 /** Files someone chose or dropped on the landing page: a new object for each choice or drop. */
 export interface HomeFileRequest {
@@ -108,15 +104,7 @@ function Opener({request, returnFocusRef}: HomeFileOpenerProps) {
       busy.current = false;
       return;
     }
-    // The blank list of /rank, with the pictures at the end of Unranked, as the editor adds them.
-    const {tierCortex: cortex} = latest.current;
-    const tiers = cortex.getInitialTiers(undefined, undefined);
-    const added = itemsToAdd(tiers, items);
-    const last = tiers.length - 1;
-    const state = cortex.encodeListForURL(BLANK_LIST_TITLE, tiers.map((tier, index) => (
-      index === last ? {...tier, items: [...tier.items, ...added]} : tier
-    )));
-    router.push(`${BLANK_LIST_PATH}?state=${state}`);
+    router.push(`${BLANK_LIST_PATH}?state=${newListWithItems(latest.current.tierCortex, items)}`);
   }, [router]);
 
   const openFiles = useCallback(async (files: File[]) => {

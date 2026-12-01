@@ -35,7 +35,7 @@ import {ItemSet} from "@/models/ItemSet";
 import {useTierContext} from "@/contexts/TierContext";
 import {useAddItemsWithUndo} from "@/components/useAddItems";
 import {useDesktop} from "@/components/useDesktop";
-import type {NewListOutcome} from "@/components/useSnapshotFiles";
+import type {NewListOutcome} from "@/components/useOpenList";
 
 const ItemExtractor = dynamic(() => import("@/components/ItemExtractor"), {ssr: false});
 

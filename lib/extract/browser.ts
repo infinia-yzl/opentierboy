@@ -1,28 +1,25 @@
 import {DEFAULT_IMAGE_CHECK_LIMITS} from '@/lib/images/imageCheck';
-import {isIsoMediaFile, readImageSize, sniffImageType} from '@/lib/images/imageType';
-import {previewableImage} from '@/lib/images/prepareImage';
+import {checkImageHead} from '@/lib/images/prepareImage';
 import {DEVICE_IMAGE_REFUSAL_MESSAGES} from '@/lib/images/messages';
-import {type Border, cropPlan, type Fit} from '@/lib/extract/borders';
-import type {Picture} from '@/lib/extract/picture';
+import {type Border, cropPlan, type Fit} from './borders';
+import type {Picture} from './picture';
 
-export const DETECTION_MAX_WIDTH = 2560;
+const DETECTION_MAX_WIDTH = 2560;
+
+export interface DetectionPixels {
+  readonly picture: Picture;
+  readonly factor: number;
+}
 
 export type PictureCheck = {ok: true; blob: Blob} | {ok: false; message: string};
 
 export async function checkPictureFile(file: Blob): Promise<PictureCheck> {
   try {
-    if (file.size === 0) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES.empty};
-    const head = new Uint8Array(await file.slice(0, 512 * 1024).arrayBuffer());
-    if (isIsoMediaFile(head) || /^image\/(avif|heic|heif)\b/.test(file.type)) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES['avif-heic']};
-    const type = sniffImageType(head);
-    if (!type) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES['unsupported-type']};
-    const size = readImageSize(head);
-    const {maxWidth, maxHeight, maxPixels} = DEFAULT_IMAGE_CHECK_LIMITS;
-    if (size && (size.width > maxWidth || size.height > maxHeight || size.width * size.height > maxPixels)) {
-      return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES['too-many-pixels']};
-    }
-    const checked = await previewableImage(file);
-    return checked ? {ok: true, blob: checked.blob} : {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES.unreadable};
+    const head = await checkImageHead(file);
+    if (!head.ok) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES[head.reason]};
+    if (!head.type) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES['unsupported-type']};
+    if (!head.size) return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES.unreadable};
+    return {ok: true, blob: new Blob([file], {type: head.type})};
   } catch {
     return {ok: false, message: DEVICE_IMAGE_REFUSAL_MESSAGES.unreadable};
   }
@@ -69,7 +66,7 @@ async function decodedSource(blob: Blob, loaded: LoadedPicture): Promise<{source
   return {source: loaded.image, release: () => undefined};
 }
 
-export async function picturePixels(blob: Blob, loaded: LoadedPicture): Promise<{picture: Picture; factor: number} | null> {
+export async function detectionPixels(blob: Blob, loaded: LoadedPicture): Promise<DetectionPixels | null> {
   const factor = Math.max(1, loaded.width / DETECTION_MAX_WIDTH);
   const width = Math.max(1, Math.round(loaded.width / factor));
   const height = Math.max(1, Math.round(loaded.height / factor));

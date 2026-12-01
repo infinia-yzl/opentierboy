@@ -7,6 +7,7 @@ import type Tier from '@/models/Tier';
 import {tierTemplates} from '@/models/Tier';
 import type {ItemSet} from '@/models/ItemSet';
 import {
+  BLANK_LIST_TITLE,
   createListStore,
   DEFAULT_LAYOUT,
   findItemToDelete,
@@ -16,6 +17,7 @@ import {
   type ListChange,
   listChanges,
   loadList,
+  newListWithItems,
   stateParam,
 } from '@/lib/tierList';
 import {MAX_TIER_ROWS} from '@/lib/dnd/moves';
@@ -534,6 +536,16 @@ const REPEATED_ID_LINKS: [string, string][] = [
   ['a v3 link with both', `3.${lz({r: [['x', 'S', [MAU, MAU]], ['x', 'A', [WIN]], ['uncategorized', '', [WIN]]]})}`],
   ['a v3 link where an item id equals a tier id', `3.${lz({r: [['a', 'S', [{i: 'a', c: 'A'}]], ['uncategorized', '', []]]})}`],
 ];
+
+describe('newListWithItems', () => {
+  it('returns a link to the blank list with the items in Unranked when items are given', () => {
+    const cortex = createTierCortex();
+    const items = [...cortex.resolveItemsFromPackage('image-overwatch', ['mau.webp']), {id: 'k3j9x0a1b', content: 'Ana'}];
+    const decoded = cortex.decodeTierStateFromURL(newListWithItems(cortex, items));
+    expect(decoded?.title).toBe(BLANK_LIST_TITLE);
+    expect(decoded?.tiers.map((tier) => tier.items.map((item) => item.content))).toEqual([[], [], [], [], [], ['Mauga', 'Ana']]);
+  });
+});
 
 describe('findItemToDelete', () => {
   it('returns null when the list lacks the id', () => {

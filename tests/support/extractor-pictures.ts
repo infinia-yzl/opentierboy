@@ -1,5 +1,5 @@
 import {PNG} from 'pngjs';
-import type {Box} from '@/lib/extract/picture';
+import type {Box} from '@/lib/extract/geometry';
 import {blankPicture, type DrawnPicture, type GridLayout, gridPicture} from '../unit/support/drawn-pictures';
 
 export interface PictureFile {

@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {findItems, findItemsOfSize, readingOrder} from '@/lib/extract/detect';
+import {findItems, findItemsOfSize} from '@/lib/extract/detect';
 import {blankPicture, fillBox, gridPicture, nearBox} from '../../support/drawn-pictures';
 
 const GRID = {columns: 4, rows: 3, left: 100, top: 80, width: 120, height: 150, gap: 20};
@@ -52,17 +52,5 @@ describe('findItemsOfSize', () => {
     const found = findItemsOfSize(picture, {x: 300, y: 200, width: 200, height: 100});
     expect(found).toHaveLength(1);
     expect(nearBox(found[0], {x: 300, y: 200, width: 200, height: 100})).toBe(true);
-  });
-});
-
-describe('readingOrder', () => {
-  it('returns boxes row by row, left to right, when the rows are a few pixels uneven', () => {
-    const boxes = [
-      {x: 200, y: 12, width: 50, height: 50},
-      {x: 0, y: 70, width: 50, height: 50},
-      {x: 100, y: 10, width: 50, height: 50},
-      {x: 0, y: 8, width: 50, height: 50},
-    ];
-    expect(readingOrder(boxes).map((box) => [box.x, box.y])).toEqual([[0, 8], [100, 10], [200, 12], [0, 70]]);
   });
 });

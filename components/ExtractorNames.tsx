@@ -3,13 +3,14 @@ import {CheckIcon} from '@radix-ui/react-icons';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {ExtractorCrop} from '@/components/ExtractorCrop';
-import {type Border, type Bounds, contextBox} from '@/lib/extract/borders';
+import {type Border, contextBox} from '@/lib/extract/borders';
+import type {Size} from '@/lib/extract/geometry';
 import {automaticName, fillNames, pastedNames} from '@/lib/extract/names';
 import {cn} from '@/lib/utils';
 
 interface ExtractorNamesProps {
   src: string;
-  picture: Bounds;
+  picture: Size;
   borders: readonly Border[];
   names: readonly string[];
   fileName: string;

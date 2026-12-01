@@ -8,6 +8,7 @@ import {CustomImagesProvider} from '@/contexts/CustomImagesContext';
 import LinkImageNotice from "@/components/LinkImageNotice";
 import {usePasteImages} from "@/components/usePasteImages";
 import {useEditorDrop, useSnapshotFiles} from "@/components/useSnapshotFiles";
+import {useOpenList} from "@/components/useOpenList";
 import DropOverlay from "@/components/DropOverlay";
 import {useZenMode} from "@/components/usePageState";
 import {RowControls} from "@/components/TierTemplateSelector";
@@ -48,7 +49,8 @@ const TierListManager: React.FC<TierListManagerProps> = ({initialItemSet, title}
 
 const TierListEditor: React.FC = () => {
   const {title, setTitle, urlLength} = useTierContext();
-  const {openFiles, openLinks, dialog: openListDialog, openFileButtonRef, openNewList} = useSnapshotFiles();
+  const opener = useOpenList();
+  const {openFiles, openLinks, dialog: openListDialog, openFileButtonRef} = useSnapshotFiles(opener);
   usePasteImages(openFiles, openLinks);
   const dragging = useEditorDrop(openFiles, openLinks);
   const isZenMode = useZenMode();
@@ -58,7 +60,7 @@ const TierListEditor: React.FC = () => {
   const stage = useActiveStage();
 
   return (
-    <AddImagesProvider onOpenFiles={openFiles} fallbackFocusRef={openFileButtonRef} onOpenNewList={openNewList}>
+    <AddImagesProvider onOpenFiles={openFiles} fallbackFocusRef={openFileButtonRef} onOpenNewList={opener.openNew}>
     <ZenStage bar={<ZenBar/>}>
     <div className={cn(
       'w-full flex flex-col items-center',

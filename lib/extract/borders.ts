@@ -1,10 +1,11 @@
-import type {Box} from './picture';
-import {readingOrder} from './detect';
+import {type Box, clamp, overlapShare, type Size} from './geometry';
 
 export const BORDER_LIMITS = Object.freeze({
   maxBorders: 300,
   smallestSide: 24,
   sameBorder: 0.5,
+  cropSide: 512,
+  contextMargin: 0.6,
 });
 
 export type Fit = 'whole' | 'square';
@@ -14,35 +15,18 @@ export interface Border extends Box {
   readonly cut: number | null;
 }
 
-export interface Bounds {
-  readonly width: number;
-  readonly height: number;
-}
-
 export type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
 export const HANDLES: readonly Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 
-export interface Edges {
+interface Edges {
   readonly left: number;
   readonly top: number;
   readonly right: number;
   readonly bottom: number;
 }
 
-const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
-
-export function orderBorders(borders: readonly Border[]): Border[] {
-  return readingOrder(borders);
-}
-
-export function overlapShare(a: Box, b: Box): number {
-  const across = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
-  const down = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
-  return (across * down) / Math.min(a.width * a.height, b.width * b.height);
-}
-
-export function fitInside(box: Box, bounds: Bounds): Box | null {
+export function fitInside(box: Box, bounds: Size): Box | null {
   const x = clamp(Math.round(box.x), 0, bounds.width);
   const y = clamp(Math.round(box.y), 0, bounds.height);
   const right = clamp(Math.round(box.x + box.width), 0, bounds.width);
@@ -58,7 +42,7 @@ export interface AddResult {
   readonly tooSmall: number;
 }
 
-export function addBorders(borders: readonly Border[], boxes: readonly Box[], bounds: Bounds): AddResult {
+export function addBorders(borders: readonly Border[], boxes: readonly Box[], bounds: Size): AddResult {
   const out = [...borders];
   let next = borders.reduce((largest, border) => Math.max(largest, border.id), 0) + 1;
   let added = 0;
@@ -85,7 +69,7 @@ export function removeBorder(borders: readonly Border[], id: number): Border[] {
   return borders.filter((border) => border.id !== id);
 }
 
-export function edgesOf(box: Box): Edges {
+function edgesOf(box: Box): Edges {
   return {left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height};
 }
 
@@ -93,12 +77,17 @@ function fromEdges(border: Border, edges: Edges): Border {
   return {...border, x: edges.left, y: edges.top, width: edges.right - edges.left, height: edges.bottom - edges.top};
 }
 
-export function moveBorder(border: Border, dx: number, dy: number, bounds: Bounds): Border {
+export function moveBorder(border: Border, dx: number, dy: number, bounds: Size): Border {
   return {
     ...border,
     x: clamp(Math.round(border.x + dx), 0, bounds.width - border.width),
     y: clamp(Math.round(border.y + dy), 0, bounds.height - border.height),
   };
+}
+
+export interface BorderChange {
+  readonly borders: Border[];
+  readonly atSmallest: boolean;
 }
 
 export interface ResizeResult {
@@ -107,7 +96,7 @@ export interface ResizeResult {
   readonly atSmallest: boolean;
 }
 
-export function resizeBorder(border: Border, handle: Handle, dx: number, dy: number, bounds: Bounds): ResizeResult {
+export function resizeBorder(border: Border, handle: Handle, dx: number, dy: number, bounds: Size): ResizeResult {
   const smallest = BORDER_LIMITS.smallestSide;
   const before = edgesOf(border);
   let {left, top, right, bottom} = before;
@@ -140,7 +129,7 @@ export function resizeBorder(border: Border, handle: Handle, dx: number, dy: num
   };
 }
 
-export function resizeEvery(borders: readonly Border[], change: Edges, bounds: Bounds): {borders: Border[]; atSmallest: boolean} {
+export function resizeEvery(borders: readonly Border[], change: Edges, bounds: Size): BorderChange {
   let atSmallest = false;
   const smallest = BORDER_LIMITS.smallestSide;
   const resized = borders.map((border) => {
@@ -153,6 +142,25 @@ export function resizeEvery(borders: readonly Border[], change: Edges, bounds: B
     return fromEdges(border, {left, top, right, bottom});
   });
   return {borders: resized, atSmallest};
+}
+
+export function moveOne(borders: readonly Border[], id: number, dx: number, dy: number, bounds: Size): BorderChange {
+  return {borders: borders.map((border) => (border.id === id ? moveBorder(border, dx, dy, bounds) : border)), atSmallest: false};
+}
+
+export function resizeWithPeers(borders: readonly Border[], id: number, handle: Handle, dx: number, dy: number, bounds: Size, sameSize: boolean): BorderChange {
+  const original = borders.find((border) => border.id === id);
+  if (!original) return {borders: [...borders], atSmallest: false};
+  const resized = resizeBorder(original, handle, dx, dy, bounds);
+  if (!sameSize) {
+    return {borders: borders.map((border) => (border.id === id ? resized.border : border)), atSmallest: resized.atSmallest};
+  }
+  const others = resizeEvery(borders.filter((border) => border.id !== id), resized.change, bounds);
+  const byId = new Map(others.borders.map((border) => [border.id, border]));
+  return {
+    borders: borders.map((border) => (border.id === id ? resized.border : byId.get(border.id) ?? border)),
+    atSmallest: resized.atSmallest || others.atSmallest,
+  };
 }
 
 export interface Square extends Box {
@@ -176,13 +184,20 @@ export function moveCut(border: Border, delta: number): Border {
   return {...border, cut: clamp(Math.round(offset + delta), 0, square.room)};
 }
 
+export function moveCuts(borders: readonly Border[], id: number, dx: number, dy: number, sameSize: boolean): BorderChange | null {
+  const dragged = borders.find((border) => border.id === id);
+  if (!dragged) return null;
+  const delta = keptSquare(dragged).along === 'x' ? dx : dy;
+  return {borders: borders.map((border) => (border.id === id || sameSize ? moveCut(border, delta) : border)), atSmallest: false};
+}
+
 export interface CropPlan {
   readonly source: Box;
   readonly side: number;
   readonly target: Box;
 }
 
-export function cropPlan(border: Border, fit: Fit, maxSide = 512): CropPlan {
+export function cropPlan(border: Border, fit: Fit, maxSide: number = BORDER_LIMITS.cropSide): CropPlan {
   if (fit === 'square') {
     const source = keptSquare(border);
     const side = Math.max(1, Math.min(maxSide, source.width));
@@ -200,7 +215,7 @@ export function cropPlan(border: Border, fit: Fit, maxSide = 512): CropPlan {
   };
 }
 
-export function contextBox(box: Box, bounds: Bounds, margin = 0.6): Box {
+export function contextBox(box: Box, bounds: Size, margin: number = BORDER_LIMITS.contextMargin): Box {
   const extraX = Math.round(box.width * margin);
   const extraY = Math.round(box.height * margin);
   const x = clamp(box.x - extraX, 0, bounds.width);

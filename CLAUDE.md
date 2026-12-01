@@ -145,6 +145,10 @@ lib/security/         Content Security Policy and the other security headers (se
 lib/zod.ts            zod without eval (import `z` from here, never from `zod`)
 lib/snapshot/         snapshot files: the list inside a Freeze Frame PNG (iTXt chunk, checked
                       reader, zod payload), and what opening a file does
+lib/extract/          the item extractor (docs/reference/extractor.md): the detector (picture, lines,
+                      rectangles, modes, detect), border edits, names, the dialog's reducer
+                      (session.ts), the worker messages (protocol.ts, worker.ts) and the picture in
+                      the browser (browser.ts); the dialog is components/ItemExtractor.tsx
 lib/recent/           Recently viewed: links this browser opened, in local storage (pins, caps)
 lib/rankPath.ts       the /rank path rule for stored paths, and page names for lists without a title
 lib/rankRoute.ts      the set and tag a /rank path names, and its HTTP answer (page and proxy.ts)
@@ -289,8 +293,9 @@ The file format, limits, reason codes and Recently viewed: `docs/reference/snaps
   (A10).
 - Opening a file (the menu item, a dropped file or a pasted file) goes through `openFiles` in
   `components/useSnapshotFiles.tsx`, and a list opens with one new history entry (one Back
-  step): one write through the write line (`writeLink` of the store) for a list of this page,
-  `router.push` for another template path.
+  step) through `components/useOpenList.ts`: one write through the write line (`writeLink` of
+  the store) for a list of this page, `router.push` for another template path. The item
+  extractor's new list opens through the same opener, so one list opens at a time.
 - **Recently viewed** keeps the links this browser opened in local storage. The editor records
   a list once, when it opens with a list in its link; edits never record. Stored entries are
   checked with zod, and only plain `/rank` paths pass (`lib/rankPath.ts`).

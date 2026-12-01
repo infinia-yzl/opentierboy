@@ -1,4 +1,5 @@
-import type {Box, Picture} from '@/lib/extract/picture';
+import type {Box} from '@/lib/extract/geometry';
+import type {Picture} from '@/lib/extract/picture';
 
 export interface DrawnPicture extends Picture {
   readonly data: Uint8ClampedArray;
