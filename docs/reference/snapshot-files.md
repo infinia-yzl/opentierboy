@@ -47,7 +47,8 @@ For contributors and agents: two ways to keep lists on this device, the snapshot
     when Back or Forward shows another version of the list, or while a list file is being asked
     about or opened: a "Files not added" message names them. While that message is open, later
     refused files join it; once it closes, the next one is a new message with a new random id
-    (`components/notAddedNotices.ts`), so the toast library never mixes it up with the closing
+    (`components/notAddedNotices.ts`, through `components/toastIds.ts`, which the tips and
+    "Saving changes" use too), so the toast library never mixes it up with the closing
     one. When the visitor leaves the editor
     (a click on a link to another page), waiting files are dropped quietly, so no later add
     cancels that navigation. New files after the click are added, and the visitor stays.

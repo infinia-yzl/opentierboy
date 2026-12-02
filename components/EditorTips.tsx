@@ -1,6 +1,7 @@
 'use client';
 
 import React, {useEffect, useRef, useState} from 'react';
+import {createToastIds} from '@/components/toastIds';
 import {toast} from 'sonner';
 import {usePathname, useSearchParams} from 'next/navigation';
 import {Cross2Icon} from '@radix-ui/react-icons';
@@ -231,14 +232,18 @@ export function EditorTips() {
     else withdraw('first-drag');
   }, [firstDragUseful, loaded, request, withdraw]);
 
-  // The toast tips. A toast waits while Zen is on: it would time out unseen.
   const toastTip = current !== null && TOAST_TIPS[current] ? current : null;
+  const [tipToasts] = useState(createToastIds);
   useEffect(() => {
     if (!toastTip || isZenMode) return;
     const tip = TOAST_TIPS[toastTip];
     if (!tip) return;
-    const id = `tip-${toastTip}`;
-    const end = () => finish(toastTip);
+    const key = `tip-${toastTip}`;
+    const id = tipToasts.idFor(key);
+    const end = () => {
+      tipToasts.closed(key, id);
+      finish(toastTip);
+    };
     toast(tip.title, {
       id,
       description: (
@@ -263,15 +268,16 @@ export function EditorTips() {
       onDismiss: end,
       onAutoClose: end,
     });
-  }, [toastTip, isZenMode, finish, hide]);
+  }, [toastTip, isZenMode, finish, hide, tipToasts]);
 
-  // A toast whose tip ended another way (Hide tips) closes.
   const shownToast = useRef<TipId | null>(null);
   useEffect(() => {
     const before = shownToast.current;
     shownToast.current = toastTip;
-    if (before && before !== toastTip) toast.dismiss(`tip-${before}`);
-  }, [toastTip]);
+    if (!before || before === toastTip) return;
+    const id = tipToasts.current(`tip-${before}`);
+    if (id !== undefined) toast.dismiss(id);
+  }, [toastTip, tipToasts]);
 
   return null;
 }
