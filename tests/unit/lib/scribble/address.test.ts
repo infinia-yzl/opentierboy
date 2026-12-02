@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {inkAddressLength, inkInSearch, inkParam, searchWithInk} from '@/lib/scribble/address';
+import {inkAddressLength, inkInSearch, inkParam} from '@/lib/scribble/address';
 
 describe('inkParam', () => {
   it.each([null, undefined, ''])('returns null when the value is %j', (value) => {
@@ -23,32 +23,6 @@ describe('inkInSearch', () => {
 
   it('returns the first value when the search has two ink values', () => {
     expect(inkInSearch('?ink=1.first&ink=1.second')).toBe('1.first');
-  });
-});
-
-describe('searchWithInk', () => {
-  it('returns the search with the ink value at its end, and every other value as written, when ink is added', () => {
-    expect(searchWithInk('?state=3.a+b%2Bc$d', '1.x+y')).toBe('?state=3.a+b%2Bc$d&ink=1.x+y');
-  });
-
-  it('returns one ink value when the search had one before', () => {
-    expect(searchWithInk('?ink=1.old&state=3.abc', '1.new')).toBe('?state=3.abc&ink=1.new');
-  });
-
-  it('returns no ink value when the search had two and ink is null', () => {
-    expect(searchWithInk('?ink=1.a&state=3.abc&ink=1.b&%69nk=1.c', null)).toBe('?state=3.abc');
-  });
-
-  it('returns an empty search when ink was its only value and ink is null', () => {
-    expect(searchWithInk('?ink=1.a', null)).toBe('');
-  });
-
-  it('returns a search with ink alone when the search was empty', () => {
-    expect(searchWithInk('', '1.a')).toBe('?ink=1.a');
-  });
-
-  it('returns a value named like ink as it is when its name only starts with ink', () => {
-    expect(searchWithInk('?inks=1&linking=2&ink=1.a', null)).toBe('?inks=1&linking=2');
   });
 });
 
