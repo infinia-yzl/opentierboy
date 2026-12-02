@@ -1,4 +1,5 @@
 import {createDeviceImageId} from '@/lib/images/deviceStore';
+import {createToastIds} from '@/components/toastIds';
 
 export interface NotAddedNotice {
   readonly id: string;
@@ -11,16 +12,18 @@ export interface NotAddedNotices<Reason extends string> {
 }
 
 export function createNotAddedNotices<Reason extends string>(newId: () => string = createDeviceImageId): NotAddedNotices<Reason> {
-  const open = new Map<Reason, NotAddedNotice>();
+  const ids = createToastIds(newId);
+  const names = new Map<string, readonly string[]>();
   return {
-    add(reason, names) {
-      const current = open.get(reason);
-      const notice = {id: current?.id ?? `files-not-added-${reason}-${newId()}`, names: [...(current?.names ?? []), ...names]};
-      open.set(reason, notice);
+    add(reason, added) {
+      const id = ids.idFor(`files-not-added-${reason}`);
+      const notice = {id, names: [...(names.get(id) ?? []), ...added]};
+      names.set(id, notice.names);
       return notice;
     },
     closed(reason, id) {
-      if (open.get(reason)?.id === id) open.delete(reason);
+      ids.closed(`files-not-added-${reason}`, id);
+      names.delete(id);
     },
   };
 }

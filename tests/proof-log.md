@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 385 |
+| RED: the walk failed on the changed value | 387 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN. The 98 rows of `write-line` were recorded on 2026-11-29 and 2026-11-30 and are all RED. The 15 rows of `item-extractor` were recorded on 2026-11-28 and are all RED.
@@ -455,6 +455,8 @@ On 2026-12-02 a fix from the review of this pull request got its break: the test
 | Borders locked during a search | `lib/extract/session.ts` `bordersLocked` returns false | RED | 2 tests; first: "returns true when the picture opens and the search for items runs" |
 | A closed "Files not added" message keeps its id | `components/notAddedNotices.ts` `closed` never forgets the notice | RED | 3 tests; first: "returns a notice with a new id and only the new names when files are refused after the notice closed" |
 | An older message closing ends the open one | `components/notAddedNotices.ts` `closed` ignores the id | RED | 1 test: "returns the open notice when an older notice of the same reason reports that it closed" |
+| A closed toast keeps its id (shared factory) | `components/toastIds.ts` `closed` never forgets the id | RED | 5 tests; first: "returns a new id for a key when its toast closed" |
+| An older toast closing ends the open one (shared factory) | `components/toastIds.ts` `closed` ignores the id | RED | 2 tests; first: "returns the open id when an older toast of the key reports that it closed" |
 
 ## strip-format
 
