@@ -143,6 +143,24 @@ export class Extractor {
     await this.page.mouse.up();
   }
 
+  private held: {x: number; y: number} | null = null;
+
+  async holdBorder(border: Locator) {
+    const box = await border.boundingBox();
+    if (!box) throw new Error('The border is not on screen.');
+    this.held = {x: box.x + box.width / 2, y: box.y + box.height / 2};
+    await this.page.mouse.move(this.held.x, this.held.y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(this.held.x + 4, this.held.y + 4);
+  }
+
+  async moveHeldBorderAndRelease() {
+    if (!this.held) throw new Error('No border is held.');
+    await this.page.mouse.move(this.held.x + 20, this.held.y + 20);
+    await this.page.mouse.up();
+    this.held = null;
+  }
+
   get itemsTab(): Locator {
     return this.dialog.getByRole('tab', {name: '1 Items'});
   }

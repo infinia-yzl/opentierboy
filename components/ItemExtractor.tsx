@@ -126,6 +126,7 @@ const ItemExtractor: React.FC<ItemExtractorProps> = ({open, onOpenChange, onCrea
               <div ref={setFrame} className="flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden">
                 {scale > 0 && (
                   <ExtractorStage
+                    key={picture.id}
                     src={picture.url}
                     picture={picture}
                     scale={scale}

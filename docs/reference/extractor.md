@@ -15,7 +15,8 @@ person marks. Everything runs in the browser. The picture and its crops never re
 - **Step "1 Items".** The picture fits the dialog, with a border around each item found and
   the line "42 items found". When none is found: "No items found. Draw a border around one
   item." A drag on empty picture draws a border; a drag inside a border moves it; the selected
-  border has eight handles. Each border is a button named "Item 12 of 42", numbered row by row.
+  border has eight handles. A new picture ends a drag on the old one (`ExtractorStage` has the
+  picture's id as its key). Each border is a button named "Item 12 of 42", numbered row by row.
   Arrow keys move the focused border by one picture pixel, Shift and an arrow key resize it, and
   Delete or Backspace removes it.
   - "Same size for all" (on by default) gives every border the same change of each edge when

@@ -209,6 +209,21 @@ test.describe('extractor', () => {
       await expect(extractor.text('8 items found')).toBeVisible();
     });
 
+    test('renders no border on a new picture when the user drops it while dragging a border of the old picture', async ({tierList}) => {
+      const {extractor} = tierList;
+      await extractor.open();
+      await extractor.choosePicture(GRID_PICTURE);
+      await expect(extractor.text('8 items found')).toBeVisible();
+
+      await extractor.holdBorder(extractor.border(1, 8));
+      await extractor.dropPicture(PLAIN_PICTURE);
+      await expect(extractor.text('No items found. Draw a border around one item.')).toBeVisible();
+      await extractor.moveHeldBorderAndRelease();
+
+      await expect(extractor.borders).toHaveCount(0);
+      await expect(extractor.text('No items found. Draw a border around one item.')).toBeVisible();
+    });
+
     test('renders the picture with its borders when the user pastes a picture in the dialog', async ({tierList, browserName}) => {
       test.skip(browserName === 'firefox', SCRIPTED_PASTE_SKIP);
       const {extractor} = tierList;
