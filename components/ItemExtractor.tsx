@@ -12,7 +12,7 @@ import {createText, EXTRACTOR_TEXT, statusText} from '@/components/extractorText
 import {useExtractorSession} from '@/components/useExtractorSession';
 import type {NewListOutcome} from '@/components/useOpenList';
 import type {Size} from '@/lib/extract/geometry';
-import {isBusy} from '@/lib/extract/session';
+import {bordersLocked, isBusy} from '@/lib/extract/session';
 import {filesIn, hasFiles} from '@/lib/images/transfer';
 import type Item from '@/models/Item';
 
@@ -126,6 +126,7 @@ const ItemExtractor: React.FC<ItemExtractorProps> = ({open, onOpenChange, onCrea
               <div ref={setFrame} className="flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden">
                 {scale > 0 && (
                   <ExtractorStage
+                    key={picture.id}
                     src={picture.url}
                     picture={picture}
                     scale={scale}
@@ -133,6 +134,7 @@ const ItemExtractor: React.FC<ItemExtractorProps> = ({open, onOpenChange, onCrea
                     selected={session.selected}
                     fit={session.fit}
                     sameSize={session.sameSize}
+                    locked={bordersLocked(session)}
                     onSelect={(id) => dispatch({type: 'selected', id, focus: false})}
                     onChange={({borders, atSmallest}) => dispatch({type: 'changed', borders, atSmallest})}
                     onDraw={(box) => dispatch({type: 'drawn', box})}

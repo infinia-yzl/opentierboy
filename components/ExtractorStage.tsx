@@ -21,6 +21,7 @@ interface ExtractorStageProps {
   selected: number | null;
   fit: Fit;
   sameSize: boolean;
+  locked: boolean;
   onSelect: (id: number | null) => void;
   onChange: (change: BorderChange) => void;
   onDraw: (box: Box) => void;
@@ -54,7 +55,7 @@ const KEY_STEPS: Record<string, {dx: number; dy: number}> = {
 };
 
 export const ExtractorStage: React.FC<ExtractorStageProps> = ({
-  src, picture, scale, borders, selected, fit, sameSize, onSelect, onChange, onDraw, onRemove,
+  src, picture, scale, borders, selected, fit, sameSize, locked, onSelect, onChange, onDraw, onRemove,
 }) => {
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -79,7 +80,7 @@ export const ExtractorStage: React.FC<ExtractorStageProps> = ({
   });
 
   const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (event.button !== 0 || !svg.current) return;
+    if (event.button !== 0 || !svg.current || locked) return;
     const point = pointerInPicture(event);
     const target = event.target instanceof Element ? event.target : null;
     const handle = target?.closest('[data-handle]')?.getAttribute('data-handle') as Handle | null | undefined;
@@ -105,6 +106,11 @@ export const ExtractorStage: React.FC<ExtractorStageProps> = ({
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     const current = drag.current;
     if (!current) return;
+    if (locked) {
+      drag.current = null;
+      setDrawing(null);
+      return;
+    }
     const point = pointerInPicture(event);
     const dx = point.x - current.x;
     const dy = point.y - current.y;
@@ -136,6 +142,10 @@ export const ExtractorStage: React.FC<ExtractorStageProps> = ({
   };
 
   const onKeyDown = (event: React.KeyboardEvent<SVGRectElement>, border: Border) => {
+    if (locked && (event.key === 'Delete' || event.key === 'Backspace' || KEY_STEPS[event.key])) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
       onRemove(border.id);
@@ -170,7 +180,8 @@ export const ExtractorStage: React.FC<ExtractorStageProps> = ({
         ref={svg}
         role="group"
         aria-label="Item borders"
-        className="absolute inset-0 h-full w-full touch-none cursor-crosshair"
+        aria-busy={locked || undefined}
+        className={`absolute inset-0 h-full w-full touch-none ${locked ? 'cursor-progress [&_*]:cursor-progress!' : 'cursor-crosshair'}`}
         viewBox={`0 0 ${picture.width} ${picture.height}`}
         preserveAspectRatio="none"
         onPointerDown={onPointerDown}

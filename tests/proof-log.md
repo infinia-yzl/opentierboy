@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 381 |
+| RED: the walk failed on the changed value | 383 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN. The 98 rows of `write-line` were recorded on 2026-11-29 and 2026-11-30 and are all RED. The 15 rows of `item-extractor` were recorded on 2026-11-28 and are all RED.
@@ -446,6 +446,14 @@ Recorded on 2026-11-28 on branch `feat/item-extractor`, against `tests/models/it
 | created.items (one) | :30 `['plain 1']` -> `['Item 1']` | RED | 9 steps: Unranked items (1 of 3 parts) |
 | created.items (named) | :31 `['Ana', ...HEROES.slice(1)]` -> `HEROES` | RED | 26 steps: Unranked items (2 of 3 parts) |
 | created list: the pictures of the items | spec check: `toBe(view.items.length)` -> `toBe(view.items.length + 1)` | RED | 21 steps: "the created items that show their picture" expected 9, got 8 (3 of 3 parts). Added on 2026-11-29 after one red WebKit run: Back came while 6 of 8 pictures were loading |
+
+On 2026-12-02 a fix from the review of this pull request got its break: the test ran in Chromium against the build before the fix.
+
+| Field | Edit | Result | First failing message, or note |
+|---|---|---|---|
+| A new picture during a drag (app) | `components/ItemExtractor.tsx`: `ExtractorStage` without its key | RED | "renders no border on a new picture when the user drops it while dragging a border of the old picture": borders expected 0, got 8 |
+| Borders locked during a search | `lib/extract/session.ts` `bordersLocked` returns false | RED | 2 tests; first: "returns true when the picture opens and the search for items runs" |
+
 
 ## strip-format
 

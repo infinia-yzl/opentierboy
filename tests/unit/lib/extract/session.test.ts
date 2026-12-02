@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {BORDER_LIMITS} from '@/lib/extract/borders';
 import {
+  bordersLocked,
   EMPTY_SESSION,
   type ExtractorSession,
   isBusy,
@@ -16,6 +17,25 @@ const box = (x: number, y: number, width = 100, height = 150) => ({x, y, width, 
 const run = (...events: SessionEvent[]): ExtractorSession => events.reduce(sessionStep, EMPTY_SESSION);
 const opened = (...events: SessionEvent[]) => run({type: 'opening', id: 1}, {type: 'opened', picture: PICTURE, looking: true}, ...events);
 const withThree = (...events: SessionEvent[]) => opened({type: 'found', id: 1, boxes: [box(200, 0), box(0, 0), box(400, 0)]}, ...events);
+
+describe('bordersLocked', () => {
+  it('returns true when the picture opens and the search for items runs', () => {
+    expect(bordersLocked(opened())).toBe(true);
+  });
+
+  it('returns false when the search has found the items', () => {
+    expect(bordersLocked(withThree())).toBe(false);
+  });
+
+  it('returns true when the search for items of one size runs, and false when it ends', () => {
+    expect(bordersLocked(withThree({type: 'looking', id: 1}))).toBe(true);
+    expect(bordersLocked(withThree({type: 'looking', id: 1}, {type: 'foundMore', id: 1, boxes: [box(600, 0)]}))).toBe(false);
+  });
+
+  it('returns false when the search fails', () => {
+    expect(bordersLocked(opened({type: 'found', id: 1, boxes: null}))).toBe(false);
+  });
+});
 
 describe('sessionStep', () => {
   it('returns the opening status without the last error when a picture starts opening', () => {

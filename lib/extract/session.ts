@@ -91,6 +91,10 @@ function withFound(session: ExtractorSession, boxes: readonly Box[], picture: Se
   return {result, notice: result.leftOut > 0 ? 'maxBorders' as const : session.notice};
 }
 
+export function bordersLocked(session: Pick<ExtractorSession, 'status'>): boolean {
+  return session.status.kind === 'looking';
+}
+
 function current(session: ExtractorSession, id: number): SessionPicture | null {
   return session.picture && session.picture.id === id && session.latest === id ? session.picture : null;
 }
