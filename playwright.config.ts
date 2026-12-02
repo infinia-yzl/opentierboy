@@ -18,6 +18,7 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   failOnFlakyTests: isCI,
+  reportSlowTests: {max: 10, threshold: 60_000},
   workers: isCI ? 4 : undefined,
   reporter: isCI
     ? [['github'], ['html', {open: 'never'}]]

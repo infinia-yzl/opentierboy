@@ -63,7 +63,11 @@ export function findStripInPicture(picture: Buffer, numbers: ItemNumbers): Pictu
   return readerOfTheApp({width: png.width, height: png.height, data: png.data}, numbers);
 }
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
 export function pictureSize(picture: Buffer): {readonly width: number; readonly height: number} {
-  const png = PNG.sync.read(picture);
-  return {width: png.width, height: png.height};
+  if (picture.length < 24 || !picture.subarray(0, 8).equals(PNG_SIGNATURE) || picture.toString('latin1', 12, 16) !== 'IHDR') {
+    throw new TypeError('The picture is not a PNG file with its IHDR chunk first.');
+  }
+  return {width: picture.readUInt32BE(16), height: picture.readUInt32BE(20)};
 }
