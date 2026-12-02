@@ -32,6 +32,7 @@ import {
 } from '@/lib/images/droppedLinks';
 import {IMAGE_CHECK_FAILURE_MESSAGES} from '@/lib/images/messages';
 import {hasFiles} from '@/lib/images/transfer';
+import {createNotAddedNotices} from '@/components/notAddedNotices';
 import {readSnapshotFile, SNAPSHOT_PNG_LIMITS} from '@/lib/snapshot';
 import {imageBytesFromDataUrl} from '@/lib/snapshot/dataUrl';
 import {
@@ -153,7 +154,7 @@ export function useSnapshotFiles(opener: ListOpener, onPicture: (itemId: string,
   const alive = useRef(true);
   const leaving = useRef(false);
   const historyMoves = useRef(0);
-  const notAddedNames = useRef<Record<NotAddedReason, string[]>>({history: [], list: []});
+  const [notices] = useState(() => createNotAddedNotices<NotAddedReason>());
 
   useEffect(() => {
     alive.current = true;
@@ -179,18 +180,15 @@ export function useSnapshotFiles(opener: ListOpener, onPicture: (itemId: string,
   const gone = useCallback(() => !alive.current || leaving.current, []);
 
   const notAdded = useCallback((items: File[] | string[], reason: NotAddedReason) => {
-    const names = notAddedNames.current[reason];
-    names.push(...items.map((item) => (typeof item === 'string' ? item : item.name)));
-    const clear = () => {
-      notAddedNames.current[reason] = [];
-    };
+    const notice = notices.add(reason, items.map((item) => (typeof item === 'string' ? item : item.name)));
+    const close = () => notices.closed(reason, notice.id);
     toast('Files not added', {
-      id: `files-not-added-${reason}`,
-      description: `${NOT_ADDED[reason]} ${names.join(', ')}.`,
-      onDismiss: clear,
-      onAutoClose: clear,
+      id: notice.id,
+      description: `${NOT_ADDED[reason]} ${notice.names.join(', ')}.`,
+      onDismiss: close,
+      onAutoClose: close,
     });
-  }, []);
+  }, [notices]);
 
   const latest = useRef({tiers, addDeviceImages, addItemsWithUndo, linkImageItems});
   useEffect(() => {

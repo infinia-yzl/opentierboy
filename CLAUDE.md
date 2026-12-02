@@ -145,8 +145,9 @@ lib/security/         Content Security Policy and the other security headers (se
 lib/zod.ts            zod without eval (import `z` from here, never from `zod`)
 lib/snapshot/         snapshot files: the list inside a Freeze Frame PNG (iTXt chunk, checked
                       reader, zod payload), and what opening a file does
-lib/extract/          the item extractor (docs/reference/extractor.md): the detector (picture, lines,
-                      rectangles, modes, detect), border edits, names, the dialog's reducer
+lib/extract/          the item extractor (docs/reference/extractor.md): box shapes and helpers
+                      (geometry.ts), the detector (picture, lines, rectangles, modes, detect),
+                      border edits (borders.ts), names, the dialog's reducer
                       (session.ts), the worker messages (protocol.ts, worker.ts) and the picture in
                       the browser (browser.ts); the dialog is components/ItemExtractor.tsx
 lib/recent/           Recently viewed: links this browser opened, in local storage (pins, caps)
