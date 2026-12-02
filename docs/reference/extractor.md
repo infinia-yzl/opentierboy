@@ -16,7 +16,10 @@ person marks. Everything runs in the browser. The picture and its crops never re
   the line "42 items found". When none is found: "No items found. Draw a border around one
   item." A drag on empty picture draws a border; a drag inside a border moves it; the selected
   border has eight handles. A new picture ends a drag on the old one (`ExtractorStage` has the
-  picture's id as its key). Each border is a button named "Item 12 of 42", numbered row by row.
+  picture's id as its key). While the line says "Looking for items…" (the first search, and
+  "Find items of this size"), the borders are locked (`bordersLocked`): a press, a drag or a
+  key on them does nothing, the layer is `aria-busy` and the pointer is the progress cursor. A
+  search replaces or joins the borders, so an edit during it would be lost. Each border is a button named "Item 12 of 42", numbered row by row.
   Arrow keys move the focused border by one picture pixel, Shift and an arrow key resize it, and
   Delete or Backspace removes it.
   - "Same size for all" (on by default) gives every border the same change of each edge when
