@@ -204,6 +204,13 @@ export class TierListPage {
     });
   }
 
+  async returnFromBackForwardCache() {
+    await this.page.evaluate(() => {
+      window.dispatchEvent(new Event('pagehide'));
+      window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}));
+    });
+  }
+
   async showPage() {
     await this.page.evaluate(() => {
       Reflect.deleteProperty(document, 'visibilityState');

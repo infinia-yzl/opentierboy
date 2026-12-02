@@ -1301,6 +1301,41 @@ test.describe('scribble', () => {
       await tierList.reload();
       await expect.poll(() => scribble.noteNames()).toEqual(['Note 1 on Mauga', 'Note 2 on Sigma']);
     });
+
+    test('writes a later note as its own entry when the browser restores the page from its back-forward cache', async ({tierList}) => {
+      const {scribble} = tierList;
+      await scribble.gotoWithScribble(TANKS, LIST);
+      const newEntries = await tierList.countNewHistoryEntries();
+      await scribble.drawNoteAndWaitForInk(tierList.item('Mauga'), 1);
+
+      await tierList.returnFromBackForwardCache();
+      await scribble.drawNoteAndWaitForInk(tierList.item('Winston'), 2);
+
+      expect(await newEntries()).toBe(2);
+      await tierList.zen.stepInZenBar('Back');
+      await expect.poll(() => scribble.noteNames()).toEqual(['Note 1 on Mauga']);
+    });
+
+    test('writes a later note as its own entry when the page became hidden while a list change and a note waited', async ({tierList}) => {
+      const {scribble} = tierList;
+      await tierList.prepareHistoryBudget(1);
+      await scribble.gotoWithScribble(TANKS, LIST);
+      const newEntries = await tierList.countNewHistoryEntries();
+      await scribble.drawNoteAndWaitForInk(tierList.item('Mauga'), 1);
+      await tierList.drag.moveItemWithKeyboard('Winston', ['ArrowUp'], {waitForLink: false});
+      await scribble.drawNoteWaiting(tierList.item('Sigma'), 2);
+
+      await tierList.hidePage();
+      await tierList.expectSavingToast(null);
+      await tierList.showPage();
+      await tierList.passHistoryWindow();
+      await scribble.drawNoteAndWaitForInk(tierList.item('Winston'), 3);
+
+      expect(await newEntries()).toBe(3);
+      await tierList.zen.stepInZenBar('Back');
+      await expect.poll(() => scribble.noteNames()).toEqual(['Note 1 on Mauga', 'Note 2 on Sigma']);
+      await expect(tierList.itemIn('B', 'Winston')).toBeVisible();
+    });
   });
 
   test.describe('model', () => {

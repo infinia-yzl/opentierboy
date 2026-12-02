@@ -387,7 +387,7 @@ screen.
 |---|---|
 | Presses Back | The newest waiting change leaves the line, so the screen shows the list before it. The browser moved one entry back, so the entry that it left joins the front of the line and is written again later. |
 | Presses Back with only a layout setting waiting | The waiting setting leaves the line, and the screen shows the entry that Back reached. |
-| Presses Forward | The line stays as it is. A waiting write that equals the address is skipped when its turn comes, so the history gets a single entry of that list. |
+| Presses Forward | The waiting replace writes before the first waiting push leave the line: they belonged to the entry that Forward left, and the entry that Forward reached keeps what it was. The rest of the line stays as it is. A waiting write that equals the address is skipped when its turn comes, so the history gets a single entry of that list. |
 | Switches to another tab or app (the page becomes hidden) | The newest waiting list is written at once as one entry, outside the budget. The address then holds what the screen showed, in case the browser closes the hidden tab. The waiting changes share that one entry. |
 | Reloads or closes the page | The waiting changes are lost: the page loads the address again. A history write while a page unloads does not reach the reloaded page (measured in Chromium), so the editor writes nothing while the page unloads, in every browser. |
 | Leaves the editor for another page of the site | The line is emptied. Back to the editor shows the last written list. |

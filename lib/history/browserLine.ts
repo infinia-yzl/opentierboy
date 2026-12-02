@@ -62,6 +62,7 @@ export function createBrowserLine(limit: BudgetLimit): BrowserLine {
   let sent: (mode: LineWrite['mode']) => void = () => undefined;
   let lastIndex: number | undefined;
   let inkRun = false;
+  const listPushes = new WeakSet<LineWrite>();
   const trail = createTrail<Entry>({link: null, ink: null}, sameEntry);
 
   const send = (write: LineWrite): boolean => {
@@ -118,12 +119,15 @@ export function createBrowserLine(limit: BudgetLimit): BrowserLine {
     leaving = true;
   };
 
-  const onShow = (): void => {
+  const onShow = (event: PageTransitionEvent): void => {
     leaving = false;
+    if (event.persisted) inkRun = false;
   };
 
   const onHidden = (): void => {
-    if (document.visibilityState === 'hidden' && !leaving) line.flush();
+    if (document.visibilityState !== 'hidden' || leaving) return;
+    if (line.waiting().some(write => listPushes.has(write))) inkRun = false;
+    line.flush();
   };
 
   const newestLink = (): string | null => {
@@ -138,8 +142,12 @@ export function createBrowserLine(limit: BudgetLimit): BrowserLine {
 
   return {
     write(link, mode, ink) {
-      if (mode === 'push') inkRun = false;
-      line.add({link, ink: ink === undefined ? newestInk() : ink, mode});
+      const write: LineWrite = {link, ink: ink === undefined ? newestInk() : ink, mode};
+      if (mode === 'push') {
+        inkRun = false;
+        listPushes.add(write);
+      }
+      line.add(write);
     },
     writeInk(ink) {
       const mode = inkRun ? 'replace' : 'push';

@@ -240,7 +240,10 @@ stroke keeps the newest list, also while earlier writes wait.
   not end a run.
 - Back removes the whole run, and Forward brings it back. The Zen bar's step count counts a run
   as one step.
-- A reload ends the run: the next stroke adds an entry.
+- A reload ends the run: the next stroke adds an entry. So does a return to the page that the
+  browser restores from its back-forward cache (`pageshow` with `persisted`).
+- When the page becomes hidden while a change to the list waits, the waiting changes become one
+  entry (product rule 2), and that entry ends the run. The next stroke adds an entry.
 - "Clear scribbles" inside the run that drew the notes leaves an entry that looks like the one
   before it. Back from it changes nothing on screen.
 - Opening another list (another template, a Freeze Frame file, a link, Recently viewed) writes

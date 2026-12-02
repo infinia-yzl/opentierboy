@@ -84,7 +84,14 @@ export function createWriteLine({budget, send, now, wake}: WriteLineOptions): Wr
     progress: () => progress,
     stepped({left, leftInk, direction}) {
       budget.spend(HISTORY_COSTS.step, now());
-      if (waiting.length === 0 || direction === 1) return;
+      if (waiting.length === 0) return;
+      if (direction === 1) {
+        const firstPush = waiting.findIndex(write => write.mode === 'push');
+        if (firstPush === 0) return;
+        waiting = firstPush === -1 ? [] : waiting.slice(firstPush);
+        drain();
+        return;
+      }
       const lastPush = waiting.reduce((found, write, index) => (write.mode === 'push' ? index : found), -1);
       waiting = lastPush === -1 ? [] : [{link: left, ...(leftInk === undefined ? {} : {ink: leftInk}), mode: 'push'}, ...waiting.slice(0, lastPush)];
       drain();

@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 257 |
+| RED: the walk failed on the changed value | 260 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN. The 98 rows of `write-line` were recorded on 2026-11-29 and 2026-11-30 and are all RED.
@@ -492,6 +492,14 @@ On 2026-12-01 ink moved into the line of history writes, and the pen's own write
 | noteWaiting (the toast) | :27 `waiting: true` -> `false` | RED | 4 steps: the toast "Saving changes" expected 0, got 1 |
 | DRAW_NOTE (app) | App break: the line writes every ink change as a new entry (`lib/history/browserLine.ts`, `writeInk`) | RED | step count expected "2 / 2", got "3 / 3" |
 | List write with the ink of the address (app) | App break: a change to the list writes the ink as the address holds it, without `inkOfNextListWrite` (`contexts/TierContext.tsx`) | RED | 2 tests of "text after the ink value" and 2 of "unreadable ink" in `scribble.spec.ts` |
+
+On 2026-12-02 three fixes from the review of this pull request got their breaks. The app rows ran the named test of `scribble.spec.ts` in Chromium against a new build; the line row ran `tests/unit/lib/history/writeLine.test.ts`. Every file was restored afterwards.
+
+| Field | Edit | Result | First failing message, or note |
+|---|---|---|---|
+| Forward while a replace waits (line) | `lib/history/writeLine.ts` `stepped`: Forward returns at once, as before the fix | RED | 2 tests; first: "returns the line from its first push when Forward arrives while a replace write of the left step waits" |
+| Hidden page with a waiting list change (app) | `lib/history/browserLine.ts` `onHidden`: the merged list change leaves the run open | RED | "writes a later note as its own entry when the page became hidden while a list change and a note waited": entries expected 3, got 2 |
+| Return from the back-forward cache (app) | `lib/history/browserLine.ts` `onShow`: the line that ends the run removed | RED | "writes a later note as its own entry when the browser restores the page from its back-forward cache": entries expected 2, got 1 |
 
 ## ink-over-pictures
 
