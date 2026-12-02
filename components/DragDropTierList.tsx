@@ -13,7 +13,7 @@ import {findItemToDelete} from "@/lib/tierList";
 import {itemDisplayLabel, linkImageOf} from "@/lib/images/listImages";
 import {DraggableTierItem, TierDragDrop, useTierDragDescription, useTierDragState, useTierItems, useTierRow} from "@/lib/dnd/react";
 import type {ItemMove, RowMove} from "@/lib/dnd/model";
-import {rowLabel} from "@/lib/dnd/labels";
+import {rowLabel, rowPhrase, unlabelledTileName} from "@/lib/dnd/labels";
 import {useZenMode} from "@/components/usePageState";
 import {useRankingOrder} from "@/components/useRankingOrder";
 import {itemsLeftText, queueOrder, type RankingOrder} from "@/lib/zen/queue";
@@ -27,10 +27,12 @@ const TierItem = memo<{
   item: Item;
   tierId: string;
   index: number;
+  count: number;
+  place: string;
   sourceId?: string;
   showLabels: boolean;
   onDeleteItem: (itemId: string) => void;
-}>(({item, tierId, index, sourceId, showLabels, onDeleteItem}) => (
+}>(({item, tierId, index, count, place, sourceId, showLabels, onDeleteItem}) => (
   // DraggableTierItem keys the tile by its item id: a tile never changes items (lib/dnd/react.tsx).
   <DraggableTierItem itemId={item.id} tierId={tierId} index={index}>
     {({ref, isDragging, describedBy, roleDescription}) => (
@@ -40,7 +42,7 @@ const TierItem = memo<{
         tabIndex={0}
         aria-roledescription={roleDescription}
         aria-describedby={[describedBy, sourceId].filter(Boolean).join(' ') || undefined}
-        aria-label={itemDisplayLabel(item)}
+        aria-label={itemDisplayLabel(item) || unlabelledTileName(index, count, place)}
         // A long press (touch) opens the item menu or starts a drag: no text selection, no callout.
         className={`select-none [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${isDragging ? 'shadow-md ring-2 ring-ring' : ''}`}
       >
@@ -55,6 +57,7 @@ const SettleWash: React.FC = () => <span aria-hidden="true" className="row-settl
 
 const TierItems = memo<{
   tier: Tier;
+  place: string;
   showLabels: boolean;
   onDeleteItem: (itemId: string) => void;
   washKey?: number;
@@ -62,7 +65,7 @@ const TierItems = memo<{
   trailing?: React.ReactNode;
   /** More classes for the drop area (the tray's). */
   className?: string;
-}>(({tier, showLabels, onDeleteItem, washKey, trailing, className = ''}) => {
+}>(({tier, place, showLabels, onDeleteItem, washKey, trailing, className = ''}) => {
   const descriptionIds = useId();
   const {ref, isDropTarget} = useTierItems({tierId: tier.id});
   // A link image names its site in the item's description, next to the drag instructions. The
@@ -84,6 +87,8 @@ const TierItems = memo<{
             item={item}
             tierId={tier.id}
             index={itemIndex}
+            count={tier.items.length}
+            place={place}
             sourceId={sources[itemIndex]?.id}
             showLabels={showLabels}
             onDeleteItem={onDeleteItem}
@@ -170,12 +175,12 @@ const TierRow = memo<{
       {labelPosition === 'top' ? (
         <div className="flex-1 min-w-0 flex flex-col">
           {label}
-          <TierItems tier={tier} showLabels={showLabels} onDeleteItem={onDeleteItem} washKey={itemsWash}/>
+          <TierItems tier={tier} place={rowPhrase(tier.name, index)} showLabels={showLabels} onDeleteItem={onDeleteItem} washKey={itemsWash}/>
         </div>
       ) : (
         <div className={`flex-1 min-w-0 flex ${labelPosition === 'right' ? 'flex-row-reverse' : 'flex-row'}`}>
           {label}
-          <TierItems tier={tier} showLabels={showLabels} onDeleteItem={onDeleteItem} washKey={itemsWash}/>
+          <TierItems tier={tier} place={rowPhrase(tier.name, index)} showLabels={showLabels} onDeleteItem={onDeleteItem} washKey={itemsWash}/>
         </div>
       )}
       <RowStack tierId={tier.id} describedBy={describedBy} name={tier.name} index={index} count={tier.items.length}/>
@@ -249,6 +254,7 @@ const UnrankedTray = memo<{
       ) : (
         <TierItems
           tier={tier}
+          place="Unranked"
           showLabels={showLabels}
           onDeleteItem={onDeleteItem}
           trailing={addImagesTile && <div className="hide-in-zen" data-html2canvas-ignore>{addImagesTile}</div>}
@@ -336,6 +342,8 @@ const UpNextTray = memo<{
                   item={next.item}
                   tierId={tier.id}
                   index={next.index}
+                  count={tier.items.length}
+                  place="Unranked"
                   showLabels={showLabels && !tall && !strip}
                   onDeleteItem={onDeleteItem}
                 />

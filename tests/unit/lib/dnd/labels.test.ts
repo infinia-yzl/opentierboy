@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {itemLabel, rowGripName, rowStackName, tierLabel, tierPhrase} from '@/lib/dnd/labels';
+import {itemLabel, rowGripName, rowPhrase, rowStackName, tierLabel, tierPhrase, unlabelledTileName} from '@/lib/dnd/labels';
 
 const tiers = [
   {id: 'tier-s', name: 'S', items: []},
@@ -30,6 +30,16 @@ describe('tierLabel, tierPhrase and itemLabel', () => {
     expect(itemLabel({content: ' Mauga '})).toBe('Mauga');
     expect(itemLabel({content: ''})).toBe('Unnamed item');
     expect(itemLabel(undefined)).toBe('Unnamed item');
+  });
+});
+
+describe('unlabelledTileName', () => {
+  it('returns the place of the picture in its row when the row has a name', () => {
+    expect(unlabelledTileName(1, 3, rowPhrase('S', 0))).toBe('Picture 2 of 3 in row S');
+  });
+
+  it('returns the row hint as the place when the row has no name', () => {
+    expect(unlabelledTileName(0, 1, rowPhrase('', 2))).toBe('Picture 1 of 1 in Row 3');
   });
 });
 

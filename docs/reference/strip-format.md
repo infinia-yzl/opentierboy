@@ -291,7 +291,9 @@ reader:
    a large screenshot takes up to about 2 seconds. Without workers the reading runs on the page.
 2. When the reader finds a list, `pictureListOf` (`lib/strip/pictureList.ts`) builds it. Items
    of an image set come back by their numbers. Every other ranked item is cut out of the
-   picture at its tile box and becomes a picture from this device with an empty label. The
+   picture at its tile box and becomes a picture from this device with an empty label. Screen
+   readers name such a tile by its place ("Picture 2 of 3 in row S", `unlabelledTileName` in
+   `lib/dnd/labels.ts`). A title that the strip cut opens with "..." at its end. The
    strip measures only the ranked rows, so an unranked item without a number is left out, and
    so is a ranked item whose tile the picture hides.
 3. The editor asks "Open the list in this picture?". When items are left out, the dialog says

@@ -1,5 +1,5 @@
 import {type CanonicalItem, type CanonicalState, type CanonicalTier, ROW_TEMPLATE_TIER_IDS, type RowTemplate, type RowTemplateId} from '@/lib/state';
-import type {ReadItem, ReadList} from './format';
+import {type ReadItem, type ReadList, shownTitle} from './format';
 import type {TileBox} from './tiles';
 
 export interface PictureCut {
@@ -48,7 +48,7 @@ export function pictureListOf(read: ReadList, boxes: readonly (readonly (TileBox
   return {
     list: {
       version: 3,
-      ...(read.title === '' ? {} : {title: read.title}),
+      ...(read.title === '' ? {} : {title: shownTitle(read)}),
       tiers,
       rowTemplate: template,
     },

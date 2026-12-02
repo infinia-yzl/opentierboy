@@ -30,6 +30,10 @@ export function rowStackName(name: unknown, index: number, count: number): strin
   return `Move the ${count} item${count === 1 ? '' : 's'} of ${phrase}`;
 }
 
+export function unlabelledTileName(index: number, count: number, place: string): string {
+  return `Picture ${index + 1} of ${count} in ${place}`;
+}
+
 /** An item's name: its label, or "Unnamed item" when the label is empty. */
 export function itemLabel(item: Pick<ItemLike, 'content'> | undefined): string {
   return trimmed(item?.content) || 'Unnamed item';

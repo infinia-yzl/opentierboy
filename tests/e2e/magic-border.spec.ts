@@ -233,7 +233,7 @@ test.describe('magic border', () => {
       await tierList.goto(TANKS, OTHER_LIST);
       await tierList.magicBorder.dropScreenshot(screenshot);
       await tierList.magicBorder.openListOfPicture();
-      expect(await tierList.itemNamesIn('F')).toEqual(['']);
+      expect(await tierList.itemNamesIn('F')).toEqual(['Picture 1 of 1 in row F']);
       const [red, green, blue] = await tierList.magicBorder.meanColourOfPictureIn('F');
       expect({red: red > 200, green: green < 60, blue: blue < 60}, `the mean colour ${red}, ${green}, ${blue} should be red`).toEqual({red: true, green: true, blue: true});
     });

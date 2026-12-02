@@ -44,6 +44,11 @@ describe('pictureListOf', () => {
     expect([cuts, leftOut]).toEqual([[], 1]);
   });
 
+  it('returns the title with "..." at its end when the border cut the title', () => {
+    const {list} = pictureListOf({...readList([{name: 'S', items: []}]), title: 'Tanks, sea', titleCut: true}, []);
+    expect(list.title).toBe('Tanks, sea...');
+  });
+
   it('returns numbered tier ids and a custom template when the row count matches no template', () => {
     const {list} = pictureListOf({...readList([{items: []}, {name: 'Good', items: []}]), title: ''}, []);
     expect(list).toEqual({
