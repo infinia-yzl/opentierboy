@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 379 |
+| RED: the walk failed on the changed value | 381 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN. The 98 rows of `write-line` were recorded on 2026-11-29 and 2026-11-30 and are all RED. The 15 rows of `item-extractor` were recorded on 2026-11-28 and are all RED.
@@ -623,7 +623,7 @@ The next 3 rows were recorded on 2026-11-29 for the strip in the Freeze Frame pi
 | app: the picture has a strip with Magic Border off | `components/ShareButton.tsx` | RED | 1 tests; first: "renders a picture without a strip when Magic Border is off" |
 | app: the strip of the picture holds an empty title | `components/magicBorderCanvas.ts` | RED | 7 tests; first: "renders a starry strip with the list in it in the Freeze Frame picture when the user chooses Starry" |
 
-The next 8 rows were recorded on 2026-12-02 for opening the list in a picture. The 5 app rows ran the "opening" tests of `tests/e2e/magic-border.spec.ts` in Chromium, with a new build for each break; the 2 format rows ran the unit tests of `tests/unit/lib/strip/`. Every file was restored afterwards.
+The next 10 rows were recorded on 2026-12-02 for opening the list in a picture. The 7 app rows ran the "opening" tests of `tests/e2e/magic-border.spec.ts` in Chromium, with a new build for each break; the 2 format rows ran the unit tests of `tests/unit/lib/strip/`. Every file was restored afterwards.
 
 | Field | Edit | Result | First failing message, or note |
 |---|---|---|---|
@@ -635,6 +635,8 @@ The next 8 rows were recorded on 2026-12-02 for opening the list in a picture. T
 | app: the landing page never offers the list of a picture | `components/HomeFileOpener.tsx` | RED | 1 tests; first: "renders the list of a screenshot in the editor, one Back step from the home page, when the user drops it there" |
 | app: an unlabelled tile has an empty name | `components/DragDropTierList.tsx` `TierItem` | RED | 1 tests; first: "renders an upload cut out of the screenshot without its label when the user opens the list of the screenshot": names expected "Picture 1 of 1 in row F", got "" |
 | list: a cut title opens without "..." | `lib/strip/pictureList.ts` | RED | 1 tests; first: "returns the title with "..." at its end when the border cut the title" |
+| app: the editor never checks a dropped picture | `components/TierListManager.tsx` | RED | 2 tests; first: "renders the list of a screenshot, one Back step away, when the user drops it and clicks "Open list" on its tile" |
+| app: a found list never reaches its tile | `components/usePictureLists.tsx` | RED | 2 tests; first: "renders the list of a screenshot, one Back step away, when the user drops it and clicks "Open list" on its tile" |
 
 The next 4 rows were recorded on 2026-11-29 for the reader of the app in the "reader" tests of `tests/e2e/magic-border.spec.ts` (Chromium, without a new build, because each row changed a test file).
 

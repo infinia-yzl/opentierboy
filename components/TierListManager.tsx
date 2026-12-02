@@ -1,5 +1,6 @@
 'use client';
 
+import {PictureListsProvider, usePictureLists} from '@/components/usePictureLists';
 import React, {useEffect} from 'react';
 import Image from "next/image";
 import DragDropTierList from './DragDropTierList';
@@ -50,7 +51,8 @@ const TierListManager: React.FC<TierListManagerProps> = ({initialItemSet, title}
 const TierListEditor: React.FC = () => {
   const {title, setTitle, urlLength} = useTierContext();
   const opener = useOpenList();
-  const {openFiles, openLinks, dialog: openListDialog, openFileButtonRef} = useSnapshotFiles(opener);
+  const {lists: pictureLists, announcer: pictureListAnnouncer} = usePictureLists(opener);
+  const {openFiles, openLinks, dialog: openListDialog, openFileButtonRef} = useSnapshotFiles(opener, pictureLists.check);
   usePasteImages(openFiles, openLinks);
   const dragging = useEditorDrop(openFiles, openLinks);
   const isZenMode = useZenMode();
@@ -60,6 +62,7 @@ const TierListEditor: React.FC = () => {
   const stage = useActiveStage();
 
   return (
+    <PictureListsProvider value={pictureLists}>
     <AddImagesProvider onOpenFiles={openFiles} fallbackFocusRef={openFileButtonRef} onOpenNewList={opener.openNew}>
     <ZenStage bar={<ZenBar/>}>
     <div className={cn(
@@ -99,10 +102,12 @@ const TierListEditor: React.FC = () => {
         <UrlLengthWarning urlLength={urlLength}/>
       </div>
       {openListDialog}
+      {pictureListAnnouncer}
       <DropOverlay visible={dragging && !isZenMode}/>
     </div>
     </ZenStage>
     </AddImagesProvider>
+    </PictureListsProvider>
   );
 };
 

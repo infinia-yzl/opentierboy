@@ -199,16 +199,24 @@ test.describe('magic border', () => {
   });
 
   test.describe('opening', () => {
-    test('renders the list of a screenshot, one Back step away, when the user drops the screenshot and opens its list', async ({site, tierList}) => {
+    test('renders the list of a screenshot, one Back step away, when the user drops it and clicks "Open list" on its tile', async ({site, tierList}) => {
       await tierList.goto(TANKS, LIST);
       await site.appearanceMenuReady();
       const screenshot = await tierList.magicBorder.screenshotFile();
       await tierList.goto(TANKS, OTHER_LIST);
       await tierList.magicBorder.dropScreenshot(screenshot);
+      await expect(tierList.magicBorder.foundListAnnouncement).toBeVisible();
       await tierList.magicBorder.openListOfPicture();
       expect(await Promise.all(['S', 'A', 'C', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([RANKED.S, RANKED.A, RANKED.C, UNRANKED]);
       await tierList.goBack();
-      expect(await Promise.all(['S', 'A', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([OTHER_RANKED.S, OTHER_RANKED.A, ['Zarya']]);
+      expect(await Promise.all(['S', 'A', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([OTHER_RANKED.S, OTHER_RANKED.A, ['Zarya', 'screenshot']]);
+      await expect(tierList.magicBorder.openListButton('screenshot')).toBeVisible();
+    });
+
+    test('renders the picture as an item without "Open list" when the user drops a picture without a border', async ({tierList}) => {
+      await tierList.goto(TANKS, OTHER_LIST);
+      await tierList.magicBorder.dropPictureAndWaitForCheck(imageFile('red-square.png'), 'red-square');
+      await expect(tierList.magicBorder.openListButton('red-square')).toHaveCount(0);
     });
 
     test('renders the list of a screenshot in the editor, one Back step from the home page, when the user drops it there', async ({site, tierList}) => {

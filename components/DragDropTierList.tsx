@@ -14,6 +14,7 @@ import {itemDisplayLabel, linkImageOf} from "@/lib/images/listImages";
 import {DraggableTierItem, TierDragDrop, useTierDragDescription, useTierDragState, useTierItems, useTierRow} from "@/lib/dnd/react";
 import type {ItemMove, RowMove} from "@/lib/dnd/model";
 import {rowLabel, rowPhrase, unlabelledTileName} from "@/lib/dnd/labels";
+import {usePictureListState} from "@/components/usePictureLists";
 import {useZenMode} from "@/components/usePageState";
 import {useRankingOrder} from "@/components/useRankingOrder";
 import {itemsLeftText, queueOrder, type RankingOrder} from "@/lib/zen/queue";
@@ -32,25 +33,44 @@ const TierItem = memo<{
   sourceId?: string;
   showLabels: boolean;
   onDeleteItem: (itemId: string) => void;
-}>(({item, tierId, index, count, place, sourceId, showLabels, onDeleteItem}) => (
-  // DraggableTierItem keys the tile by its item id: a tile never changes items (lib/dnd/react.tsx).
-  <DraggableTierItem itemId={item.id} tierId={tierId} index={index}>
-    {({ref, isDragging, describedBy, roleDescription}) => (
-      <div
-        ref={ref}
-        role="button"
-        tabIndex={0}
-        aria-roledescription={roleDescription}
-        aria-describedby={[describedBy, sourceId].filter(Boolean).join(' ') || undefined}
-        aria-label={itemDisplayLabel(item) || unlabelledTileName(index, count, place)}
-        // A long press (touch) opens the item menu or starts a drag: no text selection, no callout.
-        className={`select-none [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${isDragging ? 'shadow-md ring-2 ring-ring' : ''}`}
+}>(({item, tierId, index, count, place, sourceId, showLabels, onDeleteItem}) => {
+  const name = itemDisplayLabel(item) || unlabelledTileName(index, count, place);
+  const {state: listState, open} = usePictureListState(item.id);
+  const tile = (
+    <DraggableTierItem itemId={item.id} tierId={tierId} index={index}>
+      {({ref, isDragging, describedBy, roleDescription}) => (
+        <div
+          ref={ref}
+          role="button"
+          tabIndex={0}
+          aria-roledescription={roleDescription}
+          aria-describedby={[describedBy, sourceId].filter(Boolean).join(' ') || undefined}
+          aria-label={name}
+          aria-busy={listState?.kind === 'checking' || undefined}
+          className={`select-none [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${isDragging ? 'shadow-md ring-2 ring-ring' : ''}`}
+        >
+          <ItemTile {...item} onDelete={onDeleteItem} showLabel={showLabels} checking={listState?.kind === 'checking'}/>
+        </div>
+      )}
+    </DraggableTierItem>
+  );
+  if (listState?.kind !== 'found') return tile;
+  return (
+    <div className="relative">
+      {tile}
+      <button
+        type="button"
+        data-html2canvas-ignore
+        aria-label={`Open the list in ${name}`}
+        aria-disabled={listState.opening || undefined}
+        onClick={open}
+        className="tile-list-action absolute left-1 top-1 z-20 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-primary-foreground shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <ItemTile {...item} onDelete={onDeleteItem} showLabel={showLabels}/>
-      </div>
-    )}
-  </DraggableTierItem>
-));
+        {listState.opening ? 'Opening…' : 'Open list'}
+      </button>
+    </div>
+  );
+});
 TierItem.displayName = 'TierItem';
 
 const SettleWash: React.FC = () => <span aria-hidden="true" className="row-settle motion-reduce:hidden"/>;

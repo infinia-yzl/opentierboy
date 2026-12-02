@@ -19,7 +19,7 @@ export interface Size {
   height: number;
 }
 
-const NOT_AN_ITEM = /^(?!Move (?:row |Row \d+$|Tier\b|the \d+ items? of )|Add images\b|(?:Template|Upload|Link|Hide tips|Close tip)$)/;
+const NOT_AN_ITEM = /^(?!Move (?:row |Row \d+$|Tier\b|the \d+ items? of )|Add images\b|Open the list in |(?:Template|Upload|Link|Hide tips|Close tip)$)/;
 
 export const SCRIPTED_PASTE_SKIP = 'Firefox drops the files of a paste event made by a test (ClipboardEvent clipboardData).';
 export const BLOB_TAB_SKIP = 'WebKit does not let a test open a blob: URL in a new tab.';

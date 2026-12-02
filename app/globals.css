@@ -566,3 +566,27 @@ html[data-zen-layout] body {
     scroll-behavior: auto !important;
   }
 }
+
+[data-dragging] .tile-list-action {
+  display: none;
+}
+
+.tile-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  background: linear-gradient(to bottom, hsl(var(--primary) / 0), hsl(var(--primary) / 0.45));
+  border-bottom: 2px solid hsl(var(--primary));
+  animation: tile-scan 1.4s ease-in-out infinite;
+}
+
+@keyframes tile-scan {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(433%);
+  }
+}

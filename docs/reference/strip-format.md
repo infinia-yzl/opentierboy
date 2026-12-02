@@ -282,8 +282,8 @@ photo), and marks that are narrower than about 2.5 px (a video of low definition
 
 A person drops, pastes or opens one picture in the editor, the same three ways as a Freeze
 Frame file, or opens or drops it on the landing page (`components/HomeFileOpener.tsx`). A
-Freeze Frame file opens by its own path and keeps its labels. Any other picture goes to the
-reader:
+Freeze Frame file opens by its own path and keeps its labels. Any other single picture goes to
+the reader:
 
 1. `findListInPicture` (`components/pictureListOpen.ts`) decodes the picture with
    `createImageBitmap`, shrinks it to the reader's size limits and hands the pixels to a worker
@@ -296,14 +296,23 @@ reader:
    `lib/dnd/labels.ts`). A title that the strip cut opens with "..." at its end. The
    strip measures only the ranked rows, so an unranked item without a number is left out, and
    so is a ranked item whose tile the picture hides.
-3. The editor asks "Open the list in this picture?". When items are left out, the dialog says
-   how many. "Open list" stores the cut pictures like the images of a Freeze Frame file
-   (`importDeviceImages`: drawn again, at most 512 pixels, content-addressed ids) and opens the
-   list with one Back step. In the editor the list opens on the current page through the
-   shared opener; on the landing page it opens at `/rank`, because the strip holds no path.
+3. **In the editor** the picture is added to Unranked at once, as any picture, and the reader
+   runs after it (`components/usePictureLists.tsx`, its store in `components/pictureLists.ts`).
+   While the reader runs, the tile is `aria-busy` and a scan line moves down it: a band of the
+   primary colour with a line at its lower edge (`.tile-scan-line` in `app/globals.css`). With
+   reduced motion the tile is dimmed and says "Checking…". When the reader finds a list, a
+   button "Open list" sits on the tile's top left corner. It is the tile's sibling, because the
+   tile is a button for dragging, and it hides during a drag. A status message for screen
+   readers says that the picture has a tier list. "Open list" stores the cut pictures like the
+   images of a Freeze Frame file (`importDeviceImages`: drawn again, at most 512 pixels,
+   content-addressed ids) and opens the list on the current page through the shared opener,
+   with one Back step. Back shows the list with the screenshot tile and its button. When
+   items are left out, a message says how many.
+4. **On the landing page** the page asks "Open the list in this picture?", with the count of
+   items left out, because the page has no list to add the picture to. "Open list" opens the
+   list at `/rank`, because the strip holds no path.
 
-A picture without a readable strip is added as one image, as before. A strip of a newer format
-version gets the message of a newer file.
+A picture without a readable strip stays an ordinary item.
 
 ## Limits
 

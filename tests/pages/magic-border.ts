@@ -74,8 +74,12 @@ export class MagicBorder {
     await expect.poll(async () => (await this.find()).ok, {message: 'whether the reader finds a list in a screenshot of the page'}).toBe(false);
   }
 
-  get openListDialog() {
-    return this.tierList.page.getByRole('alertdialog', {name: 'Open the list in this picture?'});
+  openListButton(tileName: string) {
+    return this.tierList.page.getByRole('button', {name: `Open the list in ${tileName}`, exact: true});
+  }
+
+  get foundListAnnouncement() {
+    return this.tierList.page.getByRole('status').filter({hasText: 'This picture has a tier list.'});
   }
 
   async screenshotFile() {
@@ -90,14 +94,22 @@ export class MagicBorder {
 
   async dropScreenshot(file: {name: string; mimeType: string; buffer: Buffer}) {
     await this.tierList.files.dropFile(file);
-    await expect(this.openListDialog, 'the editor should offer to open the list in the picture').toBeVisible();
+    await expect(this.tierList.itemIn('Unranked', 'screenshot'), 'the screenshot should be added at once').toBeVisible();
+    await expect(this.openListButton('screenshot'), 'the tile should offer to open the list in the picture').toBeVisible();
+  }
+
+  async dropPictureAndWaitForCheck(file: {name: string; mimeType: string; buffer: Buffer}, tileName: string) {
+    await this.tierList.files.dropFile(file);
+    const tile = this.tierList.itemIn('Unranked', tileName);
+    await expect(tile, 'the picture should be added at once').toBeVisible();
+    await expect(tile, 'the check of the picture should end').not.toHaveAttribute('aria-busy', 'true');
   }
 
   async openListOfPicture() {
     const before = this.tierList.page.url();
-    await this.openListDialog.getByRole('button', {name: 'Open list'}).click();
-    await expect(this.openListDialog).toBeHidden();
+    await this.openListButton('screenshot').click();
     await expect(this.tierList.page, 'the list of the picture should open').not.toHaveURL(before);
+    await this.tierList.ready();
   }
 
   async meanColourOfPictureIn(tierName: string): Promise<number[]> {
