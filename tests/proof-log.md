@@ -454,7 +454,6 @@ On 2026-12-02 a fix from the review of this pull request got its break: the test
 | A new picture during a drag (app) | `components/ItemExtractor.tsx`: `ExtractorStage` without its key | RED | "renders no border on a new picture when the user drops it while dragging a border of the old picture": borders expected 0, got 8 |
 | Borders locked during a search | `lib/extract/session.ts` `bordersLocked` returns false | RED | 2 tests; first: "returns true when the picture opens and the search for items runs" |
 
-
 ## strip-format
 
 Recorded on 2026-11-29 on branch `feat/strip-reader`. Each row changed one line of `lib/strip/`, and the run was the unit tests of `tests/unit/lib/strip/` with `tests/unit/fixtures/strip.test.ts`. The file was restored afterwards.
