@@ -281,8 +281,9 @@ photo), and marks that are narrower than about 2.5 px (a video of low definition
 ## Opening the list in a picture
 
 A person drops, pastes or opens one picture in the editor, the same three ways as a Freeze
-Frame file. A Freeze Frame file opens by its own path and keeps its labels. Any other picture
-goes to the reader:
+Frame file, or opens or drops it on the landing page (`components/HomeFileOpener.tsx`). A
+Freeze Frame file opens by its own path and keeps its labels. Any other picture goes to the
+reader:
 
 1. `findListInPicture` (`components/pictureListOpen.ts`) decodes the picture with
    `createImageBitmap`, shrinks it to the reader's size limits and hands the pixels to a worker
@@ -296,7 +297,8 @@ goes to the reader:
 3. The editor asks "Open the list in this picture?". When items are left out, the dialog says
    how many. "Open list" stores the cut pictures like the images of a Freeze Frame file
    (`importDeviceImages`: drawn again, at most 512 pixels, content-addressed ids) and opens the
-   list on the current page with one Back step, through the shared opener.
+   list with one Back step. In the editor the list opens on the current page through the
+   shared opener; on the landing page it opens at `/rank`, because the strip holds no path.
 
 A picture without a readable strip is added as one image, as before. A strip of a newer format
 version gets the message of a newer file.

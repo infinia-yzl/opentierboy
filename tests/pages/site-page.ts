@@ -239,6 +239,16 @@ export class SitePage {
     await this.dropArea.dispatchEvent('drop', {dataTransfer: transfer});
   }
 
+  get openPictureListDialog(): Locator {
+    return this.page.getByRole('alertdialog', {name: 'Open the list in this picture?'});
+  }
+
+  async openListOfPicture(file: {name: string; mimeType: string; buffer: Buffer}) {
+    await this.dropOnDropArea(file);
+    await this.openPictureListDialog.getByRole('button', {name: 'Open list'}).click();
+    await expect(this.page, 'the list of the picture should open in the editor').toHaveURL(/\/rank\?state=/);
+  }
+
   async confirmOpenList() {
     await this.openListDialog.getByRole('button', {name: 'Open list'}).click();
     await expect(this.page).toHaveURL(/\/rank\b.*\?state=/);

@@ -93,8 +93,11 @@ For contributors and agents: two ways to keep lists on this device, the snapshot
     Open list stores its images as in the editor and opens the list with one `router.push`; the
     editor then records it in Recently viewed. Cancel changes nothing, and focus returns to Open
     a Freeze Frame.
-  - Pictures are stored like "From your device" and start a new list: `/rank` with the blank
-    list's rows and the pictures in Unranked, also with one `router.push`.
+  - One picture with a Magic Border asks "Open the list in this picture? This page stays one
+    Back step away." Open list opens its list at `/rank` with one `router.push`, as in the
+    editor (`docs/reference/strip-format.md`, "Opening the list in a picture").
+  - Other pictures are stored like "From your device" and start a new list: `/rank` with the
+    blank list's rows and the pictures in Unranked, also with one `router.push`.
   - Files dropped elsewhere on the page do nothing (the browser does not leave the site).
 - **Recently viewed** on the landing page, below "Create a New Tier List", shows the lists this
   browser opened, pinned ones first, with pin, unpin and remove, and a one-line hint to use

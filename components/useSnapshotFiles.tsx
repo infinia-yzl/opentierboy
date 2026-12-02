@@ -114,7 +114,7 @@ export function snapshotImages(snapshot: SnapshotToOpen): SnapshotDeviceImage[] 
 }
 
 
-interface ListToOpen {
+export interface ListToOpen {
   readonly source: 'file' | 'picture';
   readonly list: CanonicalState;
   readonly state: string;
@@ -123,7 +123,7 @@ interface ListToOpen {
   readonly leftOut: number;
 }
 
-function leftOutText(count: number): string {
+export function leftOutText(count: number): string {
   return count === 1
     ? '1 item is not in the picture, so it is left out.'
     : `${count} items are not in the picture, so they are left out.`;

@@ -15,14 +15,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import {TierListProvider, useTierContext} from '@/contexts/TierContext';
 import {CustomImagesProvider, useCustomImages} from '@/contexts/CustomImagesContext';
-import {checkFile, isPictureFile, NOT_A_PICTURE, snapshotImages} from '@/components/useSnapshotFiles';
+import {checkFile, isPictureFile, leftOutText, type ListToOpen, NOT_A_PICTURE, snapshotImages} from '@/components/useSnapshotFiles';
+import {findListInPicture} from '@/components/pictureListOpen';
+import {useStripReader} from '@/components/useStripReader';
 import {pastedImageLabel} from '@/lib/images/listImages';
-import {
-  SNAPSHOT_MESSAGES,
-  snapshotLinkAfterImport,
-  snapshotLinkTooLong,
-  type SnapshotToOpen,
-} from '@/lib/snapshot/open';
+import {SNAPSHOT_MESSAGES, snapshotLinkAfterImport, snapshotLinkTooLong} from '@/lib/snapshot/open';
 import {BLANK_LIST_PATH, BLANK_LIST_TITLE, newListWithItems} from '@/lib/tierList';
 
 /** Files someone chose or dropped on the landing page: a new object for each choice or drop. */
@@ -65,7 +62,9 @@ function Opener({request, returnFocusRef}: HomeFileOpenerProps) {
   const router = useRouter();
   const {tierCortex} = useTierContext();
   const {addDeviceImages, importDeviceImages} = useCustomImages();
-  const [pending, setPending] = useState<SnapshotToOpen | null>(null);
+  const [pending, setPending] = useState<ListToOpen | null>(null);
+  const [offered, setOffered] = useState<ListToOpen | null>(null);
+  const readStrip = useStripReader();
   /** True from Open list until the editor replaces this page (or the opening fails). */
   const [opening, setOpening] = useState(false);
   /** True while a list is asked about or opened, or a new list starts: files are ignored then. */
@@ -107,6 +106,12 @@ function Opener({request, returnFocusRef}: HomeFileOpenerProps) {
     router.push(`${BLANK_LIST_PATH}?state=${newListWithItems(latest.current.tierCortex, items)}`);
   }, [router]);
 
+  const offer = useCallback((toOpen: ListToOpen) => {
+    busy.current = true;
+    setOffered(toOpen);
+    setPending(toOpen);
+  }, []);
+
   const openFiles = useCallback(async (files: File[]) => {
     // A list is being asked about or opened, or a new list starts.
     if (files.length === 0 || busy.current) return;
@@ -124,17 +129,27 @@ function Opener({request, returnFocusRef}: HomeFileOpenerProps) {
       const check = await checkFile(pictures[0]);
       if (!alive.current || busy.current) return;
       if (check.kind === 'snapshot') {
-        busy.current = true;
-        setPending(check.snapshot);
+        const {snapshot} = check;
+        offer({source: 'file', list: snapshot.list, state: snapshot.state, path: snapshot.path, images: snapshotImages(snapshot), leftOut: 0});
         return;
       }
       if (check.kind === 'message') {
         toast.error('Could not open the file', {description: check.message});
         return;
       }
+      const inPicture = await findListInPicture(pictures[0], readStrip);
+      if (!alive.current || busy.current) return;
+      if (inPicture.kind === 'message') {
+        toast.error('Could not open the file', {description: inPicture.message});
+        return;
+      }
+      if (inPicture.kind === 'list') {
+        offer({source: 'picture', path: BLANK_LIST_PATH, ...inPicture.found});
+        return;
+      }
     }
     await startList(pictures);
-  }, [startList]);
+  }, [startList, readStrip, offer]);
 
   useEffect(() => {
     if (handled.current.has(request)) return;
@@ -149,11 +164,10 @@ function Opener({request, returnFocusRef}: HomeFileOpenerProps) {
     setPending(null);
   }, []);
 
-  /** Opens a snapshot's list, as the editor does (useSnapshotFiles: openPending). */
-  const openPending = useCallback(async (snapshot: SnapshotToOpen) => {
+  const openPending = useCallback(async (snapshot: ListToOpen) => {
     setOpening(true);
     try {
-      const {ids, errors} = await latest.current.importDeviceImages(snapshotImages(snapshot));
+      const {ids, errors} = await latest.current.importDeviceImages(snapshot.images);
       if (!alive.current) return;
       const state = snapshotLinkAfterImport(snapshot, ids);
       if (snapshotLinkTooLong(state)) {
@@ -185,9 +199,9 @@ function Opener({request, returnFocusRef}: HomeFileOpenerProps) {
         returnFocusRef.current?.focus();
       }}>
         <AlertDialogHeader>
-          <AlertDialogTitle>Open the list in this file?</AlertDialogTitle>
+          <AlertDialogTitle>{offered?.source === 'picture' ? 'Open the list in this picture?' : 'Open the list in this file?'}</AlertDialogTitle>
           <AlertDialogDescription aria-live="polite">
-            {opening ? 'Opening the list…' : 'This page stays one Back step away.'}
+            {opening ? 'Opening the list…' : [offered && offered.leftOut > 0 ? leftOutText(offered.leftOut) : '', 'This page stays one Back step away.'].filter(Boolean).join(' ')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

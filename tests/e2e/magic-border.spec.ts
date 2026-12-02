@@ -211,6 +211,18 @@ test.describe('magic border', () => {
       expect(await Promise.all(['S', 'A', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([OTHER_RANKED.S, OTHER_RANKED.A, ['Zarya']]);
     });
 
+    test('renders the list of a screenshot in the editor, one Back step from the home page, when the user drops it there', async ({site, tierList}) => {
+      await tierList.goto(TANKS, LIST);
+      await site.appearanceMenuReady();
+      const screenshot = await tierList.magicBorder.screenshotFile();
+      await site.gotoHome();
+      await site.openListOfPicture(screenshot);
+      await tierList.ready();
+      expect(await Promise.all(['S', 'A', 'C', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([RANKED.S, RANKED.A, RANKED.C, UNRANKED]);
+      await tierList.goBack();
+      await expect(site.openFreezeFrameButton).toBeVisible();
+    });
+
     test('renders an upload cut out of the screenshot without its label when the user opens the list of the screenshot', async ({site, tierList}) => {
       await tierList.goto(TANKS, LIST);
       await site.appearanceMenuReady();
