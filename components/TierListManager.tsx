@@ -29,6 +29,8 @@ import {GiCardAceSpades, GiLightBackpack, GiScrollQuill} from "react-icons/gi";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {EditorTips} from "@/components/EditorTips";
 import {SavingToast} from "@/components/SavingToast";
+import {useIdlePreload} from "@/components/useIdlePreload";
+import {SECONDARY_MODULES} from "@/components/secondaryModules";
 
 interface TierListManagerProps {
   initialItemSet?: ItemSet;
@@ -62,6 +64,7 @@ const TierListEditor: React.FC = () => {
   // Zen's frame layout on <html>, for the page's styles (components/useZenLayout.ts).
   useStageAttributes();
   const stage = useActiveStage();
+  useIdlePreload(SECONDARY_MODULES);
 
   return (
     // Zen's bar (Back, the step count, Forward, the ranking order, the layout and Exit Zen) in its

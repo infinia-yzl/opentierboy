@@ -22,9 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {toast} from "sonner";
-import ItemCreator from "@/components/ItemCreator";
-import LinkImageCreator from "@/components/LinkImageCreator";
-import ItemSetSelector from "@/components/ItemSetSelector";
+import dynamic from "next/dynamic";
 import {ImageIcon, PlusIcon} from "@radix-ui/react-icons";
 import {COMPACT_TILE_CLASSES, TILE_SIZES} from "@/lib/tileSize";
 import {cn} from "@/lib/utils";
@@ -33,6 +31,12 @@ import {visibleImageSets} from "@/lib/imageSets";
 import {ItemSet} from "@/models/ItemSet";
 import {useTierContext} from "@/contexts/TierContext";
 import {useAddItemsWithUndo} from "@/components/useAddItems";
+
+const ItemCreator = dynamic(() => import('@/components/ItemCreator'), {ssr: false});
+
+const LinkImageCreator = dynamic(() => import('@/components/LinkImageCreator'), {ssr: false});
+
+const ItemSetSelector = dynamic(() => import('@/components/ItemSetSelector'), {ssr: false});
 
 /** The dialogs that adding images opens. Each is rendered once, by AddImagesProvider. */
 type AddImagesDialog = 'template' | 'device' | 'link' | 'removeAll';

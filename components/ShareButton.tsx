@@ -29,10 +29,7 @@ import {cn} from "@/lib/utils";
 import {fontFacesSettled, imageSettled, styleSheetSettled} from "@/lib/listCard/resources";
 import {framePainted} from "@/lib/framePainted";
 import {type CapturePhase, CaptureSteps} from "@/components/CaptureSteps";
-
-const loadOriginalCapture = () => import('html2canvas').then((module) => module.default);
-
-const loadProCapture = () => import('html2canvas-pro').then((module) => module.default);
+import {loadOriginalCapture, loadProCapture} from "@/components/secondaryModules";
 
 /**
  * Link images come from other sites, and a canvas that draws them without the site's consent
