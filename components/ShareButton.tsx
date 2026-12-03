@@ -1,7 +1,5 @@
 import React, {useState, useRef, useCallback, useEffect} from 'react';
 import {createPortal, flushSync} from 'react-dom';
-import html2canvas from 'html2canvas';
-import html2canvasPro from 'html2canvas-pro';
 import Image from 'next/image';
 import {Button} from "@/components/ui/button"
 import {Popover, PopoverContent, PopoverTrigger} from "@/components/ui/popover"
@@ -31,6 +29,10 @@ import {cn} from "@/lib/utils";
 import {fontFacesSettled, imageSettled, styleSheetSettled} from "@/lib/listCard/resources";
 import {framePainted} from "@/lib/framePainted";
 import {type CapturePhase, CaptureSteps} from "@/components/CaptureSteps";
+
+const loadOriginalCapture = () => import('html2canvas').then((module) => module.default);
+
+const loadProCapture = () => import('html2canvas-pro').then((module) => module.default);
 
 /**
  * Link images come from other sites, and a canvas that draws them without the site's consent
@@ -241,8 +243,10 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
           return originalDrawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
         };
 
+        const html2canvas = await loadOriginalCapture();
         await html2canvas(element, {canvas, scale, useCORS: true, onclone, ignoreElements, ...area});
       } else {
+        const html2canvasPro = await loadProCapture();
         canvas = await html2canvasPro(element, {scale, useCORS: true, onclone, ignoreElements, ...area});
       }
 
@@ -331,7 +335,9 @@ What do you think? 🤔
           Share Your Rankings
         </h2>
         <LinkImageNotes link={imageCounts.link} device={imageCounts.device}/>
-        <Tabs defaultValue="url">
+        <Tabs defaultValue="url" onValueChange={(tab) => {
+          if (tab === 'image') void (captureMethod === 'original' ? loadOriginalCapture() : loadProCapture());
+        }}>
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="url">URL</TabsTrigger>
             <TabsTrigger value="image">Image</TabsTrigger>
