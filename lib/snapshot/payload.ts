@@ -34,7 +34,7 @@
  */
 import {normalizeRankPath} from '@/lib/rankPath';
 import {isDeviceImageId} from '@/lib/state/deviceId';
-import {z} from '@/lib/zod';
+import * as z from '@/lib/zod';
 import {isIsoMediaFile, readImageSize, sniffImageType} from '@/lib/images/imageType';
 import {SNAPSHOT_PNG_LIMITS} from './png';
 
