@@ -186,5 +186,5 @@ const subscribeToNothing = () => () => {};
 
 function ListTabTitle({title}: {title: string}) {
   const inBrowser = useSyncExternalStore(subscribeToNothing, () => true, () => false);
-  return inBrowser ? <title>{title}</title> : null;
+  return inBrowser ? <title key={title}>{title}</title> : null;
 }
