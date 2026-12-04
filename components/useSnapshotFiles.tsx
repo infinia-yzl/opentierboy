@@ -2,7 +2,6 @@
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {flushSync} from 'react-dom';
-import {usePathname, useRouter} from 'next/navigation';
 import {toast} from 'sonner';
 import {
   AlertDialog,
@@ -14,11 +13,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {useTierContext} from '@/contexts/TierContext';
 import {type SnapshotDeviceImage, useCustomImages} from '@/contexts/CustomImagesContext';
 import {useAddItemsWithUndo, useLinkImageItems} from '@/components/useAddItems';
 import {zenModeIsOn} from '@/components/usePageState';
-import {recordRecentLink} from '@/components/useRecentLinks';
+import type {ListOpener} from '@/components/useOpenList';
+import {useTierContext} from '@/contexts/TierContext';
 import {isIsoMediaFile, sniffImageType} from '@/lib/images/imageType';
 import {linkImageLabels, pastedImageLabel} from '@/lib/images/listImages';
 import {checkImage, type ImageCheckFailure, labelFallback} from '@/lib/images/imageCheck';
@@ -30,6 +29,8 @@ import {
   MAX_LINKS_PER_ADD,
 } from '@/lib/images/droppedLinks';
 import {IMAGE_CHECK_FAILURE_MESSAGES} from '@/lib/images/messages';
+import {hasFiles} from '@/lib/images/transfer';
+import {createNotAddedNotices} from '@/components/notAddedNotices';
 import {readSnapshotFile, SNAPSHOT_PNG_LIMITS} from '@/lib/snapshot';
 import {imageBytesFromDataUrl} from '@/lib/snapshot/dataUrl';
 import {
@@ -124,41 +125,26 @@ export interface UseSnapshotFiles {
   openFileButtonRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-export function useSnapshotFiles(): UseSnapshotFiles {
-  const router = useRouter();
-  const pathname = usePathname();
-  const {tiers, writeLink, shownLink: address} = useTierContext();
+export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
+  const {tiers} = useTierContext();
   const {addDeviceImages, importDeviceImages} = useCustomImages();
   const addItemsWithUndo = useAddItemsWithUndo();
   const linkImageItems = useLinkImageItems();
   const [pending, setPending] = useState<SnapshotToOpen | null>(null);
-  /** True from Open list until the list is in the address (or the opening ends otherwise). */
   const [opening, setOpening] = useState(false);
-  /** Where the opening list goes, and the address it leaves. */
-  const target = useRef<{path: string; state: string; from: string; title: string} | null>(null);
   const openFileButtonRef = useRef<HTMLButtonElement | null>(null);
-  /** True while the dialog asks about a list and while that list opens: files are ignored then. */
-  const busy = useRef(false);
-  /** Files are handled one call at a time, in the order they arrive. */
   const queue = useRef<Promise<void>>(Promise.resolve());
-  /** False once the editor has closed: waiting files are dropped, quietly. */
   const alive = useRef(true);
-  /** True once a link to another page was clicked: waiting files are dropped, quietly. */
   const leaving = useRef(false);
-  /** Counts Back and Forward: files that waited across one are dropped. */
   const historyMoves = useRef(0);
-  /** The names in each "Files not added" message on screen. */
-  const notAddedNames = useRef<Record<NotAddedReason, string[]>>({history: [], list: []});
+  const [notices] = useState(() => createNotAddedNotices<NotAddedReason>());
 
   useEffect(() => {
     alive.current = true;
-    // Next.js moves through history with pushState; only Back and Forward fire popstate.
     const onHistoryMove = () => {
       historyMoves.current += 1;
     };
     window.addEventListener('popstate', onHistoryMove);
-    // A click on a link to another page starts a navigation that the next add would cancel
-    // (Next.js drops a navigation still loading when another starts): stop adding.
     const onLinkClick = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
@@ -174,28 +160,28 @@ export function useSnapshotFiles(): UseSnapshotFiles {
     };
   }, []);
 
-  /** True once the editor closed or is being left: nothing more is added or opened. */
   const gone = useCallback(() => !alive.current || leaving.current, []);
 
-  /** Says which waiting files were not added, and why: one message per reason, growing. */
   const notAdded = useCallback((items: File[] | string[], reason: NotAddedReason) => {
-    const names = notAddedNames.current[reason];
-    names.push(...items.map((item) => (typeof item === 'string' ? item : item.name)));
-    const clear = () => {
-      notAddedNames.current[reason] = [];
-    };
+    const notice = notices.add(reason, items.map((item) => (typeof item === 'string' ? item : item.name)));
+    const close = () => notices.closed(reason, notice.id);
     toast('Files not added', {
-      id: `files-not-added-${reason}`,
-      description: `${NOT_ADDED[reason]} ${names.join(', ')}.`,
-      onDismiss: clear,
-      onAutoClose: clear,
+      id: notice.id,
+      description: `${NOT_ADDED[reason]} ${notice.names.join(', ')}.`,
+      onDismiss: close,
+      onAutoClose: close,
     });
-  }, []);
+  }, [notices]);
 
-  const latest = useRef({tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname, writeLink, address});
+  const latest = useRef({tiers, addDeviceImages, addItemsWithUndo, linkImageItems});
   useEffect(() => {
-    latest.current = {tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname, writeLink, address};
-  }, [tiers, addDeviceImages, addItemsWithUndo, linkImageItems, pathname, writeLink, address]);
+    latest.current = {tiers, addDeviceImages, addItemsWithUndo, linkImageItems};
+  }, [tiers, addDeviceImages, addItemsWithUndo, linkImageItems]);
+
+  useEffect(() => opener.onFinish(() => {
+    setOpening(false);
+    setPending(null);
+  }), [opener]);
 
   const waiters = useRef<(() => void)[]>([]);
   const [waitTick, setWaitTick] = useState(0);
@@ -220,41 +206,34 @@ export function useSnapshotFiles(): UseSnapshotFiles {
     });
     const {items, errors} = await add(images);
     if (gone()) return;
-    // Back or Forward while the images were stored: the list on screen is another version now.
     if (historyMoves.current !== moves) {
       notAdded(files, 'history');
       return;
     }
     if (errors.length > 0) toast.error('Some images could not be added', {description: errors.join(' ')});
     if (items.length === 0) return;
-    // The list may have changed while the images were stored: add them to the latest one.
     flushSync(() => latest.current.addItemsWithUndo(items));
     await untilRendered();
   }, [untilRendered, notAdded, gone]);
 
   const openFiles = useCallback((files: File[]) => {
     if (files.length === 0 || !alive.current) return;
-    // New files: the visitor stays (a click on a link that went nowhere).
     leaving.current = false;
-    if (busy.current) {
+    if (opener.isBusy()) {
       notAdded(files, 'list');
       return;
     }
-    // In turn: quick pastes and drops each get added, in order, and two lists never open at once.
     const moves = historyMoves.current;
     const run = queue.current.then(() => openNow(files));
     queue.current = run.catch(() => undefined);
 
     async function openNow(files: File[]) {
-      // The editor closed or is being left, or Back or Forward showed another version while
-      // these files waited: they are not added (the version they were meant for is not on screen).
       if (gone()) return;
       if (historyMoves.current !== moves) {
         notAdded(files, 'history');
         return;
       }
-      // A list was found in an earlier file and is being asked about or opened.
-      if (busy.current) {
+      if (opener.isBusy()) {
         notAdded(files, 'list');
         return;
       }
@@ -272,7 +251,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
         const check = await checkFile(pictures[0]);
         if (gone()) return;
         if (check.kind === 'snapshot') {
-          busy.current = true;
+          opener.hold();
           setPending(check.snapshot);
           return;
         }
@@ -283,22 +262,13 @@ export function useSnapshotFiles(): UseSnapshotFiles {
       }
       await addAsItems(pictures, moves);
     }
-  }, [addAsItems, notAdded, gone]);
+  }, [addAsItems, notAdded, gone, opener]);
 
-  /**
-   * Adds dropped or pasted image addresses as link images (#107), through the same checks as "From
-   * a link": the address passed checkLinkImageUrl (lib/images/droppedLinks.ts), its image is
-   * loaded once (checkImage), and only an image that loads becomes an item. The visitor chose it,
-   * so its site may load on this page (useLinkImageItems, as "From a link" does). An address that
-   * is not an image (a page, a video) adds nothing and says nothing, as before addresses could be
-   * dropped or pasted; only an image that is too large or has no size gets a message. All the
-   * images of one drop or paste are one change: one Back step.
-   */
   const openLinks = useCallback((found: FoundLinkImages) => {
     if (!alive.current || found.accepted.length === 0) return;
     const names = found.accepted.map((link) => linkImageLabel(link.url, link.displayDomain));
     leaving.current = false;
-    if (busy.current) {
+    if (opener.isBusy()) {
       notAdded(names, 'list');
       return;
     }
@@ -312,7 +282,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
         notAdded(names, 'history');
         return;
       }
-      if (busy.current) {
+      if (opener.isBusy()) {
         notAdded(names, 'list');
         return;
       }
@@ -341,78 +311,42 @@ export function useSnapshotFiles(): UseSnapshotFiles {
       flushSync(() => latest.current.addItemsWithUndo(latest.current.linkImageItems(images)));
       await untilRendered();
     }
-  }, [untilRendered, notAdded, gone]);
-
-  /** Ends the opening: the dialog closes, and files are handled again. */
-  const finishOpening = useCallback(() => {
-    target.current = null;
-    busy.current = false;
-    setOpening(false);
-    setPending(null);
-  }, []);
+  }, [untilRendered, notAdded, gone, opener]);
 
   const openPending = useCallback(async (snapshot: SnapshotToOpen) => {
     setOpening(true);
     const moves = historyMoves.current;
-    /** True when the opening must stop: the visitor left, or went Back or Forward meanwhile. */
     const abandoned = () => {
       if (!alive.current) return true;
       if (!leaving.current && historyMoves.current === moves) return false;
-      finishOpening();
+      opener.finish();
       return true;
     };
     try {
       const {ids, errors} = await importDeviceImages(snapshotImages(snapshot));
-      // Never pull a visitor who left back into the editor, or over a version they went to.
       if (abandoned()) return;
       const state = snapshotLinkAfterImport(snapshot, ids);
       if (snapshotLinkTooLong(state)) {
         toast.error('Could not open the file', {description: SNAPSHOT_MESSAGES.tooLarge});
-        finishOpening();
+        opener.finish();
         return;
       }
       if (errors.length > 0) toast.error('Some images could not be added', {description: errors.join(' ')});
-      const {pathname: here, address} = latest.current;
-      const title = snapshot.list.title ?? '';
-      if (here === snapshot.path && address === state) {
-        recordRecentLink({path: snapshot.path, state, title});
-        finishOpening();
-        return;
-      }
-      target.current = {path: snapshot.path, state, from: `${here}?state=${address}`, title};
-      const href = `${snapshot.path}?state=${state}`;
-      if (snapshot.path === here) {
-        latest.current.writeLink(state);
-      } else {
-        router.push(href);
-      }
+      opener.goToList(snapshot.path, state, snapshot.list.title ?? '');
     } catch {
       if (!alive.current) return;
       toast.error('Could not open the file', {description: SNAPSHOT_MESSAGES.damaged});
-      finishOpening();
+      opener.finish();
     }
-  }, [importDeviceImages, router, finishOpening]);
-
-  useEffect(() => {
-    const opened = target.current;
-    if (!opened) return;
-    if (pathname === opened.path && address === opened.state) {
-      recordRecentLink({path: opened.path, state: opened.state, title: opened.title});
-      finishOpening();
-    } else if (`${pathname}?state=${address}` !== opened.from) {
-      finishOpening();
-    }
-  }, [pathname, address, finishOpening]);
+  }, [importDeviceImages, opener]);
 
   const dialog = (
     <AlertDialog open={pending !== null} onOpenChange={(open) => {
-      // While the list opens, the dialog stays (Escape and Cancel do nothing).
       if (open || opening) return;
       setPending(null);
-      busy.current = false;
+      opener.release();
     }}>
       <AlertDialogContent onCloseAutoFocus={(event) => {
-        // The dialog has no trigger of its own: give focus back to the Add images button.
         event.preventDefault();
         openFileButtonRef.current?.focus();
       }}>
@@ -423,10 +357,8 @@ export function useSnapshotFiles(): UseSnapshotFiles {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          {/* aria-disabled, not disabled: focus stays in the dialog while the list opens. */}
           <AlertDialogCancel aria-disabled={opening}>Cancel</AlertDialogCancel>
           <AlertDialogAction aria-disabled={opening} onClick={(event) => {
-            // The dialog closes once the list is in the address (finishOpening), not now.
             event.preventDefault();
             if (!pending || opening) return;
             void openPending(pending);
@@ -441,10 +373,7 @@ export function useSnapshotFiles(): UseSnapshotFiles {
   return {openFiles, openLinks, dialog, openFileButtonRef};
 }
 
-/** True for a drag or drop that carries files. */
-function carriesFiles(event: DragEvent): boolean {
-  return Array.from(event.dataTransfer?.types ?? []).includes('Files');
-}
+const carriesFiles = (event: DragEvent): boolean => hasFiles(event.dataTransfer);
 
 /** True for a drag or drop that carries files, a link or text: something that may add images. */
 function carriesImagesOrLinks(event: DragEvent): boolean {

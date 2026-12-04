@@ -45,13 +45,19 @@ For contributors and agents: two ways to keep lists on this device, the snapshot
     one change, written into the address at once, so every add is its own Back step, however
     many files wait; the next file waits until the add is on screen. Waiting files are not added
     when Back or Forward shows another version of the list, or while a list file is being asked
-    about or opened: a "Files not added" message names them. When the visitor leaves the editor
+    about or opened: a "Files not added" message names them. While that message is open, later
+    refused files join it; once it closes, the next one is a new message with a new random id
+    (`components/notAddedNotices.ts`, through `components/toastIds.ts`, which the tips and
+    "Saving changes" use too), so the toast library never mixes it up with the closing
+    one. When the visitor leaves the editor
     (a click on a link to another page), waiting files are dropped quietly, so no later add
     cancels that navigation. New files after the click are added, and the visitor stays.
   - A file with a list asks "Open the list in this file? Your current list stays one Back step
     away." Open list goes to the list with one new history entry: a list of this page opens in
     place (one write through the write line of `docs/reference/link-format.md`, no request), a
-    list of another template path is another page (`router.push`). The dialog stays open,
+    list of another template path is another page (`router.push`). The item extractor's new
+    list opens the same way: both go through one opener (`components/useOpenList.ts`), so only
+    one list opens at a time. The dialog stays open,
     saying "Opening the list…", until the screen shows the list: nothing can change the list meanwhile, so no change cancels a navigation. Back or
     Forward during the opening ends it, and leaving the editor ends it without bringing the
     visitor back.
