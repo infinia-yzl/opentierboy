@@ -46,8 +46,8 @@ test.describe('link images', () => {
       await tierList.linkImages.addItemFromLink('https://i.imgur.com/red.png', 'Red square');
 
       await expect(tierList.itemsIn(tierList.unranked)).toHaveText(['Red square']);
-      await expect.poll(() => tierList.itemImageHasLoaded('Red square')).toBe(true);
       await expect(tierList.toast('Items Added')).toBeVisible();
+      await expect.poll(() => tierList.itemImageHasLoaded('Red square')).toBe(true);
       await expect(tierList.item('Red square')).toHaveAccessibleDescription(/Image from i\.imgur\.com/);
       await expect.poll(() => tierList.linkImages.itemImageSite('Red square')).toBe('Image from i.imgur.com');
       expect(site.requests.every((url) => url === 'https://i.imgur.com/red.png')).toBe(true);
@@ -161,8 +161,8 @@ test.describe('link images', () => {
       await tierList.linkImages.dropText({uriList: 'https://i.imgur.com/red.png', plain: 'https://i.imgur.com/red.png'});
 
       await expect(tierList.itemsIn(tierList.unranked)).toHaveText(['red']);
-      await expect.poll(() => tierList.itemImageHasLoaded('red')).toBe(true);
       await expect(tierList.toast('Items Added')).toBeVisible();
+      await expect.poll(() => tierList.itemImageHasLoaded('red')).toBe(true);
       await expect.poll(newEntries).toBe(1);
       expect(JSON.stringify(v3LinkJson(page.url()))).toContain('{"u":"https://i.imgur.com/red.png","c":"red"}');
     });
