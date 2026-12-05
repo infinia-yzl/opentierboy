@@ -64,7 +64,7 @@ test.describe('security', () => {
       expect(await cspViolations()).toEqual([]);
     });
 
-    test('writes no CSP violation report when the user draws a note and clicks Share as link', async ({tierList, cspViolations}) => {
+    test('writes no CSP violation report when the user draws a note and chooses Copy link', async ({tierList, cspViolations}) => {
       await tierList.share.readCopiedText();
       await tierList.scribble.gotoWithScribble('/rank/overwatch/tank', rankingState('image-overwatch', {S: ['Mauga']}));
       await tierList.scribble.drawNoteAndWaitForInk(tierList.item('Mauga'), 1);
@@ -95,7 +95,7 @@ test.describe('security', () => {
       expect(await cspViolations()).toEqual([]);
     });
 
-    test('writes no CSP violation report when the share panel draws a Freeze Frame with a link image and a device image', async ({tierList, page, cspViolations}) => {
+    test('writes no CSP violation report when the Share button draws an image with a link image and a device image', async ({tierList, page, cspViolations}) => {
       await serveImageSite(page, 'i.imgur.com');
       const state = v3State({t: 'CSP', tp: 3, r: [
         ['S', [packageItemId('image-overwatch', 'Mauga'), {u: 'https://i.imgur.com/red.png', c: 'Link image'}]],
@@ -108,7 +108,7 @@ test.describe('security', () => {
 
       await tierList.share.capturePreview();
 
-      await expect(tierList.share.capturedImage).toBeVisible();
+      await expect(tierList.share.sharedImage).toBeVisible();
       expect(await cspViolations()).toEqual([]);
     });
   });

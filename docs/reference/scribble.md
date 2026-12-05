@@ -17,7 +17,7 @@ reload, Back and Forward read it. Link previews and Freeze Frame files hold no i
 - The pen controls: `components/ScribbleControls.tsx`. The toggle is in `components/ZenBar.tsx`.
 - The store: `components/useScribble.ts`: the pen (on or off, its colour) in memory, and the
   notes read from the address. The icon: `components/ScribbleIcon.tsx`.
-- The notice for ink that cannot be read: `components/InkNotice.tsx`. The Share panel's group:
+- The notice for ink that cannot be read: `components/InkNotice.tsx`. Copy link:
   `components/ShareButton.tsx`.
 
 ## What people see
@@ -171,7 +171,7 @@ is `format`.
 and a small step may be written in the wide form, so many texts decode to the same notes. That
 is harmless, because the app never passes the text on. From a value, only numbers (into SVG
 path data) and one of the three colours reach the page; an item id is compared with the ids of
-the list and never rendered. The value that the app shares (Share as link) and writes to the address and the history is always `encodeInk` of the decoded notes
+the list and never rendered. The value that the app shares (Copy link) and writes to the address and the history is always `encodeInk` of the decoded notes
 (`inkOfAddress` in `lib/scribble/ink.ts`): `1.` and characters from `A-Z a-z 0-9 + - $`. The
 text of the link itself is used for two things: to compare, and to count the length of the
 address. Opening a link never rewrites the address.
@@ -185,7 +185,7 @@ supply, can break links people already shared: never lower them.
 "The scribbles in this link could not be shown." (`InkNotice`, where the notice "Images from
 other sites" shows; hidden in Zen). The address keeps the value until the person changes
 something: a change to the list or a label setting writes the address without it, and a new
-stroke replaces it. The Share panel treats such a list as a list without scribbles.
+stroke replaces it. Copy link treats such a list as a list without scribbles.
 
 ### Lengths
 
@@ -251,15 +251,15 @@ stroke keeps the newest list, also while earlier writes wait.
   stroke past the line's budget, or a stroke whose write the browser refused, shows on screen at
   once and waits in the line with the toast "Saving changes", like a change to the list. It is
   written when the window has room, in order with the other waiting writes. Turning the pen off
-  and opening the Share panel write nothing: the Share panel shares what the screen shows. When
+  and sharing write nothing: the Share button shares what the screen shows. When
   the page becomes hidden, the line writes the newest list and ink at once. Back while a stroke
   waits drops it with the newest entry of the line, and Forward brings back what was written.
 
 ## Share
 
-- **Share as link** copies the link of the list with the ink value of the address when the list
-  has scribbles, and without `ink=` when it has none. The Share panel has no switch for
-  scribbles. The Freeze Frame picture does not show scribbles.
+- **Copy link** (in the Share menu) copies the link of the list with the ink value of the
+  address when the list has scribbles, and without `ink=` when it has none. There is no switch
+  for scribbles. The shared image does not show scribbles.
 
 
 ## Model-based tests

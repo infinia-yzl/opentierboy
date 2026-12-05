@@ -10,7 +10,7 @@ import {appearanceModel} from './appearance';
 import {magicBorderModel} from './magic-border';
 import {recentlyViewedModel} from './recently-viewed';
 import {keyboardDragModel} from './keyboard-drag';
-import {sharePanelModel} from './share-panel';
+import {shareButtonModel} from './share-button';
 import {snapshotFilesModel} from './snapshot-files';
 import {deviceImagesModel} from './device-images';
 import {freezeFrameLoadModel} from './freeze-frame-load';
@@ -39,7 +39,7 @@ export const MACHINE_MODELS: readonly MachineModel[] = Object.freeze([
   magicBorderModel,
   recentlyViewedModel,
   keyboardDragModel,
-  sharePanelModel,
+  shareButtonModel,
   snapshotFilesModel,
   deviceImagesModel,
   freezeFrameLoadModel,

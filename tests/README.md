@@ -83,7 +83,7 @@ tests/
   of inputs, each group's `describe` names the function and the group:
   `extractSnapshotText with bad files`.
 - **End-to-end tests** have one file per UI area or route. Each file has one top-level
-  `describe`, named after its area in lower case (`drag and drop`, `share panel`). A nested
+  `describe`, named after its area in lower case (`drag and drop`, `share button`). A nested
   `describe` names a part of that area as a noun phrase (`keyboard`, `touch`, `Known bugs`).
   The areas:
 
@@ -95,7 +95,7 @@ tests/
   | `editor-items` | adding, removing and resetting items; unknown items |
   | `drag-and-drop` | moving items and rows by mouse, keyboard and touch; announcements |
   | `history` | Back and Forward, and the history entries each change adds |
-  | `share-panel` | the Share panel: its picture and size, Share as link and the link it copies, with and without scribbles |
+  | `share-button` | the Share button and its menu: the remembered choice, the toasts, Copy link and the link it copies, with and without scribbles |
   | `snapshot-files` | Freeze Frame: drawing, Save, and opening files |
   | `link-images` | images from web addresses, and consent for other sites |
   | `device-images` | uploaded and pasted pictures kept in this browser |
@@ -146,7 +146,7 @@ own page object, reached through a property of `TierListPage`, also on a visitor
 | `tierList.linkImages` | `link-images.ts` | the "From a link" dialog, dropped or pasted addresses, the notice about other sites |
 | `tierList.deviceImages` | `device-images.ts` | the "From your device" dialog, pasted pictures, the device image store |
 | `tierList.files` | `snapshot-files.ts` | opening snapshot files, the dialog "Open the list in this file?" |
-| `tierList.share` | `share-panel.ts` | the share panel and Freeze Frame |
+| `tierList.share` | `share-panel.ts` | the Share button, its menu and toasts, and Freeze Frame |
 | `tierList.zen` | `zen.ts` | the Zen bar, the ranking order, the item up next and the queue, the creator layouts |
 | `tierList.scribble` | `scribble.ts` | the button "Scribble", the pen controls, drawing with the mouse, the ink layer and its notes, the ink value of the address, a refused ink write (`prepareInkWriteRefusals`, `refuseNextInkWrite`), a lower write limit (`setInkWriteLimit`) |
 | `tierList.magicBorder` | `magic-border.ts` | the strip around the ranked rows: its box on the page, the list that a screenshot of it reads as, and what the reader of the app finds in a screenshot of the whole page |
@@ -246,28 +246,27 @@ them, and it does not check how they do it.
   (`goBackNow` is the one exception, for a test that presses Back right after a change). After
   that, each step waits for its own outcome, as a person would look for it: the drag announcer
   and the tile in its row after a drop, the new address after a change, the toast, the dialog
-  open or closed, the item in the tray, the link image as a picture or a label tile, the captured
-  picture in the share panel. A step that acts while the page still works, on purpose (two quick
+  open or closed, the item in the tray, the link image as a picture or a label tile, the toast of
+  the Share button. A step that acts while the page still works, on purpose (two quick
   moves), does not wait in between. Where a step changes nothing on purpose (a paste into a text
   box), the test follows it with a step that does change something: files and addresses are
   handled in turn, so the outcome of the second one shows that the first added nothing. A page
   that may crash opens with `gotoPageThatMayCrash`.
 - **Toasts are found in the region named "Notifications"** (`toasts(page)`), and a step that
   shows a toast waits for its own new toast (`expectOneNewToast`).
-- **A capture step follows the drawing's steps.** The Share panel draws its picture by itself
-  when it opens: it prepares the list card (its fonts and images load or fail), draws it, has the
-  browser encode the picture, then puts the picture in the panel (`docs/reference/snapshot-files.md`,
-  "How Freeze Frame takes the picture"). While it draws, the panel lists the three steps in a list
-  named "Capture steps" in the place of the picture: a finished step reads "Done", and the running
-  one is the current step (`aria-current="step"`). `share.capturePreview` opens the panel, waits
-  until a picture is in the panel and the step list is gone, and then, for a size other than the
-  one chosen, chooses it and waits for the new picture. Each read takes the picture and the steps
-  together, and a failure reports the last read the page answered before the wait ended. A test of
-  a state in between holds what the drawing waits for, opens the panel, then releases it: the fonts
-  or the wordmark of the list card (`share.holdListCardFonts`, `share.holdListCardWordmark`), or
-  the picture encoder (`share.holdPictureEncoder` before the page opens, then
-  `share.untilEncoderAsked` around the step that starts a drawing, and `share.releasePictureEncoder`).
-  The encoder gate holds only the picture of that drawing: Save encodes its pictures as ever.
+- **A share step waits for its toast.** The Share button draws the image after the click: it
+  prepares the list card (its fonts and images load or fail), draws it and has the browser encode
+  it (`docs/reference/snapshot-files.md`, "How Freeze Frame takes the picture"). The button is
+  busy (`aria-busy`) until the action ends. `share.capturePreview` chooses a size in the menu and
+  waits for its own new toast "Image copied" with that size; `share.downloadCapturedImage` chooses
+  Save image and waits for the download. Both go through the menu, so they do not depend on the
+  remembered choice. `share.allowClipboard` lets the page write to the clipboard: Chromium grants
+  it, and the other browsers get a stand-in clipboard on the page. A test of a state in between
+  holds what the drawing waits for, clicks, then releases it: the fonts or the wordmark of the
+  list card (`share.holdListCardFonts`, `share.holdListCardWordmark`), or the picture encoder
+  (`share.holdPictureEncoder` before the page opens, then `share.untilEncoderAsked` around the
+  click, and `share.releasePictureEncoder`). The encoder gate holds only the image of that
+  drawing: Save encodes its images as ever.
 - **Page errors fail the test.** The `pageErrors` fixture collects uncaught errors from every
   page the test opens, visitors included, and fails on any that is not in `BENIGN_PAGE_ERRORS`
   (`tests/support/machines.ts`) or in `test.use({allowedPageErrors})`.
@@ -480,8 +479,7 @@ disagree, and its error lists every step with the machine's state.
     site that answers or fails), the machine has a waiting state and an event named after what
     the outside world does: `HOME_ANSWERS`, `IMAGE_SITE_ANSWERS`, `IMAGE_SITE_FAILS`. The test
     makes it happen at that step: it holds the server's answers and releases them
-    (`holdTripHome`), or holds the image site, or the browser's picture encoder
-    (`ENCODER_ANSWERS` in the Share panel's machine). The waiting state's check asserts what the page
+    (`holdTripHome`), or holds the image site. The waiting state's check asserts what the page
     shows while it waits, such as "Checking the image…" on the dialog's button.
   - **A toast** shows in the state after the step that shows it. The next event closes it
     (`CLOSE_TOAST`) or presses its Undo. An event that the page ignores is sent only where no

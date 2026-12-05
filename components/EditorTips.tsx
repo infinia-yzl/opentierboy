@@ -159,7 +159,7 @@ interface ToastTip {
 const TOAST_TIPS: Partial<Record<TipId, ToastTip>> = {
   'link-save': {
     title: "Your list lives in this page's address",
-    description: 'Bookmark this page, or press Share to copy its link. Back undoes a change.',
+    description: 'Bookmark this page, or copy its link from the Share menu. Back undoes a change.',
     action: {label: 'Share', onClick: openSharePanel},
   },
   'device-images': {

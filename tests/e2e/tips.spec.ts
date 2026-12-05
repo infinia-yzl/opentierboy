@@ -121,7 +121,7 @@ test.describe('tips', () => {
       await tierList.drag.dragItemToTier('Mauga', 'S');
 
       await expect(tips.linkSaveToast).toContainText(LINK_SAVE_TITLE);
-      await expect(tips.linkSaveToast).toContainText('Bookmark this page, or press Share to copy its link. Back undoes a change.');
+      await expect(tips.linkSaveToast).toContainText('Bookmark this page, or copy its link from the Share menu. Back undoes a change.');
       await expect.poll(() => tips.ringOf(tips.shareButton)).not.toBe(plain);
       await expect(tips.firstDrag).toBeHidden();
 
@@ -129,14 +129,15 @@ test.describe('tips', () => {
       await expect.poll(() => tips.ringOf(tips.shareButton)).toBe(plain);
     });
 
-    test('renders the share panel when the user presses Share in the toast', async ({tierList}) => {
+    test('renders the share menu when the user presses Share in the toast', async ({tierList}) => {
       const tips = new Tips(tierList.page);
       await tierList.goto(TANKS);
       await tierList.drag.dragItemToTier('Mauga', 'S');
 
       await tips.linkSaveToast.getByRole('button', {name: 'Share', exact: true}).click();
 
-      await expect(tierList.share.sharePanel).toBeVisible();
+      await expect(tierList.share.menu).toBeVisible();
+      await expect(tierList.share.menuItem('Copy link')).toBeVisible();
       await expect(tips.linkSaveToast).toBeHidden();
     });
 

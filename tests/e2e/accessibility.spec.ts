@@ -65,13 +65,13 @@ const SCANS: readonly Scan[] = [
     await tierList.extractor.choosePicture(picturePng('heroes.png', gridPng()));
     await tierList.extractor.openNames();
   })},
-  {name: 'the share panel', by: 'user', phone: true, open: onSharedList(({tierList}) => tierList.share.openSharePanel())},
+  {name: 'the share menu', by: 'user', phone: true, open: onSharedList(({tierList}) => tierList.share.openMenu())},
   {name: 'the editor with the scribbles of a link', by: 'page', phone: true, open: ({tierList}) => tierList.scribble.gotoWithInk(TANKS, SHARED_LIST, INK)},
   {name: 'the editor with scribbles that cannot be read', by: 'page', phone: true, open: async ({tierList}) => {
     await tierList.scribble.gotoWithInk(TANKS, SHARED_LIST, '1.this-is-not-ink');
     await expect(tierList.scribble.inkNotice).toBeVisible();
   }},
-  {name: 'the share panel of a list with scribbles', by: 'user', phone: true, open: async ({tierList}) => {
+  {name: 'the toast after Share on a list with scribbles', by: 'user', phone: true, open: async ({tierList}) => {
     await tierList.scribble.gotoWithInk(TANKS, SHARED_LIST, INK);
     await tierList.share.capturePreview();
   }},

@@ -6,7 +6,7 @@ import {type PictureReading, type StripLook, type StripReading, registryItemNumb
 import registry from '../../image-registry.lock.json';
 import {findCentredStripInPicture, findStripInPicture, pictureSize, readStripInPixels} from '../support/strip-pictures';
 import {PNG} from 'pngjs';
-import {expectOneNewToast} from './toasts';
+import {expectOneNewToast, untilToastGone} from './toasts';
 import type {TierListPage} from './tier-list-page';
 
 export class SharePanel {
@@ -18,110 +18,150 @@ export class SharePanel {
     this.page = tierList.page;
   }
 
-  get sharePanel(): Locator {
-    return this.page.getByRole('dialog').filter({
-      has: this.page.getByRole('heading', {name: 'Share', exact: true}),
+  get shareGroup(): Locator {
+    return this.page.getByRole('group', {name: 'Share', exact: true});
+  }
+
+  get mainButton(): Locator {
+    return this.shareGroup.getByRole('button', {name: /^(Share|Save image|Copy link)$/});
+  }
+
+  get moreButton(): Locator {
+    return this.shareGroup.getByRole('button', {name: 'More ways to share', exact: true});
+  }
+
+  get menu(): Locator {
+    return this.page.getByRole('menu');
+  }
+
+  menuItem(name: ShareMenuItem): Locator {
+    return this.menu.getByRole('menuitemradio', {name: new RegExp(`^${name}`)});
+  }
+
+  get moreOptionsButton(): Locator {
+    return this.page.getByRole('region', {name: /^Notifications\b/}).getByRole('button', {name: 'More options'});
+  }
+
+  async openMenu() {
+    await this.moreButton.click();
+    await expect(this.menu).toBeVisible();
+  }
+
+  async closeMenu() {
+    await this.page.keyboard.press('Escape');
+    await expect(this.menu).toBeHidden();
+  }
+
+  async chooseInMenu(name: ShareMenuItem) {
+    if (!(await this.menu.isVisible())) await this.openMenu();
+    await this.menuItem(name).click();
+    await expect(this.menu).toBeHidden();
+  }
+
+  async untilShareToastsGone() {
+    await untilToastGone(this.page.getByRole('region', {name: /^Notifications\b/}).getByRole('listitem')
+      .filter({hasText: /^(Image copied|Image saved|Link copied)/}));
+  }
+
+  async forgetShareChoice() {
+    await this.page.evaluate(() => localStorage.removeItem('otb-share'));
+    await this.tierList.reload();
+  }
+
+  async allowClipboard() {
+    const context = this.page.context();
+    if (context.browser()?.browserType().name() === 'chromium') {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      return;
+    }
+    await this.page.evaluate(() => {
+      const copied = window as unknown as {__otbCopiedText?: string; __otbCopiedImages?: number};
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            copied.__otbCopiedText = text;
+          },
+          write: async (items: ClipboardItem[]) => {
+            await Promise.all(items.map((item) => item.getType('image/png')));
+            copied.__otbCopiedImages = (copied.__otbCopiedImages ?? 0) + 1;
+          },
+          readText: async () => copied.__otbCopiedText ?? '',
+        },
+      });
     });
   }
 
-  get capturedImage(): Locator {
-    return this.sharePanel.getByRole('img', {name: 'Freeze Frame picture'});
-  }
-
-  get sizeButton(): Locator {
-    return this.sharePanel.getByRole('button', {name: /^Picture size: /});
-  }
-
-  sizeOption(size: PictureSize): Locator {
-    return this.page.getByRole('menuitemradio', {name: new RegExp(`^${size}`)});
-  }
-
-  get copyPictureButton(): Locator {
-    return this.sharePanel.getByRole('button', {name: /^(Copy picture|Copied)$/});
-  }
-
-  get downloadButton(): Locator {
-    return this.sharePanel.getByRole('button', {name: 'Save', exact: true});
-  }
-
-  get shareAsLinkButton(): Locator {
-    return this.sharePanel.getByRole('button', {name: 'Share as link', exact: true});
-  }
-
-  get captureSteps(): Locator {
-    return this.sharePanel.getByRole('list', {name: 'Capture steps'});
-  }
-
-  get captureStepRows(): Locator {
-    return this.captureSteps.getByRole('listitem');
-  }
-
-  captureStep(name: CaptureStepName): Locator {
-    return this.captureStepRows.filter({hasText: name});
-  }
-
-  async openSharePanel() {
-    await this.tierList.shareButton.click();
-    await expect(this.sharePanel).toBeVisible();
-  }
-
-  async chooseSize(size: PictureSize) {
-    await this.sizeButton.click();
-    await this.sizeOption(size).click();
-    await expect(this.sizeButton).toHaveAccessibleName(`Picture size: ${size}`);
-  }
-
-  async capturePreview(size?: PictureSize) {
-    if (!(await this.sharePanel.isVisible())) await this.openSharePanel();
-    await this.untilPictureDrawn();
-    if (size && size !== await this.chosenSize()) {
-      const before = await this.pictureSource();
-      await this.chooseSize(size);
-      await this.untilPictureDrawn(before);
+  async readCopiedText() {
+    const context = this.page.context();
+    if (context.browser()?.browserType().name() === 'chromium') {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      return;
     }
+    await this.page.addInitScript(() => {
+      const copied = window as unknown as {__otbCopiedText?: string; __otbCopiedImages?: number};
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            copied.__otbCopiedText = text;
+          },
+          write: async (items: ClipboardItem[]) => {
+            await Promise.all(items.map((item) => item.getType('image/png')));
+            copied.__otbCopiedImages = (copied.__otbCopiedImages ?? 0) + 1;
+          },
+          readText: async () => copied.__otbCopiedText ?? '',
+        },
+      });
+    });
   }
 
-  async captureInOpenPanel() {
-    await this.untilPictureDrawn();
+  async clipboardText(): Promise<string> {
+    return this.page.evaluate(async () => {
+      const copied = (window as unknown as {__otbCopiedText?: string}).__otbCopiedText;
+      return copied ?? navigator.clipboard.readText();
+    });
   }
 
-  private async chosenSize(): Promise<string> {
-    const name = await this.sizeButton.textContent();
-    return (name ?? '').replace('Picture size: ', '').trim();
+  async emptyClipboard() {
+    await this.page.evaluate(() => navigator.clipboard.writeText(''));
   }
 
-  private async pictureSource(): Promise<string | null> {
-    return (await this.captureState()).picture;
+  shareToast(title: ShareToastTitle): Locator {
+    return this.tierList.toast(title);
   }
 
-  private captureState(): Promise<CaptureState> {
-    return this.capturedImage.or(this.captureStepRows).evaluateAll((elements) => ({
-      picture: elements.find((element) => element instanceof HTMLImageElement)?.getAttribute('src') ?? null,
-      steps: elements.filter((element) => element instanceof HTMLLIElement).map((row) => (row.textContent ?? '').replace(/\s+/g, ' ').trim()),
-    }));
+  get sharedImage(): Locator {
+    return this.page.getByRole('region', {name: /^Notifications\b/}).getByRole('img', {name: 'The shared image'});
   }
 
-  private async untilPictureDrawn(before: string | null = null) {
-    let last: CaptureState | null = null;
-    try {
-      await expect.poll(async () => {
-        last = await this.captureState();
-        return last.picture !== null && last.picture !== before && last.steps.length === 0;
-      }, {message: 'the share panel should show a newly drawn picture'}).toBe(true);
-    } catch (error) {
-      const state = last as CaptureState | null;
-      const seen = state === null
-        ? 'The page answered no read before the wait ended.'
-        : `The last read of the page before the wait ended: capture steps: ${state.steps.join(', ') || 'none'}, ${state.picture === null ? 'no picture' : 'a picture'} in the share panel.`;
-      throw new Error(`${(error as Error).message}\n${seen}`);
-    }
-    await expect(this.downloadButton).toBeEnabled();
+  async capturePreview(size: PictureSize = 'Whole list') {
+    await this.allowClipboard();
+    await expectOneNewToast(this.page, () => this.chooseInMenu(size), 'Image copied');
+    await expect(this.shareToast('Image copied')).toContainText(size);
+  }
+
+  async shareWithMainButton(title: ShareToastTitle) {
+    await this.allowClipboard();
+    await expectOneNewToast(this.page, () => this.mainButton.click(), title);
+  }
+
+  async shareAsLink() {
+    await this.allowClipboard();
+    await expectOneNewToast(this.page, () => this.chooseInMenu('Copy link'), 'Link copied');
+  }
+
+  get linkToast(): Locator {
+    return this.shareToast('Link copied');
+  }
+
+  async copiedLink(): Promise<string> {
+    return this.clipboardText();
   }
 
   async downloadCapturedImage(): Promise<{name: string; buffer: Buffer}> {
-    await expect(this.downloadButton).toBeEnabled();
     const download = this.page.waitForEvent('download');
-    await this.downloadButton.click();
+    await this.chooseInMenu('Save image');
     const file = await download;
     return {name: file.suggestedFilename(), buffer: await fs.readFile(await file.path())};
   }
@@ -157,63 +197,13 @@ export class SharePanel {
   }
 
   async downloadCapturedImageWithoutList(): Promise<{name: string; buffer: Buffer}> {
-    await expect(this.downloadButton).toBeEnabled();
-    await this.downloadButton.click();
+    await this.chooseInMenu('Save image');
     const offer = this.tierList.toast('This list is too large to keep in the picture');
     await expect(offer).toContainText('Download the picture without the list?');
     const download = this.page.waitForEvent('download');
     await offer.getByRole('button', {name: 'Download picture'}).click();
     const file = await download;
     return {name: file.suggestedFilename(), buffer: await fs.readFile(await file.path())};
-  }
-
-  async readCopiedText() {
-    const context = this.page.context();
-    if (context.browser()?.browserType().name() === 'chromium') {
-      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-      return;
-    }
-    await this.page.addInitScript(() => {
-      const copied = window as unknown as {__otbCopiedText?: string};
-      Object.defineProperty(navigator, 'clipboard', {
-        configurable: true,
-        value: {
-          ...navigator.clipboard,
-          writeText: async (text: string) => {
-            copied.__otbCopiedText = text;
-          },
-          write: async () => undefined,
-        },
-      });
-    });
-  }
-
-  async clipboardText(): Promise<string> {
-    return this.page.evaluate(async () => {
-      const copied = (window as unknown as {__otbCopiedText?: string}).__otbCopiedText;
-      return copied ?? navigator.clipboard.readText();
-    });
-  }
-
-  async emptyClipboard() {
-    await this.page.evaluate(() => navigator.clipboard.writeText(''));
-  }
-
-  async shareAsLink() {
-    if (!(await this.sharePanel.isVisible())) await this.openSharePanel();
-    await this.shareAsLinkInOpenPanel();
-  }
-
-  async shareAsLinkInOpenPanel() {
-    await expectOneNewToast(this.page, () => this.shareAsLinkButton.click(), 'Link copied');
-  }
-
-  get linkToast(): Locator {
-    return this.tierList.toast('Link copied');
-  }
-
-  async copiedLink(): Promise<string> {
-    return this.clipboardText();
   }
 
   private async holdRequests(urls: RegExp): Promise<HeldRequests> {
@@ -274,26 +264,11 @@ export class SharePanel {
   }
 
   async untilEncoderAsked(start: () => Promise<void>) {
-    await this.setHoldNextPicture(true);
+    await this.page.evaluate(() => {
+      (window as unknown as {__otbHoldNextPicture?: boolean}).__otbHoldNextPicture = true;
+    });
     await start();
     await expect.poll(() => this.heldPictures(), {message: 'the drawing should ask the encoder for its picture'}).toBe(1);
-  }
-
-  async openSharePanelHoldingDrawing() {
-    const before = await this.heldPictures();
-    await this.setHoldNextPicture(true);
-    await this.openSharePanel();
-    await expect(this.capturedImage.or(this.captureSteps)).toBeVisible();
-    if (before === 0 && await this.captureSteps.isVisible()) {
-      await expect.poll(() => this.heldPictures(), {message: 'the drawing should ask the encoder for its picture'}).toBe(1);
-    }
-    await this.setHoldNextPicture(false);
-  }
-
-  private async setHoldNextPicture(hold: boolean) {
-    await this.page.evaluate((value) => {
-      (window as unknown as {__otbHoldNextPicture?: boolean}).__otbHoldNextPicture = value;
-    }, hold);
   }
 
   async releasePictureEncoder() {
@@ -301,11 +276,6 @@ export class SharePanel {
       const gate = window as unknown as {__otbHeldPictures?: Array<() => void>};
       gate.__otbHeldPictures?.splice(0).forEach((encode) => encode());
     });
-  }
-
-  async releasePictureEncoderUntilDrawn() {
-    await this.releasePictureEncoder();
-    await this.untilPictureDrawn();
   }
 
   async tileColorsOnScreen(itemName: string): Promise<{box: Box; colors: number}> {
@@ -321,14 +291,16 @@ export class SharePanel {
   }
 
   async capturedCardTileColors(): Promise<number> {
-    const src = await this.capturedImage.evaluate((img: HTMLImageElement) => img.currentSrc);
+    const src = await this.capturedPicture();
     const {padding, labelWidth, tileMax, width} = LIST_CARD;
     return this.page.evaluate(countColors, {src, column: {x: padding.x + labelWidth, y: 0, width: tileMax, height: tileMax}, cardWidth: width});
   }
 
   async capturedImageDetails(): Promise<CapturedImage> {
-    await expect(this.capturedImage).toBeVisible();
-    const details = await this.capturedImage.evaluate(async (img: HTMLImageElement) => {
+    const src = await this.capturedPicture();
+    return this.page.evaluate(async (pictureSource: string) => {
+      const img = new Image();
+      img.src = pictureSource;
       await img.decode();
       const size = 64;
       const small = document.createElement('canvas');
@@ -356,8 +328,7 @@ export class SharePanel {
         distinctColors: colors.size,
         cornerBrightness: Math.round(0.299 * red + 0.587 * green + 0.114 * blue),
       };
-    });
-    return details;
+    }, src);
   }
 
   async capturedPicture(): Promise<string> {
@@ -369,21 +340,6 @@ export class SharePanel {
     const picture = await this.capturedPicture();
     return this.page.evaluate(differenceBetween, {first: picture, second: otherPicture});
   }
-
-  async closeSharePanelWithShareButton() {
-    await this.tierList.shareButton.click();
-    await expect(this.sharePanel).toBeHidden();
-  }
-
-  async clickOutsideSharePanel() {
-    await this.tierList.unranked.getByRole('heading', {level: 2}).click();
-    await expect(this.sharePanel).toBeHidden();
-  }
-
-  async closeSharePanelWithEscape() {
-    await this.tierList.pressEscapeOnList();
-    await expect(this.sharePanel).toBeHidden();
-  }
 }
 
 const LIST_CARD_FONTS = /\/_next\/static\/media\/[^/]+\.woff2$/;
@@ -394,16 +350,11 @@ export interface HeldRequests {
   release: () => Promise<void>;
 }
 
-interface CaptureState {
-  picture: string | null;
-  steps: string[];
-}
-
-export const CAPTURE_STEP_NAMES = ['Loading images', 'Drawing the image', 'Saving the image'] as const;
-
-export type CaptureStepName = typeof CAPTURE_STEP_NAMES[number];
-
 export type PictureSize = 'Whole list' | 'YouTube and X' | 'Square post' | 'Instagram';
+
+export type ShareMenuItem = PictureSize | 'Save image' | 'Copy link';
+
+export type ShareToastTitle = 'Image copied' | 'Image saved' | 'Link copied';
 
 export interface PictureDifference {
   sizes: string;

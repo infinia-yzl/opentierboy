@@ -861,7 +861,6 @@ test.describe('scribble', () => {
       const payload = JSON.parse(snapshotTextOf(file.buffer) ?? 'null') as Record<string, unknown>;
       expect(Object.keys(payload).sort()).toEqual(['images', 'path', 'state', 'version']);
       expect(JSON.stringify(payload)).not.toContain(TWO_NOTES);
-      await tierList.share.closeSharePanelWithShareButton();
       await tierList.drag.dragItemToTier('Mauga', 'B');
       expect(scribble.inkInAddress()).toBe(TWO_NOTES);
 
@@ -1157,7 +1156,6 @@ test.describe('scribble', () => {
       await tierList.goto(TANKS, LIST);
       await tierList.share.capturePreview();
       const file = await tierList.share.downloadCapturedImage();
-      await tierList.share.closeSharePanelWithShareButton();
       await tierList.drag.dragItemToTier('Winston', 'B');
       await tierList.zen.setZenMode(true);
       await scribble.setScribble(true);

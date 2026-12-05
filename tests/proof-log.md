@@ -361,16 +361,16 @@ Each row below is one changed line of the app, with a production build and the w
 | toast | :23 `'thisBrowser.noImages'` toast false -> true | RED | 0 steps: "Items Added" toast not found |
 | toast (opposite direction) | :24 `'thisBrowser.redAdded'` toast true -> false | GREEN | Open. The check asserts a toast where the model expects one. Where the model expects none it asserts nothing, since a toast of an earlier step can still show. |
 
-## share-panel
+## share-button
 
-Recorded on 2026-12-05, against the commit that rebuilds the Share panel around the picture. The machine and its model were written again, so the rows of the earlier model are gone.
+Recorded on 2026-12-05, against the commit that turns Share into one button with a menu. The machine replaces the Share panel's, so the rows of the panel's model are gone.
 
 | Field | Edit | Result | First failing message, or note |
 |---|---|---|---|
-| panel (drawing, ready) | share-panel.ts:21 `panel.open` -> `'ready'` and `'drawing'` swapped | RED | 1 step: "Freeze Frame picture" image not visible |
-| panel (closed) | :21 a closed panel reported as `'ready'` | RED | 0 steps: "Freeze Frame picture" image not visible |
-| panel (open) | :21 every panel reported as `'closed'` | RED | 1 step: the Share panel expected hidden, got visible |
-| deviceImages | :22 `deviceImages: now` -> `0` | RED | 12 steps: Unranked count expected 13, got 14 |
+| button | share-button.ts:19 youtube `button: 'Share'` -> `'Copy link'` | RED | 4 steps: button expected "Copy link", got "Share" |
+| ticked | :20 saveWholeList `ticked: 'Save image'` -> `'Whole list'` | RED | 8 steps: "Whole list" `aria-checked` expected "true", got "false" |
+| size (save) | :21 saveYoutube `size: 'YouTube and X'` -> `'Whole list'` | RED | 18 steps: toast "Image saved" expected to contain "Whole list" |
+| size (copy) | :19 youtube `size: 'YouTube and X'` -> `'Whole list'` | RED | 4 steps: toast "Image copied" expected to contain "Whole list" |
 
 ## shared-link
 
