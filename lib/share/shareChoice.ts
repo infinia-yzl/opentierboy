@@ -26,10 +26,10 @@ export interface ImageSizeInfo {
 const resolutionOf = (name: PictureFrameName) => `${PICTURE_FRAMES[name].width} × ${PICTURE_FRAMES[name].height}`;
 
 export const IMAGE_SIZE_INFO: Readonly<Record<ImageSize, ImageSizeInfo>> = Object.freeze({
-  whole: {label: 'Whole list', ratio: 'all rows', resolution: null},
-  landscape: {label: 'YouTube and X', ratio: '16:9', resolution: resolutionOf('landscape')},
-  square: {label: 'Square post', ratio: '1:1', resolution: resolutionOf('square')},
-  portrait: {label: 'Instagram', ratio: '4:5', resolution: resolutionOf('portrait')},
+  whole: {label: 'Fit to list', ratio: 'every item', resolution: null},
+  landscape: {label: 'Landscape', ratio: '16:9', resolution: resolutionOf('landscape')},
+  square: {label: 'Square', ratio: '1:1', resolution: resolutionOf('square')},
+  portrait: {label: 'Portrait', ratio: '4:5', resolution: resolutionOf('portrait')},
 });
 
 const CHOICES: ReadonlySet<string> = new Set<ShareChoice>([...IMAGE_SIZES, 'save', 'link']);

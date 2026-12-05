@@ -12,7 +12,7 @@
  *    Tiles then grow to fill the room those rows leave.
  * `maxTiles` caps the tiles a fixed frame draws: a row draws at most its share of them.
  *
- * An 'auto' frame (Freeze Frame's "Whole list" picture) grows as tall as the list needs. It
+ * An 'auto' frame (Freeze Frame's "Fit to list" picture) grows as tall as the list needs. It
  * shrinks tiles only when the picture would pass `maxCanvasHeight`, down to `tileFloor`. Past that,
  * as a last resort, it summarises rows like a fixed frame.
  */

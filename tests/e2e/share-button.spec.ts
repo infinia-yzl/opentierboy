@@ -14,15 +14,15 @@ const TANKS = '/rank/overwatch/tank';
 
 test.describe('share button', () => {
   test.describe('one click', () => {
-    test('renders the menu with 4 sizes, Save image and Copy link, and Whole list ticked, when the user opens it', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the menu with 4 sizes, Save image and Copy link, and Fit to list ticked, when the user opens it', {tag: '@mobile'}, async ({tierList}) => {
       await tierList.goto(TANKS);
 
       await tierList.share.openMenu();
 
       await expect(tierList.share.menu.getByRole('menuitemradio')).toHaveText([
-        /^Whole list/, /^YouTube and X/, /^Square post/, /^Instagram/, /^Save image/, /^Copy link/,
+        /^Fit to list/, /^Landscape/, /^Square/, /^Portrait/, /^Save image/, /^Copy link/,
       ]);
-      await expect(tierList.share.menuItem('Whole list')).toHaveAttribute('aria-checked', 'true');
+      await expect(tierList.share.menuItem('Fit to list')).toHaveAttribute('aria-checked', 'true');
     });
 
     test('writes the image to the clipboard and renders "Image copied" with the size when the user clicks Share', {tag: '@mobile'}, async ({tierList}) => {
@@ -30,20 +30,20 @@ test.describe('share button', () => {
 
       await tierList.share.shareWithMainButton('Image copied');
 
-      await expect(tierList.share.shareToast('Image copied')).toContainText('Whole list');
-      await expect(tierList.share.shareToast('Image copied')).toContainText('all rows');
+      await expect(tierList.share.shareToast('Image copied')).toContainText('Fit to list');
+      await expect(tierList.share.shareToast('Image copied')).toContainText('every item');
       await expect(tierList.share.sharedImage).toBeVisible();
     });
 
-    test('renders the size and its tags in the toast, and the button "Share", when the user chooses YouTube and X', async ({tierList}) => {
+    test('renders the size and its tags in the toast, and the button "Share", when the user chooses Landscape', async ({tierList}) => {
       await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga']}));
 
-      await tierList.share.capturePreview('YouTube and X');
+      await tierList.share.capturePreview('Landscape');
 
-      await expect(tierList.share.shareToast('Image copied')).toContainText('YouTube and X16:91200 × 675');
+      await expect(tierList.share.shareToast('Image copied')).toContainText('Landscape16:91200 × 675');
       await expect(tierList.share.mainButton).toHaveText('Share');
       await tierList.share.openMenu();
-      await expect(tierList.share.menuItem('YouTube and X')).toHaveAttribute('aria-checked', 'true');
+      await expect(tierList.share.menuItem('Landscape')).toHaveAttribute('aria-checked', 'true');
     });
 
     test('renders the share menu when the user clicks More options in the toast', async ({tierList}) => {
@@ -53,7 +53,7 @@ test.describe('share button', () => {
       await tierList.share.moreOptionsButton.click();
 
       await expect(tierList.share.menu).toBeVisible();
-      await expect(tierList.share.menuItem('Whole list')).toHaveAttribute('aria-checked', 'true');
+      await expect(tierList.share.menuItem('Fit to list')).toHaveAttribute('aria-checked', 'true');
     });
   });
 
@@ -270,7 +270,7 @@ test.describe('share button', () => {
         const file = await fs.readFile(await downloads[checkedDownloads].path());
         checkedDownloads += 1;
         const size = pngSize(file);
-        if (view.size === 'YouTube and X') expect(size, 'the saved image').toEqual({width: 1200, height: 675});
+        if (view.size === 'Landscape') expect(size, 'the saved image').toEqual({width: 1200, height: 675});
         else expect(size.height, 'the saved image of the whole list').not.toBe(675);
       };
 
@@ -295,8 +295,8 @@ test.describe('share button', () => {
             await tierList.reload();
             acted = null;
           },
-          CHOOSE_WHOLE_LIST: act('image', 'Whole list'),
-          CHOOSE_YOUTUBE: act('image', 'YouTube and X'),
+          CHOOSE_FIT_TO_LIST: act('image', 'Fit to list'),
+          CHOOSE_LANDSCAPE: act('image', 'Landscape'),
           CHOOSE_SAVE: act('save', 'Save image'),
           CHOOSE_LINK: act('link', 'Copy link'),
         },

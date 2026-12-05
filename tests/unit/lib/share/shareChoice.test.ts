@@ -41,6 +41,6 @@ describe('shareChoice', () => {
 
   it('returns the pixel size of each fixed frame and none for the whole list when read', () => {
     expect(IMAGE_SIZE_INFO.whole.resolution).toBeNull();
-    expect(IMAGE_SIZE_INFO.landscape).toEqual({label: 'YouTube and X', ratio: '16:9', resolution: '1200 × 675'});
+    expect(IMAGE_SIZE_INFO.landscape).toEqual({label: 'Landscape', ratio: '16:9', resolution: '1200 × 675'});
   });
 });

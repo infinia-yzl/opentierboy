@@ -121,9 +121,9 @@ const SNAPSHOT_LIST = {
 };
 
 const FRAMES: {frame: PictureSize; width: number; height: number}[] = [
-  {frame: 'YouTube and X', width: 1200, height: 675},
-  {frame: 'Square post', width: 1080, height: 1080},
-  {frame: 'Instagram', width: 1080, height: 1350},
+  {frame: 'Landscape', width: 1200, height: 675},
+  {frame: 'Square', width: 1080, height: 1080},
+  {frame: 'Portrait', width: 1080, height: 1350},
 ];
 
 function pngSize(png: Buffer): {width: number; height: number} {

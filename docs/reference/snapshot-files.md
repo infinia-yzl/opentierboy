@@ -27,9 +27,9 @@ For contributors and agents: two ways to keep lists on this device, the snapshot
   script), or `tier-list.png`. Save exists because a copied image cannot carry the list (A10).
   Its toast says "Open it here to edit the list again."
 - **While the image draws,** the button shows a spinner and repeats nothing on another click.
-- **The sizes**, named for where the image goes: "Whole list" (the default, 1200 pixels wide and
-  as tall as the list), "YouTube and X" (16:9, 1200×675), "Square post" (1:1, 1080×1080) or
-  "Instagram" (4:5, 1080×1350) (`PICTURE_FRAMES` in `lib/listCard/model.ts`). A frame has the
+- **The sizes:** "Fit to list" (the default, 1200 pixels wide and
+  as tall as the list), "Landscape" (16:9, 1200×675), "Square" (1:1, 1080×1080) or
+  "Portrait" (4:5, 1080×1350) (`PICTURE_FRAMES` in `lib/listCard/model.ts`). A frame has the
   title on top and the wordmark, "No ads, no logins, no sign ups. Create yours today." and
   opentierboy.com at the bottom, and is drawn at exactly its size. It fits the list like a link
   preview: tiles shrink, then long rows end in "+N", then a bar counts the rows that do not fit.

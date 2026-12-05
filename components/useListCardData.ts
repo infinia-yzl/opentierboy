@@ -12,7 +12,7 @@ import type Item from '@/models/Item';
  * shows what the tiles on screen show: the app's own images, device images that are loaded (blob:
  * URLs) and link images that passed their check. Other items are label tiles.
  *
- * The "Whole list" picture grows the card with the list ('auto' height, lib/listCard/fit.ts), so
+ * The "Fit to list" picture grows the card with the list ('auto' height, lib/listCard/fit.ts), so
  * every item shows; only a list taller than the height cap gets smaller tiles. A picture frame
  * (PICTURE_FRAMES) has a fixed size and fits the list into it like a link preview does.
  */

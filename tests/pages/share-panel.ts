@@ -135,7 +135,7 @@ export class SharePanel {
     return this.page.getByRole('region', {name: /^Notifications\b/}).getByRole('img', {name: 'The shared image'});
   }
 
-  async capturePreview(size: PictureSize = 'Whole list') {
+  async capturePreview(size: PictureSize = 'Fit to list') {
     await this.allowClipboard();
     await expectOneNewToast(this.page, () => this.chooseInMenu(size), 'Image copied');
     await expect(this.shareToast('Image copied')).toContainText(size);
@@ -350,7 +350,7 @@ export interface HeldRequests {
   release: () => Promise<void>;
 }
 
-export type PictureSize = 'Whole list' | 'YouTube and X' | 'Square post' | 'Instagram';
+export type PictureSize = 'Fit to list' | 'Landscape' | 'Square' | 'Portrait';
 
 export type ShareMenuItem = PictureSize | 'Save image' | 'Copy link';
 

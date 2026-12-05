@@ -116,7 +116,7 @@ test.describe('magic border', () => {
       });
     }
 
-    for (const [frame, name] of [['YouTube and X', 'landscape'], ['Square post', 'square'], ['Instagram', 'portrait']] as const) {
+    for (const [frame, name] of [['Landscape', 'landscape'], ['Square', 'square'], ['Portrait', 'portrait']] as const) {
       test(`renders a strip with the list in it in the ${frame} picture when the user chooses that size`, async ({tierList}) => {
         await tierList.goto(TANKS, LIST);
         await tierList.share.capturePreview(frame);
@@ -173,7 +173,7 @@ test.describe('magic border', () => {
       }
     });
 
-    for (const [frame] of [['YouTube and X'], ['Square post'], ['Instagram']] as const) {
+    for (const [frame] of [['Landscape'], ['Square'], ['Portrait']] as const) {
       test(`renders a ${frame} picture in which the reader finds the strip when the user chooses that size`, async ({tierList}) => {
         await tierList.goto(TANKS, LIST);
         await tierList.share.capturePreview(frame);
