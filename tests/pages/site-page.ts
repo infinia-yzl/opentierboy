@@ -6,6 +6,9 @@ import {UNTIL_STARTED} from './helpers';
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type FontChoice = 'Modern' | 'Classic';
 
+export const MAGIC_BORDER_NAMES = ['Starry', 'Screentone', 'Speed lines', 'Off'] as const;
+export type MagicBorderName = (typeof MAGIC_BORDER_NAMES)[number];
+
 export class SitePage {
   readonly page: Page;
   readonly navigation: Locator;
@@ -90,6 +93,44 @@ export class SitePage {
     if ((await item.getAttribute('aria-checked')) !== String(on)) await item.click();
     await expect(item).toHaveAttribute('aria-checked', String(on));
     await this.closeAppearance();
+  }
+
+  magicBorderOption(name: MagicBorderName): Locator {
+    return this.page.getByRole('menu').getByRole('menuitemradio', {name, exact: true});
+  }
+
+  async chooseMagicBorder(name: MagicBorderName) {
+    await this.openAppearance();
+    await this.magicBorderOption(name).click();
+    if (name === 'Off') {
+      await expect(this.page.getByRole('menu')).toBeHidden();
+      return;
+    }
+    await expect(this.magicBorderOption(name)).toBeChecked();
+    await this.closeAppearance();
+  }
+
+  async checkedMagicBorder(): Promise<string[]> {
+    const menu = await this.openAppearance();
+    const names = await Promise.all(MAGIC_BORDER_NAMES.map(async (name) => ((await menu.getByRole('menuitemradio', {name, exact: true}).getAttribute('aria-checked')) === 'true' ? [name] : [])));
+    await this.closeAppearance();
+    return names.flat();
+  }
+
+  get magicBorderWarning(): Locator {
+    return this.page.getByRole('alertdialog', {name: 'Turn Magic Border off?'});
+  }
+
+  get dontRemindCheckbox(): Locator {
+    return this.magicBorderWarning.getByRole('checkbox', {name: 'Don\'t remind me again'});
+  }
+
+  get keepMagicBorderButton(): Locator {
+    return this.magicBorderWarning.getByRole('button', {name: 'Keep', exact: true});
+  }
+
+  get turnMagicBorderOffButton(): Locator {
+    return this.magicBorderWarning.getByRole('button', {name: 'Turn off', exact: true});
   }
 
   get body(): Locator {
@@ -196,6 +237,16 @@ export class SitePage {
     await this.dropArea.dispatchEvent('dragenter', {dataTransfer: transfer});
     await this.dropArea.dispatchEvent('dragover', {dataTransfer: transfer});
     await this.dropArea.dispatchEvent('drop', {dataTransfer: transfer});
+  }
+
+  get openPictureListDialog(): Locator {
+    return this.page.getByRole('alertdialog', {name: 'Open the list in this picture?'});
+  }
+
+  async openListOfPicture(file: {name: string; mimeType: string; buffer: Buffer}) {
+    await this.dropOnDropArea(file);
+    await this.openPictureListDialog.getByRole('button', {name: 'Open list'}).click();
+    await expect(this.page, 'the list of the picture should open in the editor').toHaveURL(/\/rank\?state=/);
   }
 
   async confirmOpenList() {

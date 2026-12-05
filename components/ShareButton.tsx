@@ -30,6 +30,8 @@ import {fontFacesSettled, imageSettled, styleSheetSettled} from "@/lib/listCard/
 import {framePainted} from "@/lib/framePainted";
 import {type CapturePhase, CaptureSteps} from "@/components/CaptureSteps";
 import {loadOriginalCapture, loadProCapture} from "@/components/secondaryModules";
+import {drawStripOnCanvas, rowsBoxOf} from "@/components/magicBorderCanvas";
+import {useMagicBorder} from "@/components/useAppearance";
 
 /**
  * Link images come from other sites, and a canvas that draws them without the site's consent
@@ -173,6 +175,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
   useEffect(() => onOpenSharePanel(() => setPanelOpen(true)), []);
   const tipRing = useTips().current === 'link-save';
   const listCard = useListCardData();
+  const [magicBorder] = useMagicBorder();
   // The list card that Freeze Frame draws: rendered hidden while a capture runs.
   const [card, setCard] = useState<ListCardData | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -198,6 +201,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
       const element = cardRef.current;
       if (!element) throw new Error('The list card did not render');
       const [prepareLinkImages] = await Promise.all([prepareLinkImagesForCapture(), cardSettled(element)]);
+      const rowsBox = rowsBoxOf(element, Math.max(0, tiers.length - 1));
 
       await phasePainted(setPhase, 'drawing');
       const onclone = async (clonedDocument: Document) => {
@@ -247,6 +251,8 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
         canvas = await html2canvasPro(element, {scale, useCORS: true, onclone, ignoreElements, ...area});
       }
 
+      if (magicBorder !== 'off' && rowsBox) drawStripOnCanvas(canvas, scale, magicBorder, rowsBox, title, tiers);
+
       await phasePainted(setPhase, 'encoding');
       const blob = await pngOf(canvas);
       if (blob) {
@@ -262,7 +268,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
       setCard(null);
       setPhase('idle');
     }
-  }, [captureMethod, frame, shareLink, pathname, title, listCard]);
+  }, [captureMethod, frame, shareLink, pathname, title, listCard, magicBorder, tiers]);
 
   const copyImage = () => {
     if (imageBlob) {
