@@ -64,7 +64,7 @@ function rowNameSize(name: string, tile: number, max: number): number {
 function Tile({tile, size, showName}: {tile: ListCardTile; size: number; showName: boolean}) {
   if (!tile.src) {
     return (
-      <div style={{
+      <div data-strip-tile="" style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', width: size, height: size, flexShrink: 0,
         boxSizing: 'border-box', padding: 4, overflow: 'hidden', background: LIST_CARD_COLORS.labelTile,
         color: LIST_CARD_COLORS.labelTileText, fontSize: Math.max(9, Math.round(size * 0.14)), fontWeight: 600,
@@ -75,7 +75,7 @@ function Tile({tile, size, showName}: {tile: ListCardTile; size: number; showNam
     );
   }
   return (
-    <div style={{display: 'flex', position: 'relative', width: size, height: size, flexShrink: 0, overflow: 'hidden'}}>
+    <div data-strip-tile="" style={{display: 'flex', position: 'relative', width: size, height: size, flexShrink: 0, overflow: 'hidden'}}>
       {/* eslint-disable-next-line @next/next/no-img-element -- both renderers need a plain <img> (satori has no next/image) */}
       <img
         src={tile.src}
@@ -88,7 +88,7 @@ function Tile({tile, size, showName}: {tile: ListCardTile; size: number; showNam
         style={{width: size, height: size, objectFit: 'contain'}}
       />
       {showName && (
-        <div style={{
+        <div data-strip-caption="" style={{
           display: 'block', position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center',
           padding: '2px 3px', background: LIST_CARD_COLORS.nameStrip, color: LIST_CARD_COLORS.text,
           fontSize: Math.round(size * 0.13), fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden',
@@ -122,7 +122,7 @@ function Rows({card, layout}: {card: ListCardData; layout: RowsLayout}) {
   const {tile} = card;
   const showNames = tile >= LIST_CARD.labelTileMin;
   return (
-    <div style={{display: 'flex', flexDirection: 'column'}}>
+    <div data-list-card-rows="" style={{display: 'flex', flexDirection: 'column'}}>
       {card.rows.map((row) => <Row key={row.key} row={row} tile={tile} showNames={showNames} layout={layout}/>)}
       {card.extraRows > 0 && (
         <div style={{
@@ -138,7 +138,7 @@ function Rows({card, layout}: {card: ListCardData; layout: RowsLayout}) {
 
 function Row({row, tile, showNames, layout}: {row: ListCardRow; tile: number; showNames: boolean; layout: RowsLayout}) {
   return (
-    <div style={{
+    <div data-tier-row="" style={{
       display: 'flex', width: '100%', backgroundImage: row.background,
       borderBottom: `${LIST_CARD.rowBorder}px solid ${LIST_CARD_COLORS.rowLine}`,
     }}>
@@ -150,7 +150,7 @@ function Row({row, tile, showNames, layout}: {row: ListCardRow; tile: number; sh
       }}>
         {row.name}
       </div>
-      <div style={{display: 'flex', flexWrap: 'wrap', width: layout.contentWidth}}>
+      <div data-strip-tiles="" style={{display: 'flex', flexWrap: 'wrap', width: layout.contentWidth}}>
         {row.tiles.map((item) => <Tile key={item.key} tile={item} size={tile} showName={showNames}/>)}
         {row.more > 0 && (
           <div style={{

@@ -15,8 +15,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import {type SnapshotDeviceImage, useCustomImages} from '@/contexts/CustomImagesContext';
 import {useAddItemsWithUndo, useLinkImageItems} from '@/components/useAddItems';
+import type Item from '@/models/Item';
 import {zenModeIsOn} from '@/components/usePageState';
 import type {ListOpener} from '@/components/useOpenList';
+import type {CanonicalState} from '@/lib/state';
 import {useTierContext} from '@/contexts/TierContext';
 import {isIsoMediaFile, sniffImageType} from '@/lib/images/imageType';
 import {linkImageLabels, pastedImageLabel} from '@/lib/images/listImages';
@@ -112,6 +114,21 @@ export function snapshotImages(snapshot: SnapshotToOpen): SnapshotDeviceImage[] 
 }
 
 
+export interface ListToOpen {
+  readonly source: 'file' | 'picture';
+  readonly list: CanonicalState;
+  readonly state: string;
+  readonly path: string;
+  readonly images: SnapshotDeviceImage[];
+  readonly leftOut: number;
+}
+
+export function leftOutText(count: number): string {
+  return count === 1
+    ? '1 item is not in the picture, so it is left out.'
+    : `${count} items are not in the picture, so they are left out.`;
+}
+
 export interface UseSnapshotFiles {
   openFiles: (files: File[]) => void;
   /**
@@ -125,12 +142,12 @@ export interface UseSnapshotFiles {
   openFileButtonRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
+export function useSnapshotFiles(opener: ListOpener, onPicture: (itemId: string, file: File) => void = () => undefined): UseSnapshotFiles {
   const {tiers} = useTierContext();
   const {addDeviceImages, importDeviceImages} = useCustomImages();
   const addItemsWithUndo = useAddItemsWithUndo();
   const linkImageItems = useLinkImageItems();
-  const [pending, setPending] = useState<SnapshotToOpen | null>(null);
+  const [pending, setPending] = useState<ListToOpen | null>(null);
   const [opening, setOpening] = useState(false);
   const openFileButtonRef = useRef<HTMLButtonElement | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -196,7 +213,12 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
     setWaitTick((tick) => tick + 1);
   }), []);
 
-  const addAsItems = useCallback(async (files: File[], moves: number) => {
+  const offer = useCallback((toOpen: ListToOpen) => {
+    opener.hold();
+    setPending(toOpen);
+  }, [opener]);
+
+  const addAsItems = useCallback(async (files: File[], moves: number): Promise<readonly Item[]> => {
     const {tiers: current, addDeviceImages: add} = latest.current;
     const taken = new Set(current.flatMap((tier) => tier.items.map((item) => item.content)));
     const images = files.map((file) => {
@@ -205,15 +227,16 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
       return {blob: file, label};
     });
     const {items, errors} = await add(images);
-    if (gone()) return;
+    if (gone()) return [];
     if (historyMoves.current !== moves) {
       notAdded(files, 'history');
-      return;
+      return [];
     }
     if (errors.length > 0) toast.error('Some images could not be added', {description: errors.join(' ')});
-    if (items.length === 0) return;
+    if (items.length === 0) return [];
     flushSync(() => latest.current.addItemsWithUndo(items));
     await untilRendered();
+    return items;
   }, [untilRendered, notAdded, gone]);
 
   const openFiles = useCallback((files: File[]) => {
@@ -251,8 +274,8 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
         const check = await checkFile(pictures[0]);
         if (gone()) return;
         if (check.kind === 'snapshot') {
-          opener.hold();
-          setPending(check.snapshot);
+          const {snapshot} = check;
+          offer({source: 'file', list: snapshot.list, state: snapshot.state, path: snapshot.path, images: snapshotImages(snapshot), leftOut: 0});
           return;
         }
         if (check.kind === 'message') {
@@ -260,9 +283,10 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
           return;
         }
       }
-      await addAsItems(pictures, moves);
+      const added = await addAsItems(pictures, moves);
+      if (pictures.length === 1 && added.length === 1) onPicture(added[0].id, pictures[0]);
     }
-  }, [addAsItems, notAdded, gone, opener]);
+  }, [addAsItems, notAdded, gone, opener, offer, onPicture]);
 
   const openLinks = useCallback((found: FoundLinkImages) => {
     if (!alive.current || found.accepted.length === 0) return;
@@ -313,7 +337,7 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
     }
   }, [untilRendered, notAdded, gone, opener]);
 
-  const openPending = useCallback(async (snapshot: SnapshotToOpen) => {
+  const openPending = useCallback(async (snapshot: ListToOpen) => {
     setOpening(true);
     const moves = historyMoves.current;
     const abandoned = () => {
@@ -323,7 +347,7 @@ export function useSnapshotFiles(opener: ListOpener): UseSnapshotFiles {
       return true;
     };
     try {
-      const {ids, errors} = await importDeviceImages(snapshotImages(snapshot));
+      const {ids, errors} = await importDeviceImages(snapshot.images);
       if (abandoned()) return;
       const state = snapshotLinkAfterImport(snapshot, ids);
       if (snapshotLinkTooLong(state)) {

@@ -74,6 +74,9 @@ For contributors and agents: two ways to keep lists on this device, the snapshot
     "Your browser could not save the image.", and the list still opens. Opening the same file
     again stores nothing new and gives the same link; when the address already shows that list,
     nothing changes. Cancel changes nothing. Focus returns to the Add images button.
+  - One picture without a snapshot list is added at once, and the Magic Border reader checks it
+    afterwards. A picture with a readable strip gets a button "Open list" on its tile
+    (`docs/reference/strip-format.md`, "Opening the list in a picture").
   - A PNG without a list, any other picture, and a PNG with bytes after its end or a damaged
     minor chunk become items, like "From your device".
   - Anything else shows a plain message (damaged, too large, made by a newer version). A list
@@ -93,8 +96,11 @@ For contributors and agents: two ways to keep lists on this device, the snapshot
     Open list stores its images as in the editor and opens the list with one `router.push`; the
     editor then records it in Recently viewed. Cancel changes nothing, and focus returns to Open
     a Freeze Frame.
-  - Pictures are stored like "From your device" and start a new list: `/rank` with the blank
-    list's rows and the pictures in Unranked, also with one `router.push`.
+  - One picture with a Magic Border asks "Open the list in this picture? This page stays one
+    Back step away." Open list opens its list at `/rank` with one `router.push`, as in the
+    editor (`docs/reference/strip-format.md`, "Opening the list in a picture").
+  - Other pictures are stored like "From your device" and start a new list: `/rank` with the
+    blank list's rows and the pictures in Unranked, also with one `router.push`.
   - Files dropped elsewhere on the page do nothing (the browser does not leave the site).
 - **Recently viewed** on the landing page, below "Create a New Tier List", shows the lists this
   browser opened, pinned ones first, with pin, unpin and remove, and a one-line hint to use

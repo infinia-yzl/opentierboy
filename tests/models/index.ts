@@ -7,6 +7,7 @@ import {zenLayoutModel} from './zen-layout';
 import {zenOrderModel} from './zen-order';
 import {linkImagesModel} from './link-images';
 import {appearanceModel} from './appearance';
+import {magicBorderModel} from './magic-border';
 import {recentlyViewedModel} from './recently-viewed';
 import {keyboardDragModel} from './keyboard-drag';
 import {sharePanelModel} from './share-panel';
@@ -32,6 +33,7 @@ export const MACHINE_MODELS: readonly MachineModel[] = Object.freeze([
   tipsSharedListModel,
   linkImagesModel,
   appearanceModel,
+  magicBorderModel,
   recentlyViewedModel,
   keyboardDragModel,
   sharePanelModel,

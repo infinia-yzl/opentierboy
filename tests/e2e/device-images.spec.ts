@@ -234,8 +234,8 @@ test.describe('device images', () => {
       await untilToastGone(notice);
 
       await tierList.deviceImages.addItemsFromDevice([imageFile('blue-square.png', BLUE_SQUARE)]);
-      await expect.poll(() => tierList.itemImageHasLoaded('blue-square')).toBe(true);
       await expect(tierList.toast('Items Added')).toBeVisible();
+      await expect.poll(() => tierList.itemImageHasLoaded('blue-square')).toBe(true);
       await expect(notice).toHaveCount(0);
     });
 
