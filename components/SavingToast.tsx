@@ -1,21 +1,30 @@
 'use client';
 
-import {useEffect} from 'react';
+import {useEffect, useState} from 'react';
 import {toast} from 'sonner';
+import {createToastIds, type ToastIds} from '@/components/toastIds';
 import {useTierContext} from '@/contexts/TierContext';
 
-export const SAVING_TOAST_ID = 'saving-changes';
+const SAVING_TOAST = 'saving-changes';
+
+function closeSavingToast(ids: ToastIds) {
+  const id = ids.current(SAVING_TOAST);
+  if (id === undefined) return;
+  toast.dismiss(id);
+  ids.closed(SAVING_TOAST, id);
+}
 
 export function SavingToast() {
   const {saving} = useTierContext();
+  const [ids] = useState(createToastIds);
 
   useEffect(() => {
     if (!saving) {
-      toast.dismiss(SAVING_TOAST_ID);
+      closeSavingToast(ids);
       return;
     }
     toast('Saving changes', {
-      id: SAVING_TOAST_ID,
+      id: ids.idFor(SAVING_TOAST),
       duration: Infinity,
       dismissible: false,
       description: (
@@ -34,11 +43,9 @@ export function SavingToast() {
         </span>
       ),
     });
-  }, [saving]);
+  }, [saving, ids]);
 
-  useEffect(() => () => {
-    toast.dismiss(SAVING_TOAST_ID);
-  }, []);
+  useEffect(() => () => closeSavingToast(ids), [ids]);
 
   return null;
 }

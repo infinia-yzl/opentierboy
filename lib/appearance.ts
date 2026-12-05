@@ -71,6 +71,23 @@ export const TILE_SIZE_STORAGE_KEY = 'otb-tile-size';
 /** On <html>: Compact tiles (48 px). Without it: Comfortable, the tiles the editor always had. */
 export const COMPACT_TILES_CLASS = 'tiles-compact';
 
+export const MAGIC_BORDER_CHOICES = ['starry', 'screentone', 'speed', 'off'] as const;
+export type MagicBorderChoice = (typeof MAGIC_BORDER_CHOICES)[number];
+export const MAGIC_BORDER_STORAGE_KEY = 'otb-magic-border';
+export const MAGIC_BORDER_REMINDER_STORAGE_KEY = 'otb-magic-border-reminder';
+export const MAGIC_BORDER_CLASSES: Readonly<Record<Exclude<MagicBorderChoice, 'starry'>, string>> = {
+  screentone: 'magic-border-screentone',
+  speed: 'magic-border-speed',
+  off: 'magic-border-off',
+};
+
+export function magicBorderOf(classes: {contains(name: string): boolean}): MagicBorderChoice {
+  if (classes.contains(MAGIC_BORDER_CLASSES.off)) return 'off';
+  if (classes.contains(MAGIC_BORDER_CLASSES.speed)) return 'speed';
+  if (classes.contains(MAGIC_BORDER_CLASSES.screentone)) return 'screentone';
+  return 'starry';
+}
+
 /**
  * Runs in <head> before the page paints, so the chosen font, the game colours setting and the
  * tile size show from the first frame. It only reads localStorage and adds classes; it never
@@ -80,4 +97,6 @@ export const APPEARANCE_SCRIPT = `(function(){try{var d=document.documentElement
   + `if(localStorage.getItem('${FONT_STORAGE_KEY}')==='classic')d.classList.add('${CLASSIC_FONT_CLASS}');`
   + `if(localStorage.getItem('${GAME_COLOURS_STORAGE_KEY}')==='off')d.classList.add('${NO_GAME_COLOURS_CLASS}');`
   + `if(localStorage.getItem('${TILE_SIZE_STORAGE_KEY}')==='compact')d.classList.add('${COMPACT_TILES_CLASS}');`
+  + `var b=localStorage.getItem('${MAGIC_BORDER_STORAGE_KEY}');`
+  + `if(b==='screentone'||b==='speed'||b==='off')d.classList.add('magic-border-'+b);`
   + `}catch(e){}})();`;

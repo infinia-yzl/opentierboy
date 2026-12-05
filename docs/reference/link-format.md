@@ -379,7 +379,8 @@ with a green bar shows. The bar is the share of the waiting writes that are sent
 the moment the first one had to wait (`progress()` of the line), so a new change during that
 time makes the bar step back. The toast has the title alone, stays open and has no close
 button, and it closes when the line is empty. It is the hint that the address is behind the
-screen.
+screen. Each time it opens again, it gets a new random id (`components/toastIds.ts`), so the
+toast library never mixes it up with the one still closing.
 
 **Steps while writes wait** (`lib/history/browserLine.ts`, `lib/history/trail.ts`).
 

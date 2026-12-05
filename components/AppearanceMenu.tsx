@@ -1,9 +1,9 @@
 'use client'
 
-import React, {useSyncExternalStore} from 'react';
+import React, {useState, useSyncExternalStore} from 'react';
 import {useTheme} from 'next-themes';
 import {MoonIcon, SunIcon} from '@radix-ui/react-icons';
-import {Button} from '@/components/ui/button';
+import {Button, buttonVariants} from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -14,10 +14,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {modeOf, showsDark, type FontChoice, type Mode} from '@/lib/appearance';
-import {useFontChoice, useGameColours} from '@/components/useAppearance';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {modeOf, showsDark, type FontChoice, type MagicBorderChoice, type Mode} from '@/lib/appearance';
+import {magicBorderReminderIsOn, turnMagicBorderReminderOff, useFontChoice, useGameColours, useMagicBorder} from '@/components/useAppearance';
 
 const MODE_LABELS: Record<Mode, string> = {light: 'Light', dark: 'Dark', system: 'System'};
+
+const MAGIC_BORDER_LABELS: Record<MagicBorderChoice, string> = {starry: 'Starry', screentone: 'Screentone', speed: 'Speed lines', off: 'Off'};
 
 const subscribeToNothing = () => () => {};
 
@@ -35,6 +47,23 @@ export function AppearanceMenu() {
   const {theme, setTheme, resolvedTheme} = useTheme();
   const [font, setFont] = useFontChoice();
   const [gameColours, setGameColours] = useGameColours();
+  const [magicBorder, setMagicBorder] = useMagicBorder();
+  const [offWarningOpen, setOffWarningOpen] = useState(false);
+  const [remindAgain, setRemindAgain] = useState(true);
+
+  const chooseMagicBorder = (choice: MagicBorderChoice) => {
+    if (choice === 'off' && magicBorder !== 'off' && magicBorderReminderIsOn()) {
+      setRemindAgain(true);
+      setOffWarningOpen(true);
+      return;
+    }
+    setMagicBorder(choice);
+  };
+
+  const turnMagicBorderOff = () => {
+    if (!remindAgain) turnMagicBorderReminderOff();
+    setMagicBorder('off');
+  };
 
   const icon = (dark: boolean) => (
     <>
@@ -52,6 +81,7 @@ export function AppearanceMenu() {
   }
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="icon" aria-label="Appearance">
@@ -81,7 +111,33 @@ export function AppearanceMenu() {
             Classic
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator/>
+        <DropdownMenuLabel>Magic Border</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={magicBorder} onValueChange={(value) => chooseMagicBorder(value as MagicBorderChoice)}>
+          {(Object.keys(MAGIC_BORDER_LABELS) as MagicBorderChoice[]).map((choice) => (
+            <DropdownMenuRadioItem key={choice} value={choice} onSelect={choice === 'off' ? undefined : stayOpen}>
+              {MAGIC_BORDER_LABELS[choice]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+    <AlertDialog open={offWarningOpen} onOpenChange={setOffWarningOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Turn Magic Border off?</AlertDialogTitle>
+          <AlertDialogDescription>Some features will stop working.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="size-4 accent-primary" checked={!remindAgain} onChange={(event) => setRemindAgain(!event.target.checked)}/>
+          Don&apos;t remind me again
+        </label>
+        <AlertDialogFooter>
+          <AlertDialogAction onClick={turnMagicBorderOff} className={buttonVariants({variant: 'outline'})}>Turn off</AlertDialogAction>
+          <AlertDialogCancel className={buttonVariants({variant: 'default'})}>Keep</AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

@@ -20,7 +20,7 @@ export default defineConfig({
   failOnFlakyTests: isCI,
   workers: isCI ? 4 : undefined,
   reporter: isCI
-    ? [['github'], ['html', {open: 'never'}]]
+    ? [['github'], ['html', {open: 'never'}], ['./tests/support/file-times-reporter.ts']]
     : [['list'], ['html', {open: 'never'}]],
 
   expect: {

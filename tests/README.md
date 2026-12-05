@@ -100,6 +100,7 @@ tests/
   | `link-images` | images from web addresses, and consent for other sites |
   | `device-images` | uploaded and pasted pictures kept in this browser |
   | `appearance` | Mode, Game colours, Font, and the toasts in each mode |
+  | `magic-border` | Magic Border: the strip around the rows in each look, read back from a screenshot; the reader of the app finds it in a screenshot of the whole page and in the Freeze Frame picture; the Off warning |
   | `zen` | Zen mode |
   | `zen-layouts` | Zen's creator layouts: 16:9, 9:16 and the stream overlay (green key) |
 | `scribble` | Scribble, the pen of Zen: the toggle, the pen controls, notes and their anchors, the ink supply, ink in the address, history runs, ink that cannot be read |
@@ -148,6 +149,7 @@ own page object, reached through a property of `TierListPage`, also on a visitor
 | `tierList.share` | `share-panel.ts` | the share panel and Freeze Frame |
 | `tierList.zen` | `zen.ts` | the Zen bar, the ranking order, the item up next and the queue, the creator layouts |
 | `tierList.scribble` | `scribble.ts` | the button "Scribble", the pen controls, drawing with the mouse, the ink layer and its notes, the ink value of the address, a refused ink write (`prepareInkWriteRefusals`, `refuseNextInkWrite`), a lower write limit (`setInkWriteLimit`) |
+| `tierList.magicBorder` | `magic-border.ts` | the strip around the ranked rows: its box on the page, the list that a screenshot of it reads as, and what the reader of the app finds in a screenshot of the whole page |
 
 An area object gets the `TierListPage` it belongs to (`this.tierList`) and its `page`, and uses
 the core for rows and items. What several page objects need lives in `helpers.ts` (boxes on

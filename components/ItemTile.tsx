@@ -30,6 +30,7 @@ function preventNativeDrag(event: React.DragEvent) {
 interface ItemTileProps extends Item {
   onDelete?: (id: string) => void;
   showLabel?: boolean;
+  checking?: boolean;
 }
 
 const ItemTile: React.FC<ItemTileProps> = memo(({
@@ -42,6 +43,7 @@ const ItemTile: React.FC<ItemTileProps> = memo(({
   onDelete = () => {
   },
   showLabel = true,
+  checking = false,
 }) => {
   const item: Item = {id, content, imageUrl, source, url};
   const link = useLinkImage(item);
@@ -74,7 +76,7 @@ const ItemTile: React.FC<ItemTileProps> = memo(({
   // keyboard focus, and the tile lets the tag out of its box. A label tile shows its name inside.
   const captioned = isCompact && showLabel && hasImage;
   const box = (
-    <div className={`group/tile relative ${tileClassName({shape})} overflow-hidden compact:overflow-visible`}
+    <div data-strip-tile="" className={`group/tile relative ${tileClassName({shape})} overflow-hidden compact:overflow-visible`}
          title={domain ? `Image from ${domain}` : undefined}
          onDragStart={preventNativeDrag}>
       {hasImage ? (
@@ -109,10 +111,17 @@ const ItemTile: React.FC<ItemTileProps> = memo(({
               />
             )}
           </div>
+          {checking && (
+            <span aria-hidden="true" data-html2canvas-ignore className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-[rgb(0_0_0/0.25)]">
+              <span className="tile-scan-line motion-reduce:hidden"/>
+              <span className="absolute inset-0 hidden items-center justify-center text-[10px] font-semibold text-white motion-reduce:flex">Checking…</span>
+            </span>
+          )}
           {showLabel && !isCompact && (
             // The label background is a plain rgb() value: "Original html2canvas" (Freeze Frame)
             // cannot read the oklab() colour that Tailwind 4 writes for bg-black/30.
             <div
+              data-strip-caption=""
               className={`absolute bottom-0 left-0 right-0 bg-[rgb(0_0_0/0.3)] ${
                 isScrolling ? '' : 'tile-label-blur backdrop-blur-xs will-change-transform transform-gpu'
               }  p-1 stage:p-[calc(var(--stage-label)*0.25)] transition-all ease-in-out compact:hidden`}

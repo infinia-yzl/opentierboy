@@ -1,5 +1,6 @@
 'use client';
 
+import {PictureListsProvider, usePictureLists} from '@/components/usePictureLists';
 import React, {useEffect} from 'react';
 import Image from "next/image";
 import DragDropTierList from './DragDropTierList';
@@ -8,6 +9,7 @@ import {CustomImagesProvider} from '@/contexts/CustomImagesContext';
 import LinkImageNotice from "@/components/LinkImageNotice";
 import {usePasteImages} from "@/components/usePasteImages";
 import {useEditorDrop, useSnapshotFiles} from "@/components/useSnapshotFiles";
+import {useOpenList} from "@/components/useOpenList";
 import DropOverlay from "@/components/DropOverlay";
 import {useZenMode} from "@/components/usePageState";
 import {RowControls} from "@/components/TierTemplateSelector";
@@ -34,6 +36,8 @@ import {GiCardAceSpades, GiLightBackpack, GiScrollQuill} from "react-icons/gi";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {EditorTips} from "@/components/EditorTips";
 import {SavingToast} from "@/components/SavingToast";
+import {useIdlePreload} from "@/components/useIdlePreload";
+import {SECONDARY_MODULES} from "@/components/secondaryModules";
 
 interface TierListManagerProps {
   initialItemSet?: ItemSet;
@@ -53,7 +57,9 @@ const TierListManager: React.FC<TierListManagerProps> = ({initialItemSet, title}
 
 const TierListEditor: React.FC = () => {
   const {title, setTitle, urlLength} = useTierContext();
-  const {openFiles, openLinks, dialog: openListDialog, openFileButtonRef} = useSnapshotFiles();
+  const opener = useOpenList();
+  const {lists: pictureLists, announcer: pictureListAnnouncer} = usePictureLists(opener);
+  const {openFiles, openLinks, dialog: openListDialog, openFileButtonRef} = useSnapshotFiles(opener, pictureLists.check);
   usePasteImages(openFiles, openLinks);
   const dragging = useEditorDrop(openFiles, openLinks);
   const isZenMode = useZenMode();
@@ -64,12 +70,14 @@ const TierListEditor: React.FC = () => {
   }, []);
   useStageAttributes();
   const stage = useActiveStage();
+  useIdlePreload(SECONDARY_MODULES);
   const pathname = usePathname();
   const inkLength = inkAddressLength(useScribble().shownInk);
   const addressLength = urlLength > 0 ? urlLength + inkLength : inkLength > 0 ? pathname.length + inkLength : 0;
 
   return (
-    <AddImagesProvider onOpenFiles={openFiles} fallbackFocusRef={openFileButtonRef}>
+    <PictureListsProvider value={pictureLists}>
+    <AddImagesProvider onOpenFiles={openFiles} fallbackFocusRef={openFileButtonRef} onOpenNewList={opener.openNew}>
     <ZenStage bar={<ZenBar/>}>
     <div className={cn(
       'w-full flex flex-col items-center',
@@ -110,12 +118,14 @@ const TierListEditor: React.FC = () => {
         <UrlLengthWarning urlLength={addressLength}/>
       </div>
       {openListDialog}
+      {pictureListAnnouncer}
       <DropOverlay visible={dragging && !isZenMode}/>
       {!stage && <ScribbleLayer/>}
     </div>
     {stage && <ScribbleLayer/>}
     </ZenStage>
     </AddImagesProvider>
+    </PictureListsProvider>
   );
 };
 

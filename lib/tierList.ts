@@ -166,6 +166,13 @@ export function addItems(tiers: Tier[], newItems: Item[]): Tier[] {
   return tiers.map((tier, index) => (index === lastIndex ? {...tier, items: [...tier.items, ...added]} : tier));
 }
 
+export const BLANK_LIST_PATH = '/rank';
+export const BLANK_LIST_TITLE = 'Custom Tier List';
+
+export function newListWithItems(tierCortex: TierCortex, items: Item[]): string {
+  return tierCortex.encodeListForURL(BLANK_LIST_TITLE, addItems(tierCortex.getInitialTiers(undefined, undefined), items));
+}
+
 export function changeRowTemplate(tiers: Tier[], template: readonly Tier[]): Tier[] {
   const allItems = new Map(tiers.flatMap(tier => tier.items.map(item => [item.id, {item, tierId: tier.id}] as const)));
   const newTiers: Tier[] = template.map(templateTier => ({...templateTier, items: [] as Item[]}));

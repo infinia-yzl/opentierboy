@@ -142,9 +142,14 @@ lib/state/lz.ts       lz-string decompression with an output cap, checked before
 lib/images/           images from links and devices: address checks, trusted sites, device
                       image store (the only IndexedDB code), image load check
 lib/security/         Content Security Policy and the other security headers (sent by next.config.ts)
-lib/zod.ts            zod without eval (import `z` from here, never from `zod`)
+lib/zod.ts            zod without eval, only the functions the app uses (`import * as z` from here)
 lib/snapshot/         snapshot files: the list inside a Freeze Frame PNG (iTXt chunk, checked
                       reader, zod payload), and what opening a file does
+lib/extract/          the item extractor (docs/reference/extractor.md): box shapes and helpers
+                      (geometry.ts), the detector (picture, lines, rectangles, modes, detect),
+                      border edits (borders.ts), names, the dialog's reducer
+                      (session.ts), the worker messages (protocol.ts, worker.ts) and the picture in
+                      the browser (browser.ts); the dialog is components/ItemExtractor.tsx
 lib/recent/           Recently viewed: links this browser opened, in local storage (pins, caps)
 lib/rankPath.ts       the /rank path rule for stored paths, and page names for lists without a title
 lib/rankRoute.ts      the set and tag a /rank path names, and its HTTP answer (page and proxy.ts)
@@ -273,8 +278,9 @@ How images from links and devices work, trusted sites and the Content Security P
 - **Content Security Policy** and the other security headers: `next.config.ts` sends them
   from `lib/security/`. Eval is not allowed (only `next dev` allows it). A new external
   script, font or connection needs a change to the policy and to `tests/e2e/security.spec.ts`.
-- **zod**: import `z` from `@/lib/zod`, never from `zod`. Plain zod tries eval when it builds a
-  schema, which the policy reports as a violation (A39).
+- **zod**: import zod as `import * as z from '@/lib/zod'`, never from `zod`. Plain zod tries
+  eval when it builds a schema, which the policy reports as a violation (A39). `lib/zod.ts`
+  exports only the zod functions the app uses: add one there when a schema needs it.
 
 ## Snapshot files and recently viewed
 
@@ -289,8 +295,9 @@ The file format, limits, reason codes and Recently viewed: `docs/reference/snaps
   (A10).
 - Opening a file (the menu item, a dropped file or a pasted file) goes through `openFiles` in
   `components/useSnapshotFiles.tsx`, and a list opens with one new history entry (one Back
-  step): one write through the write line (`writeLink` of the store) for a list of this page,
-  `router.push` for another template path.
+  step) through `components/useOpenList.ts`: one write through the write line (`writeLink` of
+  the store) for a list of this page, `router.push` for another template path. The item
+  extractor's new list opens through the same opener, so one list opens at a time.
 - **Recently viewed** keeps the links this browser opened in local storage. The editor records
   a list once, when it opens with a list in its link; edits never record. Stored entries are
   checked with zod, and only plain `/rank` paths pass (`lib/rankPath.ts`).

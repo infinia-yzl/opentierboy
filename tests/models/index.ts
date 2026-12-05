@@ -7,6 +7,7 @@ import {zenLayoutModel} from './zen-layout';
 import {zenOrderModel} from './zen-order';
 import {linkImagesModel} from './link-images';
 import {appearanceModel} from './appearance';
+import {magicBorderModel} from './magic-border';
 import {recentlyViewedModel} from './recently-viewed';
 import {keyboardDragModel} from './keyboard-drag';
 import {sharePanelModel} from './share-panel';
@@ -25,6 +26,7 @@ import {inkOverPicturesModel} from './ink-over-pictures';
 import {scribbleModel} from './scribble';
 import {shareScribblesModel} from './share-scribbles';
 import {inkHistoryModel} from './ink-history';
+import {itemExtractorModel} from './item-extractor';
 
 export const MACHINE_MODELS: readonly MachineModel[] = Object.freeze([
   zenLayoutModel,
@@ -35,6 +37,7 @@ export const MACHINE_MODELS: readonly MachineModel[] = Object.freeze([
   tipsSharedListModel,
   linkImagesModel,
   appearanceModel,
+  magicBorderModel,
   recentlyViewedModel,
   keyboardDragModel,
   sharePanelModel,
@@ -53,4 +56,5 @@ export const MACHINE_MODELS: readonly MachineModel[] = Object.freeze([
   shareScribblesModel,
   inkHistoryModel,
   inkOverPicturesModel,
+  itemExtractorModel,
 ] as MachineModel[]);

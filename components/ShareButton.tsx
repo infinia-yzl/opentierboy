@@ -1,7 +1,5 @@
 import React, {useState, useRef, useCallback, useEffect, useId} from 'react';
 import {createPortal, flushSync} from 'react-dom';
-import html2canvas from 'html2canvas';
-import html2canvasPro from 'html2canvas-pro';
 import Image from 'next/image';
 import {Button} from "@/components/ui/button"
 import {Popover, PopoverContent, PopoverTrigger} from "@/components/ui/popover"
@@ -34,6 +32,9 @@ import {type CapturePhase, CaptureSteps} from "@/components/CaptureSteps";
 import {Switch} from "@/components/ui/switch";
 import {ScribbleIcon} from "@/components/ScribbleIcon";
 import {useScribble} from "@/components/useScribble";
+import {loadOriginalCapture, loadProCapture} from "@/components/secondaryModules";
+import {drawStripOnCanvas, rowsBoxOf} from "@/components/magicBorderCanvas";
+import {useMagicBorder} from "@/components/useAppearance";
 
 /**
  * Link images come from other sites, and a canvas that draws them without the site's consent
@@ -182,6 +183,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
   useEffect(() => onOpenSharePanel(() => showPanel(true)), [showPanel]);
   const tipRing = useTips().current === 'link-save';
   const listCard = useListCardData();
+  const [magicBorder] = useMagicBorder();
   const [card, setCard] = useState<ListCardData | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -205,6 +207,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
       const element = cardRef.current;
       if (!element) throw new Error('The list card did not render');
       const [prepareLinkImages] = await Promise.all([prepareLinkImagesForCapture(), cardSettled(element)]);
+      const rowsBox = rowsBoxOf(element, Math.max(0, tiers.length - 1));
 
       await phasePainted(setPhase, 'drawing');
       const onclone = async (clonedDocument: Document) => {
@@ -247,10 +250,14 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
           return originalDrawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
         };
 
+        const html2canvas = await loadOriginalCapture();
         await html2canvas(element, {canvas, scale, useCORS: true, onclone, ignoreElements, ...area});
       } else {
+        const html2canvasPro = await loadProCapture();
         canvas = await html2canvasPro(element, {scale, useCORS: true, onclone, ignoreElements, ...area});
       }
+
+      if (magicBorder !== 'off' && rowsBox) drawStripOnCanvas(canvas, scale, magicBorder, rowsBox, title, tiers);
 
       await phasePainted(setPhase, 'encoding');
       const blob = await pngOf(canvas);
@@ -267,7 +274,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
       setCard(null);
       setPhase('idle');
     }
-  }, [captureMethod, frame, shareLink, pathname, title, listCard]);
+  }, [captureMethod, frame, shareLink, pathname, title, listCard, magicBorder, tiers]);
 
   const copyImage = () => {
     if (imageBlob) {
@@ -373,7 +380,9 @@ What do you think? 🤔
           Share Your Rankings
         </h2>
         <LinkImageNotes link={imageCounts.link} device={imageCounts.device}/>
-        <Tabs defaultValue="url">
+        <Tabs defaultValue="url" onValueChange={(tab) => {
+          if (tab === 'image') void (captureMethod === 'original' ? loadOriginalCapture() : loadProCapture());
+        }}>
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="url">URL</TabsTrigger>
             <TabsTrigger value="image">Image</TabsTrigger>

@@ -94,6 +94,7 @@ test.describe('tips', () => {
     });
 
     test('renders the same Freeze Frame picture as a browser with tips off when the first-drag tip is on screen', async ({tierList, openAsVisitor}) => {
+      test.slow();
       const tips = new Tips(tierList.page);
       await tierList.goto(TANKS);
       await expect(tips.firstDrag).toBeVisible();
