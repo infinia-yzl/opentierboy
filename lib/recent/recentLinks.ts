@@ -18,7 +18,7 @@
  * Plain code: zod only, no React. Nothing touches browser APIs at import time.
  */
 import {MAX_RANK_PATH_CHARS, normalizeRankPath} from '@/lib/rankPath';
-import {z} from '@/lib/zod';
+import * as z from '@/lib/zod';
 
 /** The local storage key. */
 export const RECENT_LINKS_STORAGE_KEY = 'otb-recent-links';

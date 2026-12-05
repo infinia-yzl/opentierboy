@@ -17,6 +17,11 @@ The app writes v3 links and reads every format (see "How the app uses v3").
 Old links keep working. v0, v1 and v2 links decode exactly as before, and their decoder
 (`lib/state/decoders/legacy.ts`) is unchanged.
 
+Scribbles are not part of this format. An address can hold them in a second value, `ink=`,
+beside `state=`: its own format, with its own version, limits and fixtures
+(`docs/reference/scribble.md`, "The ink value in the address"). Nothing in `lib/state/` reads
+or writes it.
+
 ## The format
 
 A v3 value is `3.` followed by lz-string `compressToEncodedURIComponent` of compact JSON:
@@ -374,7 +379,8 @@ with a green bar shows. The bar is the share of the waiting writes that are sent
 the moment the first one had to wait (`progress()` of the line), so a new change during that
 time makes the bar step back. The toast has the title alone, stays open and has no close
 button, and it closes when the line is empty. It is the hint that the address is behind the
-screen.
+screen. Each time it opens again, it gets a new random id (`components/toastIds.ts`), so the
+toast library never mixes it up with the one still closing.
 
 **Steps while writes wait** (`lib/history/browserLine.ts`, `lib/history/trail.ts`).
 
@@ -382,7 +388,7 @@ screen.
 |---|---|
 | Presses Back | The newest waiting change leaves the line, so the screen shows the list before it. The browser moved one entry back, so the entry that it left joins the front of the line and is written again later. |
 | Presses Back with only a layout setting waiting | The waiting setting leaves the line, and the screen shows the entry that Back reached. |
-| Presses Forward | The line stays as it is. A waiting write that equals the address is skipped when its turn comes, so the history gets a single entry of that list. |
+| Presses Forward | The waiting replace writes before the first waiting push leave the line: they belonged to the entry that Forward left, and the entry that Forward reached keeps what it was. The rest of the line stays as it is. A waiting write that equals the address is skipped when its turn comes, so the history gets a single entry of that list. |
 | Switches to another tab or app (the page becomes hidden) | The newest waiting list is written at once as one entry, outside the budget. The address then holds what the screen showed, in case the browser closes the hidden tab. The waiting changes share that one entry. |
 | Reloads or closes the page | The waiting changes are lost: the page loads the address again. A history write while a page unloads does not reach the reloaded page (measured in Chromium), so the editor writes nothing while the page unloads, in every browser. |
 | Leaves the editor for another page of the site | The line is emptied. Back to the editor shows the last written list. |

@@ -131,6 +131,36 @@ export async function previewableImage(
   return {blob: new Blob([blob], {type}), type};
 }
 
+export type ImageHeadRefusal = 'empty' | 'too-large' | 'avif-heic' | 'unsupported-type' | 'too-many-pixels';
+
+export interface ImageHeadLimits {
+  readonly maxInputBytes?: number;
+  readonly maxWidth?: number;
+  readonly maxHeight?: number;
+  readonly maxPixels?: number;
+}
+
+export type ImageHead =
+  | {ok: true; type: RasterImageType | null; size: {width: number; height: number} | null}
+  | {ok: false; reason: ImageHeadRefusal};
+
+export async function checkImageHead(blob: Blob, {
+  maxInputBytes = DEFAULT_MAX_INPUT_BYTES,
+  maxWidth = DEFAULT_IMAGE_CHECK_LIMITS.maxWidth,
+  maxHeight = DEFAULT_IMAGE_CHECK_LIMITS.maxHeight,
+  maxPixels = DEFAULT_IMAGE_CHECK_LIMITS.maxPixels,
+}: ImageHeadLimits = {}): Promise<ImageHead> {
+  if (blob.size === 0) return {ok: false, reason: 'empty'};
+  if (blob.size > maxInputBytes) return {ok: false, reason: 'too-large'};
+  const head = new Uint8Array(await blob.slice(0, HEAD_BYTES).arrayBuffer());
+  if (isAvifOrHeic(head, blob)) return {ok: false, reason: 'avif-heic'};
+  const type = sniffImageType(head);
+  if (!type && !blob.type.startsWith('image/')) return {ok: false, reason: 'unsupported-type'};
+  const size = type ? readImageSize(head) : null;
+  if (size && (size.width > maxWidth || size.height > maxHeight || size.width * size.height > maxPixels)) return {ok: false, reason: 'too-many-pixels'};
+  return {ok: true, type, size};
+}
+
 function readAsDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -203,15 +233,9 @@ export async function prepareImageForStore(blob: Blob, options: PrepareImageOpti
   const tooManyPixels = ({width, height}: {width: number; height: number}) =>
     width > maxWidth || height > maxHeight || width * height > maxPixels;
   try {
-    if (blob.size === 0) return {ok: false, reason: 'empty'};
-    if (blob.size > maxInputBytes) return {ok: false, reason: 'too-large'};
-    const head = new Uint8Array(await blob.slice(0, HEAD_BYTES).arrayBuffer());
-    if (isAvifOrHeic(head, blob)) return {ok: false, reason: 'avif-heic'};
-    const type = sniffImageType(head);
-    // Not a raster image by its bytes: only what the browser calls an image is converted.
-    if (!type && !blob.type.startsWith('image/')) return {ok: false, reason: 'unsupported-type'};
-    const declared = type ? readImageSize(head) : null;
-    if (declared && tooManyPixels(declared)) return {ok: false, reason: 'too-many-pixels'};
+    const checked = await checkImageHead(blob, {maxInputBytes, maxWidth, maxHeight, maxPixels});
+    if (!checked.ok) return checked;
+    const {type} = checked;
 
     let decoded: DecodedImage;
     try {

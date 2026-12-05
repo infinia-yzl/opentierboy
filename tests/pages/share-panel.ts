@@ -1,7 +1,11 @@
 import fs from 'node:fs/promises';
 import {expect, type Locator, type Page, type Route} from '@playwright/test';
 import {boxOf, scrollPosition, type Box} from './helpers';
-import {LIST_CARD} from '@/lib/listCard/model';
+import {LIST_CARD, PICTURE_FRAMES, pictureFrameParts, type PictureFrameName} from '@/lib/listCard/model';
+import {type PictureReading, type StripLook, type StripReading, registryItemNumbers} from '@/lib/strip';
+import registry from '../../image-registry.lock.json';
+import {findCentredStripInPicture, findStripInPicture, pictureSize, readStripInPixels} from '../support/strip-pictures';
+import {PNG} from 'pngjs';
 import {expectOneNewToast} from './toasts';
 import type {TierListPage} from './tier-list-page';
 
@@ -27,6 +31,36 @@ export class SharePanel {
     await button.click();
     const file = await download;
     return {name: file.suggestedFilename(), buffer: await fs.readFile(await file.path())};
+  }
+
+  async stripFoundInDownloadedPicture(): Promise<PictureReading> {
+    const {buffer} = await this.downloadCapturedImage();
+    return findStripInPicture(buffer, registryItemNumbers(registry));
+  }
+
+  async stripInDownloadedPicture(look: StripLook, frame?: PictureFrameName): Promise<StripReading> {
+    const numbers = registryItemNumbers(registry);
+    const {buffer} = await this.downloadCapturedImage();
+    if (frame) {
+      const sizes = PICTURE_FRAMES[frame];
+      const parts = pictureFrameParts(sizes);
+      const band = {
+        x: sizes.padding - 12,
+        width: sizes.width - 2 * sizes.padding + 24,
+        top: sizes.padding + parts.header + sizes.gap,
+        bottom: sizes.height - sizes.padding - parts.footer - sizes.gap,
+      };
+      return findCentredStripInPicture(buffer, look, numbers, band, sizes.width);
+    }
+    const size = pictureSize(buffer);
+    const scale = size.width / LIST_CARD.width;
+    const card = {
+      x: LIST_CARD.padding.x - 12,
+      y: LIST_CARD.headerHeight - 12,
+      width: LIST_CARD.width - 2 * LIST_CARD.padding.x + 24,
+      height: size.height / scale - LIST_CARD.headerHeight - LIST_CARD.padding.bottom + 24,
+    };
+    return readStripInPixels(PNG.sync.read(buffer), look, numbers, card, scale);
   }
 
   async downloadCapturedImageWithoutList(): Promise<{name: string; buffer: Buffer}> {
@@ -342,6 +376,58 @@ export class SharePanel {
   async chooseShareTab(name: 'URL' | 'Image') {
     await this.shareTab(name).click();
     await expect(this.shareTab(name)).toHaveAttribute('aria-selected', 'true');
+  }
+
+  get scribblesGroup(): Locator {
+    return this.sharePanel.getByRole('group', {name: 'Include scribbles', exact: true});
+  }
+
+  get includeScribblesSwitch(): Locator {
+    return this.sharePanel.getByRole('switch', {name: 'Include scribbles', exact: true});
+  }
+
+  get copyLinkButton(): Locator {
+    return this.sharePanel.getByRole('button', {name: 'Copy link', exact: true});
+  }
+
+  get scribblesPictureNote(): Locator {
+    return this.sharePanel.getByText('Scribbles are not in the picture.', {exact: true});
+  }
+
+  async setIncludeScribbles(on: boolean) {
+    await expect(this.includeScribblesSwitch).toHaveAttribute('aria-checked', String(!on));
+    await this.includeScribblesSwitch.click();
+    await expect(this.includeScribblesSwitch).toHaveAttribute('aria-checked', String(on));
+  }
+
+  async copyLinkInOpenPanel() {
+    await expectOneNewToast(this.page, () => this.copyLinkButton.click(), 'Link copied to clipboard');
+  }
+
+  async copiedLink(): Promise<string> {
+    const text = await this.clipboardText();
+    return text.match(/\]\((\S+)\)/)?.[1] ?? text;
+  }
+
+  async recordShareWindows() {
+    await this.page.addInitScript(() => {
+      const opened: string[] = [];
+      (window as unknown as {__otbShareWindows: string[]}).__otbShareWindows = opened;
+      window.open = (url?: string | URL) => {
+        opened.push(String(url));
+        return null;
+      };
+    });
+  }
+
+  async addressSharedOn(site: 'Facebook' | 'X'): Promise<string> {
+    const count = () => this.page.evaluate(() => (window as unknown as {__otbShareWindows: string[]}).__otbShareWindows.length);
+    const before = await count();
+    await this.socialShareButton(`Share on ${site}`).click();
+    await expect.poll(count).toBe(before + 1);
+    const opened = await this.page.evaluate(() => (window as unknown as {__otbShareWindows: string[]}).__otbShareWindows.at(-1) ?? '');
+    const share = new URL(opened);
+    return share.searchParams.get(site === 'Facebook' ? 'u' : 'url') ?? '';
   }
 
   async copyMarkdownInOpenPanel() {

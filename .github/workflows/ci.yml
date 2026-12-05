@@ -55,8 +55,6 @@ jobs:
       matrix:
         # Only "e2e (chromium)" is a required check for now. Make Firefox and WebKit
         # required once they are green here (docs/maintainers/repository-settings.md).
-        # WebKit (with phone Safari) is the slowest: it runs in two shards on two runners,
-        # each well inside the time limit.
         include:
           - project: chromium
             report: chromium
@@ -67,14 +65,18 @@ jobs:
             report: firefox
             browser: firefox
             projects: --project=firefox
-          - project: webkit 1/2
+          - project: webkit 1/3
             report: webkit-1
             browser: webkit
-            projects: --project=webkit --project=mobile-safari --shard=1/2
-          - project: webkit 2/2
+            projects: --project=webkit --project=mobile-safari --shard=1/3
+          - project: webkit 2/3
             report: webkit-2
             browser: webkit
-            projects: --project=webkit --project=mobile-safari --shard=2/2
+            projects: --project=webkit --project=mobile-safari --shard=2/3
+          - project: webkit 3/3
+            report: webkit-3
+            browser: webkit
+            projects: --project=webkit --project=mobile-safari --shard=3/3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

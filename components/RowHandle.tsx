@@ -23,7 +23,7 @@ export const RowGrip: React.FC<RowGripProps> = ({handleRef, describedBy, name, i
     aria-describedby={describedBy || undefined}
     aria-label={rowGripName(name, index)}
     data-row-grip=""
-    className={`absolute right-full inset-y-0 w-6 pointer-coarse:w-11 flex items-center justify-center rounded-l-md text-muted-foreground cursor-grab stage:static stage:shrink-0 stage:self-stretch stage:w-[calc(var(--stage-handle)*0.6)] stage:rounded-none ${HANDLE_CLASSES}`}
+    className={`absolute right-full inset-y-0 w-6 pointer-coarse:w-11 magic-border:w-9 magic-border:pr-3 magic-border:pointer-coarse:w-14 stage:pr-0 flex items-center justify-center rounded-l-md text-muted-foreground cursor-grab stage:static stage:shrink-0 stage:self-stretch stage:w-[calc(var(--stage-handle)*0.6)] stage:rounded-none ${HANDLE_CLASSES}`}
   >
     <DragHandleDots2Icon aria-hidden="true" className="h-4 w-4 stage:size-(--stage-handle-icon)"/>
   </div>

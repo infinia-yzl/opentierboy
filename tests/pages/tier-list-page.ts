@@ -12,13 +12,16 @@ import {DeviceImages} from './device-images';
 import {SnapshotFiles} from './snapshot-files';
 import {SharePanel} from './share-panel';
 import {Zen} from './zen';
+import {Scribble} from './scribble';
+import {MagicBorder} from './magic-border';
+import {Extractor} from './extractor';
 
 export interface Size {
   width: number;
   height: number;
 }
 
-const NOT_AN_ITEM = /^(?!Move (?:row |Row \d+$|Tier\b|the \d+ items? of )|Add images\b|(?:Template|Upload|Link|Hide tips|Close tip)$)/;
+const NOT_AN_ITEM = /^(?!Move (?:row |Row \d+$|Tier\b|the \d+ items? of )|Add images\b|Open the list in |(?:Template|Upload|Link|Hide tips|Close tip)$)/;
 
 export const SCRIPTED_PASTE_SKIP = 'Firefox drops the files of a paste event made by a test (ClipboardEvent clipboardData).';
 export const BLOB_TAB_SKIP = 'WebKit does not let a test open a blob: URL in a new tab.';
@@ -54,9 +57,12 @@ export class TierListPage {
   readonly linkImages: LinkImages;
   readonly templates: CommunityTemplates;
   readonly deviceImages: DeviceImages;
+  readonly extractor: Extractor;
   readonly files: SnapshotFiles;
   readonly share: SharePanel;
   readonly zen: Zen;
+  readonly scribble: Scribble;
+  readonly magicBorder: MagicBorder;
 
   constructor(page: Page) {
     this.page = page;
@@ -79,9 +85,12 @@ export class TierListPage {
     this.linkImages = new LinkImages(this);
     this.templates = new CommunityTemplates(this);
     this.deviceImages = new DeviceImages(this);
+    this.extractor = new Extractor(this);
     this.files = new SnapshotFiles(this);
     this.share = new SharePanel(this);
     this.zen = new Zen(this);
+    this.scribble = new Scribble(this);
+    this.magicBorder = new MagicBorder(this);
   }
 
   async goto(path: string, state?: string) {
@@ -201,6 +210,13 @@ export class TierListPage {
     await this.page.evaluate(() => {
       Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
       document.dispatchEvent(new Event('visibilitychange'));
+    });
+  }
+
+  async returnFromBackForwardCache() {
+    await this.page.evaluate(() => {
+      window.dispatchEvent(new Event('pagehide'));
+      window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}));
     });
   }
 

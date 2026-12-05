@@ -1,4 +1,4 @@
-import {z} from '@/lib/zod';
+import * as z from '@/lib/zod';
 import {browserLocalStorage, type StringStorage} from '@/lib/images/localLists';
 import {checkTemplateAddress} from './address';
 import {isBlockedSource} from './blockList';

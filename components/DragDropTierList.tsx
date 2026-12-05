@@ -6,13 +6,15 @@ import Item from "@/models/Item";
 import EditableLabel from '../components/EditableLabel';
 import {RowGrip, RowStack} from '../components/RowHandle';
 import ItemTile from "@/components/ItemTile";
+import {MagicBorder} from "@/components/MagicBorder";
 import {FirstDragHint} from "@/components/EditorTips";
 import {getTierColour, getTierGradient} from "@/lib/utils";
 import {findItemToDelete} from "@/lib/tierList";
 import {itemDisplayLabel, linkImageOf} from "@/lib/images/listImages";
 import {DraggableTierItem, TierDragDrop, useTierDragDescription, useTierDragState, useTierItems, useTierRow} from "@/lib/dnd/react";
 import type {ItemMove, RowMove} from "@/lib/dnd/model";
-import {rowLabel} from "@/lib/dnd/labels";
+import {rowLabel, rowPhrase, unlabelledTileName} from "@/lib/dnd/labels";
+import {usePictureListState} from "@/components/usePictureLists";
 import {useZenMode} from "@/components/usePageState";
 import {useRankingOrder} from "@/components/useRankingOrder";
 import {itemsLeftText, queueOrder, type RankingOrder} from "@/lib/zen/queue";
@@ -26,34 +28,57 @@ const TierItem = memo<{
   item: Item;
   tierId: string;
   index: number;
+  count: number;
+  place: string;
   sourceId?: string;
   showLabels: boolean;
   onDeleteItem: (itemId: string) => void;
-}>(({item, tierId, index, sourceId, showLabels, onDeleteItem}) => (
-  // DraggableTierItem keys the tile by its item id: a tile never changes items (lib/dnd/react.tsx).
-  <DraggableTierItem itemId={item.id} tierId={tierId} index={index}>
-    {({ref, isDragging, describedBy, roleDescription}) => (
-      <div
-        ref={ref}
-        role="button"
-        tabIndex={0}
-        aria-roledescription={roleDescription}
-        aria-describedby={[describedBy, sourceId].filter(Boolean).join(' ') || undefined}
-        aria-label={itemDisplayLabel(item)}
-        // A long press (touch) opens the item menu or starts a drag: no text selection, no callout.
-        className={`select-none [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${isDragging ? 'shadow-md ring-2 ring-ring' : ''}`}
+}>(({item, tierId, index, count, place, sourceId, showLabels, onDeleteItem}) => {
+  const name = itemDisplayLabel(item) || unlabelledTileName(index, count, place);
+  const {state: listState, open} = usePictureListState(item.id);
+  const tile = (
+    <DraggableTierItem itemId={item.id} tierId={tierId} index={index}>
+      {({ref, isDragging, describedBy, roleDescription}) => (
+        <div
+          ref={ref}
+          role="button"
+          tabIndex={0}
+          aria-roledescription={roleDescription}
+          aria-describedby={[describedBy, sourceId].filter(Boolean).join(' ') || undefined}
+          aria-label={name}
+          aria-busy={listState?.kind === 'checking' || undefined}
+          data-scribble-item={item.id}
+          className={`select-none [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${isDragging ? 'shadow-md ring-2 ring-ring' : ''}`}
+        >
+          <ItemTile {...item} onDelete={onDeleteItem} showLabel={showLabels} checking={listState?.kind === 'checking'}/>
+        </div>
+      )}
+    </DraggableTierItem>
+  );
+  if (listState?.kind !== 'found') return tile;
+  return (
+    <div className="relative">
+      {tile}
+      <button
+        type="button"
+        data-html2canvas-ignore
+        aria-label={`Open the list in ${name}`}
+        aria-disabled={listState.opening || undefined}
+        onClick={open}
+        className="tile-list-action absolute left-1 top-1 z-20 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-primary-foreground shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <ItemTile {...item} onDelete={onDeleteItem} showLabel={showLabels}/>
-      </div>
-    )}
-  </DraggableTierItem>
-));
+        {listState.opening ? 'Opening…' : 'Open list'}
+      </button>
+    </div>
+  );
+});
 TierItem.displayName = 'TierItem';
 
 const SettleWash: React.FC = () => <span aria-hidden="true" className="row-settle motion-reduce:hidden"/>;
 
 const TierItems = memo<{
   tier: Tier;
+  place: string;
   showLabels: boolean;
   onDeleteItem: (itemId: string) => void;
   washKey?: number;
@@ -61,11 +86,9 @@ const TierItems = memo<{
   trailing?: React.ReactNode;
   /** More classes for the drop area (the tray's). */
   className?: string;
-}>(({tier, showLabels, onDeleteItem, washKey, trailing, className = ''}) => {
+}>(({tier, place, showLabels, onDeleteItem, washKey, trailing, className = ''}) => {
   const descriptionIds = useId();
   const {ref, isDropTarget} = useTierItems({tierId: tier.id});
-  // A link image names its site in the item's description, next to the drag instructions. The
-  // descriptions sit in a hidden list after the row, so they stay out of the items' text.
   const sources = tier.items.map((item, itemIndex) => {
     const domain = linkImageOf(item)?.domain;
     return domain ? {id: `${descriptionIds}-${itemIndex}`, domain} : null;
@@ -74,6 +97,8 @@ const TierItems = memo<{
     <>
       <div
         ref={ref}
+        data-scribble-area=""
+        data-strip-tiles=""
         className={`relative flex-1 min-w-0 min-h-16 md:min-h-20 compact:min-h-12 stage:min-h-(--stage-tile) flex flex-wrap content-start ${className} ${isDropTarget ? 'ring-2 ring-inset ring-ring/60' : ''}`}
       >
         {tier.items.map((item, itemIndex) => (
@@ -82,6 +107,8 @@ const TierItems = memo<{
             item={item}
             tierId={tier.id}
             index={itemIndex}
+            count={tier.items.length}
+            place={place}
             sourceId={sources[itemIndex]?.id}
             showLabels={showLabels}
             onDeleteItem={onDeleteItem}
@@ -168,12 +195,12 @@ const TierRow = memo<{
       {labelPosition === 'top' ? (
         <div className="flex-1 min-w-0 flex flex-col">
           {label}
-          <TierItems tier={tier} showLabels={showLabels} onDeleteItem={onDeleteItem} washKey={itemsWash}/>
+          <TierItems tier={tier} place={rowPhrase(tier.name, index)} showLabels={showLabels} onDeleteItem={onDeleteItem} washKey={itemsWash}/>
         </div>
       ) : (
         <div className={`flex-1 min-w-0 flex ${labelPosition === 'right' ? 'flex-row-reverse' : 'flex-row'}`}>
           {label}
-          <TierItems tier={tier} showLabels={showLabels} onDeleteItem={onDeleteItem} washKey={itemsWash}/>
+          <TierItems tier={tier} place={rowPhrase(tier.name, index)} showLabels={showLabels} onDeleteItem={onDeleteItem} washKey={itemsWash}/>
         </div>
       )}
       <RowStack tierId={tier.id} describedBy={describedBy} name={tier.name} index={index} count={tier.items.length}/>
@@ -217,11 +244,7 @@ const UnrankedTray = memo<{
     );
   }
   return (
-    // In a frame layout the tray has no box, and its tiles take the frame's tray size; in 9:16 it
-    // fills the space under the rows, in the middle (the board "9:16 · Pick freely"). It takes
-    // the space under the rows and its items scroll, so the frame keeps its size (owner
-    // decisions, 2026-11-01): it gives way before the rows (STAGE_TRAY_FLEX).
-    <section role="group" aria-label={tierLabel} className={`mt-4 w-full rounded-xl bg-muted p-3 flex flex-col gap-2 stage:mt-(--stage-gap) stage:rounded-none stage:bg-transparent stage:p-0 stage-tall:justify-center-safe ${STAGE_TRAY_FLEX} stage:min-h-[calc(var(--stage-tray-heading)*1.5+var(--u)*10+var(--stage-tile))] stage:gap-[calc(var(--u)*10)] stage:[--stage-tile:var(--stage-tray-tile)]`}>
+    <section role="group" aria-label={tierLabel} data-scribble-tray="" className={`mt-4 w-full rounded-xl bg-muted p-3 flex flex-col gap-2 stage:mt-(--stage-gap) stage:rounded-none stage:bg-transparent stage:p-0 stage-tall:justify-center-safe ${STAGE_TRAY_FLEX} stage:min-h-[calc(var(--stage-tray-heading)*1.5+var(--u)*10+var(--stage-tile))] stage:gap-[calc(var(--u)*10)] stage:[--stage-tile:var(--stage-tray-tile)]`}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <EditableLabel
           text={tier.name}
@@ -233,7 +256,6 @@ const UnrankedTray = memo<{
         {isZenMode && (
           <span className="text-sm text-muted-foreground stage:text-(length:--stage-tray-count)">· {itemsLeftText(tier.items.length)}</span>
         )}
-        {/* A wrapping row: the mouse and touch classes set display: block (app/globals.css). */}
         {!emptyListArea && <p className="hide-in-zen flex flex-wrap gap-x-1 text-sm text-muted-foreground" data-html2canvas-ignore>
           <span>Drag to reorder.</span>
           <FirstDragHint/>
@@ -247,10 +269,10 @@ const UnrankedTray = memo<{
       ) : (
         <TierItems
           tier={tier}
+          place="Unranked"
           showLabels={showLabels}
           onDeleteItem={onDeleteItem}
           trailing={addImagesTile && <div className="hide-in-zen" data-html2canvas-ignore>{addImagesTile}</div>}
-          // In a frame the items scroll. In 9:16 they keep their own height, centred in the tray.
           className="stage:overflow-y-auto stage:overflow-x-hidden stage-tall:flex-[0_1_auto]"
         />
       )}
@@ -277,9 +299,6 @@ const UpNextTray = memo<{
 }>(({tier, tierLabel, order, shuffled, hideQueue, showLabels, onDeleteItem}) => {
   const queueLabelId = useId();
   const {ref, isDropTarget} = useTierItems({tierId: tier.id});
-  // The frame layouts show the same parts in their own places (owner decision, 2026-10-31):
-  // 16:9 as the editor; 9:16 with the item up next large in the middle and its name under it;
-  // the overlay as one strip of small tiles without labels. The frames show one line of queue.
   const stage = useActiveStage();
   const tall = stage === 'tall';
   const strip = stage === 'overlay';
@@ -290,9 +309,7 @@ const UpNextTray = memo<{
   const left = itemsLeftText(tier.items.length);
   const queueLabel = hideQueue ? 'Queue (hidden)' : 'Queue';
   return (
-    // In a frame layout it takes the space under the rows and scrolls when it must (owner
-    // decisions, 2026-11-01), as the Unranked tray does.
-    <section role="group" aria-label={tierLabel} className={`mt-4 w-full rounded-xl bg-muted p-3 stage:mt-(--stage-gap) stage:rounded-none stage:bg-transparent stage:p-0 ${STAGE_TRAY_FLEX} stage:min-h-[calc(var(--stage-tray-heading)*1.5+var(--u)*10+var(--stage-hero))] stage:overflow-y-auto stage:overflow-x-hidden stage-tall:flex stage-tall:flex-col stage-tall:justify-center-safe`}>
+    <section role="group" aria-label={tierLabel} data-scribble-tray="" className={`mt-4 w-full rounded-xl bg-muted p-3 stage:mt-(--stage-gap) stage:rounded-none stage:bg-transparent stage:p-0 ${STAGE_TRAY_FLEX} stage:min-h-[calc(var(--stage-tray-heading)*1.5+var(--u)*10+var(--stage-hero))] stage:overflow-y-auto stage:overflow-x-hidden stage-tall:flex stage-tall:flex-col stage-tall:justify-center-safe`}>
       <div
         ref={ref}
         className={cn(
@@ -326,14 +343,13 @@ const UpNextTray = memo<{
           </div>
           {next && (
             <>
-              {/* The item up next: the tile to drag, with a ring. In 9:16 it is large, with its name under it. */}
               <div className={cn('relative self-start stage:[--stage-tile:var(--stage-hero)]', tall && 'self-center')}>
-                {/* The same tile as in the rows: DraggableTierItem keys it by its item, so when
-                    the item up next changes, a new tile takes its place. */}
                 <TierItem
                   item={next.item}
                   tierId={tier.id}
                   index={next.index}
+                  count={tier.items.length}
+                  place="Unranked"
                   showLabels={showLabels && !tall && !strip}
                   onDeleteItem={onDeleteItem}
                 />
@@ -349,7 +365,6 @@ const UpNextTray = memo<{
         </div>
         {rest.length > 0 && (
           <div className={cn('flex min-w-0 flex-col', stage ? 'gap-[calc(var(--u)*10)]' : 'gap-2', tall && 'items-center')}>
-            {/* 9:16 and the overlay show no queue heading (the boards); the list keeps its name. */}
             <span id={queueLabelId} className={cn('text-sm text-muted-foreground stage:text-(length:--stage-tray-count)', (tall || strip) && 'sr-only')}>
               {queueLabel}
             </span>
@@ -359,7 +374,7 @@ const UpNextTray = memo<{
                   ?
                 </li>
               ) : (
-                <li key={item.id} aria-label={itemDisplayLabel(item)}>
+                <li key={item.id} aria-label={itemDisplayLabel(item)} data-scribble-item={item.id}>
                   <ItemTile {...item} showLabel={showLabels && !strip}/>
                 </li>
               ))}
@@ -381,10 +396,12 @@ const RowList: React.FC<{children: React.ReactNode}> = ({children}) => {
     // transitions back to the blur made the drop animation slow.
     // In a frame layout the rows keep their size; only when they alone are taller than the frame
     // do they scroll inside it (owner decision, 2026-11-01).
-    <div className="w-full stage:min-h-0 stage:overflow-y-auto stage:overflow-x-hidden" data-dragging={dragging || undefined}>
-      <div className="border-t border-black/10 dark:border-white/10 [--row-gutter:28px] pointer-coarse:[--row-gutter:44px] ml-[max(0px,calc(var(--row-gutter)-(100vw-100%)/2))] stage:ml-0">
-        {children}
-      </div>
+    <div className="w-full stage:min-h-0 stage:overflow-y-auto stage:overflow-x-hidden magic-border:stage:-m-3 magic-border:stage:w-[calc(100%+24px)]" data-dragging={dragging || undefined}>
+      <MagicBorder className="[--row-gutter:28px] pointer-coarse:[--row-gutter:44px] ml-[max(0px,calc(var(--row-gutter)-(100vw-100%)/2))] stage:ml-0">
+        <div className="border-t border-black/10 dark:border-white/10">
+          {children}
+        </div>
+      </MagicBorder>
     </div>
   );
 };

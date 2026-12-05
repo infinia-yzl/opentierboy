@@ -1,4 +1,4 @@
-import {z} from '@/lib/zod';
+import * as z from '@/lib/zod';
 import {SNAPSHOT_PNG_LIMITS} from '@/lib/snapshot/png';
 import {SNAPSHOT_PAYLOAD_LIMITS} from '@/lib/snapshot/payload';
 import {checkTemplateAddress} from './address';

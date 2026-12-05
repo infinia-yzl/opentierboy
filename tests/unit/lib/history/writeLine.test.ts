@@ -233,6 +233,22 @@ describe('createWriteLine: stepped', () => {
     expect(test.wakes()).toEqual([WINDOW]);
   });
 
+  it('returns the line from its first push when Forward arrives while a replace write of the left step waits', () => {
+    const test = waitingAfter(replace('s2b'), push('w1'), replace('w1b'));
+    test.line.stepped(forward('s1'));
+    expect(test.line.waiting()).toEqual([push('w1'), replace('w1b')]);
+    expect(test.line.newest()).toBe('w1b');
+  });
+
+  it('returns an empty line when Forward arrives while only replace writes wait', () => {
+    const test = waitingAfter(replace('s2b'), replace('s2c'));
+    test.line.stepped(forward('s1'));
+    expect(test.line.waiting()).toEqual([]);
+    expect(test.wakes()).toEqual([]);
+    test.advanceTo(10 * WINDOW);
+    expect(sentLinks(test)).toEqual(['s1', 's2']);
+  });
+
   it('returns an empty line when Back or Forward arrives while no write waits', () => {
     const test = bench();
     test.line.stepped(back('a'));
@@ -439,5 +455,42 @@ describe('createWriteLine: subscribe', () => {
     test.line.add(push('e'));
     expect(calls).toHaveLength(7);
     expect(test.told.count).toBe(8);
+  });
+});
+
+describe('createWriteLine: ink', () => {
+  const inked = (link: string, ink: string | null, mode: LineWrite['mode'] = 'push'): LineWrite => ({link, ink, mode});
+
+  it('returns the ink of the newest waiting write, and undefined when nothing waits', () => {
+    const {line} = bench(2);
+    expect(line.newestInk()).toBeUndefined();
+    line.add(inked('a', '1.x'));
+    line.add(inked('a', '1.y', 'replace'));
+    expect(line.newestInk()).toBe('1.y');
+  });
+
+  it('returns null as the newest ink when the newest waiting write has no ink', () => {
+    const {line} = bench(2);
+    line.add(inked('a', '1.x'));
+    line.add(push('b'));
+    expect(line.newestInk()).toBeNull();
+  });
+
+  it('returns the left step with its ink at the front when Back arrives while writes wait', () => {
+    const {line} = bench(2);
+    line.add(inked('a', '1.x'));
+    line.add(inked('b', '1.x'));
+    line.add(inked('c', '1.y'));
+    line.stepped({left: 'a', leftInk: '1.x', direction: -1});
+    expect(line.waiting()).toEqual([inked('a', '1.x'), inked('b', '1.x')]);
+  });
+
+  it('returns one replace with the newest ink when the line is flushed while only replace ink writes wait', () => {
+    const {line, sent} = bench(2);
+    line.add(inked('a', '1.x'));
+    line.add(inked('a', '1.y', 'replace'));
+    line.add(inked('a', '1.z', 'replace'));
+    line.flush();
+    expect(sent.map(({write}) => write)).toEqual([inked('a', '1.x'), inked('a', '1.z', 'replace')]);
   });
 });

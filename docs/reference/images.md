@@ -224,7 +224,9 @@ frame-ancestors 'none'; form-action 'self'
   `connect-src` too.
 - No `'unsafe-eval'` in production. zod 4 runs `new Function("")` when it builds a schema, to
   test whether eval works, and the browser reports that as a violation. So app code imports
-  `z` from `lib/zod.ts`, which turns that off (`jitless`). Never import from `zod` directly.
+  `z` from `lib/zod.ts` (`import * as z from '@/lib/zod'`), which turns that off (`jitless`).
+  Never import from `zod` directly. `lib/zod.ts` re-exports only the zod functions the app
+  uses, so the bundle holds only those: add a function to its list when a schema needs it.
 - Options: `dev` (adds `'unsafe-eval'` for `next dev`), `vercelToolbar` (adds the Vercel
   Toolbar hosts for preview deployments), `reportOnly` (reports problems and blocks nothing,
   for a trial), `extend` (adds sources).

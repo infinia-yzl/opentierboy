@@ -6,9 +6,14 @@ import {
   COMPACT_TILES_CLASS,
   FONT_STORAGE_KEY,
   GAME_COLOURS_STORAGE_KEY,
+  MAGIC_BORDER_CLASSES,
+  MAGIC_BORDER_REMINDER_STORAGE_KEY,
+  MAGIC_BORDER_STORAGE_KEY,
+  magicBorderOf,
   NO_GAME_COLOURS_CLASS,
   TILE_SIZE_STORAGE_KEY,
   type FontChoice,
+  type MagicBorderChoice,
   type TileSizeChoice,
 } from '@/lib/appearance';
 
@@ -67,4 +72,28 @@ export function useTileSizeChoice(): [TileSizeChoice, (choice: TileSizeChoice) =
     remember(TILE_SIZE_STORAGE_KEY, choice === 'compact' ? 'compact' : null);
   }, []);
   return [compact ? 'compact' : 'comfortable', setTileSize];
+}
+
+const magicBorderInHtml = (): MagicBorderChoice => magicBorderOf(document.documentElement.classList);
+
+export function useMagicBorder(): [MagicBorderChoice, (choice: MagicBorderChoice) => void] {
+  const choice = useSyncExternalStore<MagicBorderChoice>(subscribeToHtmlClass, magicBorderInHtml, () => 'starry');
+  const setChoice = useCallback((next: MagicBorderChoice) => {
+    for (const name of Object.values(MAGIC_BORDER_CLASSES)) document.documentElement.classList.remove(name);
+    if (next !== 'starry') document.documentElement.classList.add(MAGIC_BORDER_CLASSES[next]);
+    remember(MAGIC_BORDER_STORAGE_KEY, next === 'starry' ? null : next);
+  }, []);
+  return [choice, setChoice];
+}
+
+export function magicBorderReminderIsOn(): boolean {
+  try {
+    return localStorage.getItem(MAGIC_BORDER_REMINDER_STORAGE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function turnMagicBorderReminderOff(): void {
+  remember(MAGIC_BORDER_REMINDER_STORAGE_KEY, 'off');
 }
