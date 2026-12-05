@@ -2,11 +2,13 @@ import {type HistoryBudget, HISTORY_COSTS} from './budget';
 
 export interface LineWrite {
   readonly link: string | null;
+  readonly ink?: string | null;
   readonly mode: 'push' | 'replace';
 }
 
 export interface HistoryStep {
   readonly left: string | null;
+  readonly leftInk?: string | null;
   readonly direction: -1 | 1;
 }
 
@@ -26,6 +28,7 @@ export interface WriteLine {
   add(write: LineWrite): void;
   waiting(): readonly LineWrite[];
   newest(): string | null | undefined;
+  newestInk(): string | null | undefined;
   progress(): LineProgress | undefined;
   stepped(step: HistoryStep): void;
   flush(): void;
@@ -77,18 +80,26 @@ export function createWriteLine({budget, send, now, wake}: WriteLineOptions): Wr
     },
     waiting: () => waiting,
     newest: () => (waiting.length > 0 ? waiting[waiting.length - 1].link : undefined),
+    newestInk: () => (waiting.length > 0 ? waiting[waiting.length - 1].ink ?? null : undefined),
     progress: () => progress,
-    stepped({left, direction}) {
+    stepped({left, leftInk, direction}) {
       budget.spend(HISTORY_COSTS.step, now());
-      if (waiting.length === 0 || direction === 1) return;
+      if (waiting.length === 0) return;
+      if (direction === 1) {
+        const firstPush = waiting.findIndex(write => write.mode === 'push');
+        if (firstPush === 0) return;
+        waiting = firstPush === -1 ? [] : waiting.slice(firstPush);
+        drain();
+        return;
+      }
       const lastPush = waiting.reduce((found, write, index) => (write.mode === 'push' ? index : found), -1);
-      waiting = lastPush === -1 ? [] : [{link: left, mode: 'push'}, ...waiting.slice(0, lastPush)];
+      waiting = lastPush === -1 ? [] : [{link: left, ...(leftInk === undefined ? {} : {ink: leftInk}), mode: 'push'}, ...waiting.slice(0, lastPush)];
       drain();
     },
     flush() {
       if (waiting.length === 0) return;
       const last = waiting[waiting.length - 1];
-      const merged: LineWrite = {link: last.link, mode: waiting.some(write => write.mode === 'push') ? 'push' : 'replace'};
+      const merged: LineWrite = {link: last.link, ...(last.ink === undefined ? {} : {ink: last.ink}), mode: waiting.some(write => write.mode === 'push') ? 'push' : 'replace'};
       rest();
       if (send(merged)) {
         budget.spend(HISTORY_COSTS.write, now());

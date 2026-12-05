@@ -13,4 +13,5 @@ repository are in `CLAUDE.md`, and the guide to the end-to-end tests is `tests/R
 | [reference/strip-format.md](reference/strip-format.md) | contributors and agents | the strip around a tier list: its bytes, the protection, item numbers, what the reader checks, and the golden codes |
 | [reference/extractor.md](reference/extractor.md) | contributors and agents | the item extractor: its dialog, the checks on the picture, the detector in `lib/extract`, limits and tests |
 | [reference/drag-and-drop.md](reference/drag-and-drop.md) | contributors and agents | the dnd-kit fork in `packages/dnd-kit`, the adapter in `lib/dnd`, and drag performance |
+| [reference/scribble.md](reference/scribble.md) | contributors and agents | Scribble, the pen of Zen: the pen controls, ink as a limited supply, notes and their anchors, the `ink=` value of the address (format version 1), history, and the Share panel's switch |
 | `media/` | the README | the feature GIFs of the README (`npm run record:gifs` records them) |

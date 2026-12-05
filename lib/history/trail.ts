@@ -1,14 +1,24 @@
-export interface Trail {
-  current(): string | null;
-  pushed(link: string | null): void;
-  replaced(link: string | null): void;
-  stepped(arrived: string | null, hint?: -1 | 1): -1 | 1;
-  reset(link: string | null): void;
+export interface Trail<T> {
+  current(): T;
+  pushed(entry: T): void;
+  replaced(entry: T): void;
+  stepped(arrived: T, hint?: -1 | 1): -1 | 1;
+  reset(entry: T): void;
 }
 
-export function createTrail(start: string | null): Trail {
-  let entries: (string | null)[] = [start];
+export function createTrail<T>(start: T, same: (a: T, b: T) => boolean = Object.is): Trail<T> {
+  let entries: T[] = [start];
   let at = 0;
+
+  const lastBefore = (entry: T, end: number): number => {
+    for (let index = end; index >= 0; index--) if (same(entries[index], entry)) return index;
+    return -1;
+  };
+
+  const firstAfter = (entry: T, start: number): number => {
+    for (let index = start; index < entries.length; index++) if (same(entries[index], entry)) return index;
+    return -1;
+  };
 
   const inferred = (before: number, after: number): -1 | 1 => {
     const backNext = before !== -1 && before === at - 1;
@@ -19,16 +29,16 @@ export function createTrail(start: string | null): Trail {
 
   return {
     current: () => entries[at],
-    pushed(link) {
-      entries = [...entries.slice(0, at + 1), link];
+    pushed(entry) {
+      entries = [...entries.slice(0, at + 1), entry];
       at++;
     },
-    replaced(link) {
-      entries = entries.map((entry, index) => (index === at ? link : entry));
+    replaced(entry) {
+      entries = entries.map((existing, index) => (index === at ? entry : existing));
     },
     stepped(arrived, hint) {
-      const before = at > 0 ? entries.lastIndexOf(arrived, at - 1) : -1;
-      const after = entries.indexOf(arrived, at + 1);
+      const before = at > 0 ? lastBefore(arrived, at - 1) : -1;
+      const after = firstAfter(arrived, at + 1);
       const direction = hint ?? inferred(before, after);
       if (direction === -1) {
         if (before === -1) entries = [arrived, ...entries.slice(at)];
@@ -39,8 +49,8 @@ export function createTrail(start: string | null): Trail {
       }
       return direction;
     },
-    reset(link) {
-      entries = [link];
+    reset(entry) {
+      entries = [entry];
       at = 0;
     },
   };

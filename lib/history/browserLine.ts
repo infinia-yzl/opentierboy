@@ -1,18 +1,35 @@
+import {INK_PARAM, inkInSearch} from '../scribble/address';
 import {stateParam} from '../tierList';
 import {type BudgetLimit, HISTORY_BUDGET_KEY, createHistoryBudget, lowerBudget} from './budget';
 import {createTrail} from './trail';
 import {type LineProgress, type LineWrite, createWriteLine} from './writeLine';
 
 export interface BrowserLine {
-  write(link: string | null, mode: LineWrite['mode']): void;
+  write(link: string | null, mode: LineWrite['mode'], ink?: string | null): void;
+  writeInk(ink: string | null): void;
   newest(): string | null | undefined;
+  newestInk(): string | null | undefined;
   progress(): LineProgress | undefined;
   subscribe(listener: () => void): () => void;
   subscribeToSteps(listener: () => void): () => void;
   listen(path: string, onSent: (mode: LineWrite['mode']) => void): () => void;
 }
 
+interface Entry {
+  readonly link: string | null;
+  readonly ink: string | null;
+}
+
 const stateOf = (search: string): string | null => stateParam(new URLSearchParams(search).get('state'));
+
+const entryOf = (search: string): Entry => ({link: stateOf(search), ink: inkInSearch(search)});
+
+const sameEntry = (a: Entry, b: Entry): boolean => a.link === b.link && a.ink === b.ink;
+
+function hrefOf(path: string, {link, ink}: Entry): string {
+  const pairs = [...(link === null ? [] : [`state=${link}`]), ...(ink === null ? [] : [`${INK_PARAM}=${ink}`])];
+  return pairs.length === 0 ? path : `${path}?${pairs.join('&')}`;
+}
 
 const pathInWindow = (): string => decodeURI(window.location.pathname);
 
@@ -44,12 +61,15 @@ export function createBrowserLine(limit: BudgetLimit): BrowserLine {
   let path: string | undefined;
   let sent: (mode: LineWrite['mode']) => void = () => undefined;
   let lastIndex: number | undefined;
-  const trail = createTrail(null);
+  let inkRun = false;
+  const listPushes = new WeakSet<LineWrite>();
+  const trail = createTrail<Entry>({link: null, ink: null}, sameEntry);
 
   const send = (write: LineWrite): boolean => {
     if (path === undefined || pathInWindow() !== path) return false;
-    if (write.mode === 'push' && stateOf(window.location.search) === write.link) return true;
-    const href = write.link === null ? path : `${path}?state=${write.link}`;
+    const entry: Entry = {link: write.link, ink: write.ink ?? null};
+    if (write.mode === 'push' && sameEntry(entryOf(window.location.search), entry)) return true;
+    const href = hrefOf(path, entry);
     try {
       if (write.mode === 'replace') window.history.replaceState(null, '', href);
       else window.history.pushState(null, '', href);
@@ -57,12 +77,12 @@ export function createBrowserLine(limit: BudgetLimit): BrowserLine {
       tellRouterTheAddress();
       return false;
     }
-    if (stateOf(window.location.search) !== write.link) {
+    if (!sameEntry(entryOf(window.location.search), entry)) {
       tellRouterTheAddress();
       return false;
     }
-    if (write.mode === 'push') trail.pushed(write.link);
-    else trail.replaced(write.link);
+    if (write.mode === 'push') trail.pushed(entry);
+    else trail.replaced(entry);
     lastIndex = entryIndex();
     sent(write.mode);
     return true;
@@ -77,14 +97,15 @@ export function createBrowserLine(limit: BudgetLimit): BrowserLine {
     const index = entryIndex();
     const hint = index === undefined || lastIndex === undefined || index === lastIndex ? undefined : index > lastIndex ? 1 : -1;
     lastIndex = index;
-    const arrived = stateOf(window.location.search);
+    inkRun = false;
+    const arrived = entryOf(window.location.search);
     if (pathInWindow() !== path) {
       line.clear();
       trail.reset(arrived);
       return;
     }
     const left = trail.current();
-    line.stepped({left, direction: trail.stepped(arrived, hint)});
+    line.stepped({left: left.link, leftInk: left.ink, direction: trail.stepped(arrived, hint)});
   };
 
   const onPopState = (): void => {
@@ -98,17 +119,43 @@ export function createBrowserLine(limit: BudgetLimit): BrowserLine {
     leaving = true;
   };
 
-  const onShow = (): void => {
+  const onShow = (event: PageTransitionEvent): void => {
     leaving = false;
+    if (event.persisted) inkRun = false;
   };
 
   const onHidden = (): void => {
-    if (document.visibilityState === 'hidden' && !leaving) line.flush();
+    if (document.visibilityState !== 'hidden' || leaving) return;
+    if (line.waiting().some(write => listPushes.has(write))) inkRun = false;
+    line.flush();
+  };
+
+  const newestLink = (): string | null => {
+    const waiting = line.newest();
+    return waiting === undefined ? stateOf(window.location.search) : waiting;
+  };
+
+  const newestInk = (): string | null => {
+    const waiting = line.newestInk();
+    return waiting === undefined ? inkInSearch(window.location.search) : waiting;
   };
 
   return {
-    write: (link, mode) => line.add({link, mode}),
+    write(link, mode, ink) {
+      const write: LineWrite = {link, ink: ink === undefined ? newestInk() : ink, mode};
+      if (mode === 'push') {
+        inkRun = false;
+        listPushes.add(write);
+      }
+      line.add(write);
+    },
+    writeInk(ink) {
+      const mode = inkRun ? 'replace' : 'push';
+      inkRun = true;
+      line.add({link: newestLink(), ink, mode});
+    },
     newest: line.newest,
+    newestInk: line.newestInk,
     progress: line.progress,
     subscribe: line.subscribe,
     subscribeToSteps(listener) {
@@ -122,7 +169,8 @@ export function createBrowserLine(limit: BudgetLimit): BrowserLine {
     listen(editorPath, onSent) {
       path = editorPath;
       sent = onSent;
-      trail.reset(stateOf(window.location.search));
+      inkRun = false;
+      trail.reset(entryOf(window.location.search));
       lastIndex = entryIndex();
       window.addEventListener('pagehide', onLeave);
       window.addEventListener('pageshow', onShow);

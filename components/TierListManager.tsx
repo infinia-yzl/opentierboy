@@ -19,6 +19,11 @@ import {setZenMode} from "@/components/zenMode";
 import {useStepLog} from "@/components/useListSteps";
 import {useActiveStage, useStageAttributes} from "@/components/useZenLayout";
 import {ZenStage} from "@/components/ZenStage";
+import {ScribbleLayer} from "@/components/ScribbleLayer";
+import {resetScribble, useScribble} from "@/components/useScribble";
+import {InkNotice} from "@/components/InkNotice";
+import {inkAddressLength} from "@/lib/scribble/address";
+import {usePathname} from "next/navigation";
 import {cn} from "@/lib/utils";
 import {ListTitle} from "@/components/ListTitle";
 import ItemManager, {AddImagesProvider, EmptyListDropArea} from "@/components/ItemManager";
@@ -59,10 +64,16 @@ const TierListEditor: React.FC = () => {
   const dragging = useEditorDrop(openFiles, openLinks);
   const isZenMode = useZenMode();
   useStepLog();
-  useEffect(() => () => setZenMode(false, {announce: false}), []);
+  useEffect(() => () => {
+    setZenMode(false, {announce: false});
+    resetScribble();
+  }, []);
   useStageAttributes();
   const stage = useActiveStage();
   useIdlePreload(SECONDARY_MODULES);
+  const pathname = usePathname();
+  const inkLength = inkAddressLength(useScribble().shownInk);
+  const addressLength = urlLength > 0 ? urlLength + inkLength : inkLength > 0 ? pathname.length + inkLength : 0;
 
   return (
     <PictureListsProvider value={pictureLists}>
@@ -70,6 +81,7 @@ const TierListEditor: React.FC = () => {
     <ZenStage bar={<ZenBar/>}>
     <div className={cn(
       'w-full flex flex-col items-center',
+      !stage && 'relative',
       (stage === 'wide' || stage === 'tall') && 'grow px-(--stage-pad-x) py-(--stage-pad-y) gap-(--stage-gap)',
       (stage === 'wide' || stage === 'tall') && 'min-h-0',
       stage === 'overlay' && 'absolute top-(--stage-pad-y) right-(--stage-pad-x) stage:w-(--stage-panel-width) max-h-[calc(var(--stage-frame-height)-2*var(--stage-pad-y))] p-(--stage-panel-pad) rounded-(--stage-panel-radius) gap-(--stage-gap) bg-background text-foreground',
@@ -94,6 +106,7 @@ const TierListEditor: React.FC = () => {
         />
       </div>
       <LinkImageNotice/>
+      <InkNotice/>
       <div className={stage ? cn('w-full min-h-0 flex flex-col', stage !== 'overlay' && 'grow') : 'w-full mt-3'}>
         <DragDropTierList
           belowRows={<RowControls/>}
@@ -102,12 +115,14 @@ const TierListEditor: React.FC = () => {
         />
       </div>
       <div className="w-full hide-in-zen" data-html2canvas-ignore>
-        <UrlLengthWarning urlLength={urlLength}/>
+        <UrlLengthWarning urlLength={addressLength}/>
       </div>
       {openListDialog}
       {pictureListAnnouncer}
       <DropOverlay visible={dragging && !isZenMode}/>
+      {!stage && <ScribbleLayer/>}
     </div>
+    {stage && <ScribbleLayer/>}
     </ZenStage>
     </AddImagesProvider>
     </PictureListsProvider>

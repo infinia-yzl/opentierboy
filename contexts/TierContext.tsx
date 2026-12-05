@@ -9,6 +9,7 @@ import {createTierCortex, type TierCortex} from "@/lib/TierCortex";
 import type {ListLayout} from "@/lib/listLink";
 import {recordRecentLink} from "@/components/useRecentLinks";
 import {listAddressWritten} from "@/components/useListSteps";
+import {attachInkLine, inkOfNextListWrite} from "@/components/useScribble";
 import {rankPageTitle} from "@/lib/rankRoute";
 import type {ItemPosition} from "@/lib/dnd/model";
 import {createBrowserLine, storedBudget} from "@/lib/history/browserLine";
@@ -119,10 +120,12 @@ export function TierListProvider({initialItemSet, pageTitle, children}: TierList
   }, [line, addressNow]);
 
   const write = useCallback((written: ListWrite | null) => {
-    if (written) line.write(written.link, written.mode);
+    if (written) line.write(written.link, written.mode, inkOfNextListWrite());
   }, [line]);
 
-  const writeLink = useCallback((link: string) => line.write(link, 'push'), [line]);
+  const writeLink = useCallback((link: string) => line.write(link, 'push', null), [line]);
+
+  useEffect(() => attachInkLine(line), [line]);
 
   const change = useCallback((apply: ListChange) => {
     write(lists.edit(shownNow(), apply, layout));

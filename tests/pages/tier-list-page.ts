@@ -11,6 +11,7 @@ import {DeviceImages} from './device-images';
 import {SnapshotFiles} from './snapshot-files';
 import {SharePanel} from './share-panel';
 import {Zen} from './zen';
+import {Scribble} from './scribble';
 import {MagicBorder} from './magic-border';
 import {Extractor} from './extractor';
 
@@ -58,6 +59,7 @@ export class TierListPage {
   readonly files: SnapshotFiles;
   readonly share: SharePanel;
   readonly zen: Zen;
+  readonly scribble: Scribble;
   readonly magicBorder: MagicBorder;
 
   constructor(page: Page) {
@@ -84,6 +86,7 @@ export class TierListPage {
     this.files = new SnapshotFiles(this);
     this.share = new SharePanel(this);
     this.zen = new Zen(this);
+    this.scribble = new Scribble(this);
     this.magicBorder = new MagicBorder(this);
   }
 
@@ -204,6 +207,13 @@ export class TierListPage {
     await this.page.evaluate(() => {
       Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
       document.dispatchEvent(new Event('visibilitychange'));
+    });
+  }
+
+  async returnFromBackForwardCache() {
+    await this.page.evaluate(() => {
+      window.dispatchEvent(new Event('pagehide'));
+      window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}));
     });
   }
 

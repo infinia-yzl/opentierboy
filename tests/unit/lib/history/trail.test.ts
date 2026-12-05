@@ -167,3 +167,25 @@ describe('createTrail', () => {
     expect(trail.stepped('a')).toBe(1);
   });
 });
+
+describe('createTrail with entries', () => {
+  interface Entry {
+    readonly link: string;
+    readonly ink: string | null;
+  }
+  const same = (a: Entry, b: Entry) => a.link === b.link && a.ink === b.ink;
+
+  it('returns Back when the arrived entry equals the entry before by its fields', () => {
+    const trail = createTrail<Entry>({link: 'a', ink: null}, same);
+    trail.pushed({link: 'a', ink: '1.x'});
+    expect(trail.stepped({link: 'a', ink: null})).toBe(-1);
+    expect(trail.current()).toEqual({link: 'a', ink: null});
+  });
+
+  it('returns Forward when the arrived entry differs only by its ink from the current entry', () => {
+    const trail = createTrail<Entry>({link: 'a', ink: null}, same);
+    trail.pushed({link: 'a', ink: '1.x'});
+    trail.stepped({link: 'a', ink: null});
+    expect(trail.stepped({link: 'a', ink: '1.x'})).toBe(1);
+  });
+});
