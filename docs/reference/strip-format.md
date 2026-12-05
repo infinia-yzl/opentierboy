@@ -242,7 +242,7 @@ any pixels.
 | --- | --- | --- |
 | 1 | `picture.ts` | checks the size (each side 48 to 4,096 px, 12,000,000 px at most) and makes the light of every pixel, with sums that give the mean light of any box in one step |
 | 2 | `rhythm.ts` | finds, for every row and every column of pixels, the strongest rhythm between 2.2 and 40 px (a Fourier transform of the line), and joins neighbouring lines of one rhythm into bands. A side of a strip shows as a band, because its marks repeat at one distance |
-| 3 | `stripCandidates` | pairs a top band and a bottom band with a left band and a right band of the same rhythm. Their outer edges are the box of a candidate. The 12 candidates with the strongest rhythm go on |
+| 3 | `stripCandidates` | pairs a top band and a bottom band with a left band and a right band of the same rhythm. Their outer edges are the box of a candidate. The 12 best candidates go on: a candidate ranks by the strength of its rhythm, divided by 1 plus how far its rhythm across and its rhythm down differ, in steps of 1 %. The marks of a strip repeat at the same distance both ways, and other patterns in a screenshot, such as rows of tiles, often do not |
 | 4 | `readStripInPicture` | tries each look. The rhythm tells the width of a column, and the box tells the number of columns (the nearest numbers are tried). For each direction it moves both edges until the cells split most clearly into two groups of light |
 | 5 | `readStripInPicture` | reads every cell as the lighter or the darker group, with ink as the bright side and as the dark side, and gives the cells to `readStrip`. The checksum decides. It also tries the box one whole column to each side, because a strip of equal columns looks the same there |
 

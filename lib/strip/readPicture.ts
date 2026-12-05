@@ -10,6 +10,7 @@ export const FINDER_LIMITS = Object.freeze({
   candidates: 12,
   sameSides: 0.03,
   sameDirections: 0.04,
+  directionWeight: 0.01,
   smallestBox: 40,
   clearSplit: 0.5,
 });
@@ -64,7 +65,9 @@ export function stripCandidates(map: LightMap): StripCandidate[] {
       });
     }
   });
-  return found.sort((a, b) => b.strength - a.strength).slice(0, FINDER_LIMITS.candidates);
+  const rank = (candidate: StripCandidate): number =>
+    candidate.strength / (1 + Math.abs(candidate.periodAcross - candidate.periodDown) / candidate.periodAcross / FINDER_LIMITS.directionWeight);
+  return found.sort((a, b) => rank(b) - rank(a)).slice(0, FINDER_LIMITS.candidates);
 }
 
 type Direction = 'across' | 'down';
