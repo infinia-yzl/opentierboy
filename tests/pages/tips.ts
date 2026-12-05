@@ -79,7 +79,7 @@ export class Tips {
   }
 
   get shareButton(): Locator {
-    return this.page.getByRole('group', {name: 'Editor tools'}).getByRole('button', {name: 'Share'});
+    return this.page.getByRole('group', {name: 'Editor tools'}).getByRole('group', {name: 'Share', exact: true});
   }
 
   async ringOf(element: Locator): Promise<string> {

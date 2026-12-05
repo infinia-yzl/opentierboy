@@ -12,6 +12,6 @@ them must keep opening, like old links (CLAUDE.md, "Snapshot files"). Both the f
 - `npm run check:fixtures` refuses a changed or deleted entry in `snapshots.json`; the hash in the
   entry then refuses a changed file.
 
-To add a file: build a list in the app, Capture Preview, Download, and copy the file here under
+To add a file: build a list in the app, open Share, click Save, and copy the file here under
 a new name (`<browser>-<date>.png`). Add an entry at the end of `snapshots.json`. A file from a
 browser that saves its pictures as PNG (Safari) is a useful addition.

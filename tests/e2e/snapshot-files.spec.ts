@@ -9,7 +9,7 @@ import {pngDeclaring, pngFile, pngWithSnapshotText, snapshotTextOf} from '../sup
 import {messageNamesHost} from '../support/console';
 import {SCRIPTED_PASTE_SKIP, type TierListPage} from '../pages/tier-list-page';
 import {type HeldRankPages} from '../pages/snapshot-files';
-import {type CaptureMethod, type FreezeFrame} from '../pages/share-panel';
+import {type PictureSize} from '../pages/share-panel';
 import {SitePage} from '../pages/site-page';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -98,13 +98,11 @@ function deviceItemsOf(url: string): number {
   return (v3LinkJson(url) as V3Json).r.flatMap((row) => row[row.length - 1] as object[]).filter((item) => 'd' in item).length;
 }
 
-async function downloadSnapshotOf(tierList: TierListPage, {method, frame}: {method?: CaptureMethod; frame?: FreezeFrame} = {}): Promise<Buffer> {
+async function downloadSnapshotOf(tierList: TierListPage, {frame}: {frame?: PictureSize} = {}): Promise<Buffer> {
   await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}, 'Tanks with a cat'));
   await tierList.deviceImages.addItemsFromDevice([imageFile('red-square.png')]);
   await expect.poll(() => tierList.itemImageHasLoaded('red-square')).toBe(true);
-  await tierList.share.capturePreview(method, frame);
-  await expect(tierList.share.sharePanel).toContainText(
-    'The file keeps your list and your own pictures. Anyone you send it to can open it here and edit the list.');
+  await tierList.share.capturePreview(frame);
   const file = await tierList.share.downloadCapturedImage();
   expect(file.name).toBe('tanks-with-a-cat.png');
   return file.buffer;
@@ -122,12 +120,10 @@ const SNAPSHOT_LIST = {
   ],
 };
 
-const METHODS: CaptureMethod[] = ['html2canvas-pro', 'Original html2canvas'];
-
-const FRAMES: {frame: FreezeFrame; width: number; height: number}[] = [
-  {frame: 'Landscape 1200×675', width: 1200, height: 675},
-  {frame: 'Square 1080×1080', width: 1080, height: 1080},
-  {frame: 'Portrait 1080×1350', width: 1080, height: 1350},
+const FRAMES: {frame: PictureSize; width: number; height: number}[] = [
+  {frame: 'Landscape', width: 1200, height: 675},
+  {frame: 'Square', width: 1080, height: 1080},
+  {frame: 'Portrait', width: 1080, height: 1350},
 ];
 
 function pngSize(png: Buffer): {width: number; height: number} {
@@ -140,7 +136,7 @@ test.describe('snapshot files', () => {
   test.describe('Download and Open a Freeze Frame (A10)', () => {
     test.slow();
 
-    test('writes the v3 state and the device images into the PNG when the user clicks Download in the share panel', async ({tierList}) => {
+    test('writes the v3 state and the device images into the PNG when the user chooses Save image', async ({tierList}) => {
       const snapshot = await downloadSnapshotOf(tierList);
       expect(snapshot.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
       const payload = JSON.parse(snapshotTextOf(snapshot) ?? 'null');
@@ -275,21 +271,21 @@ test.describe('snapshot files', () => {
       await expect(friendSite.recentLinks).toHaveText(['Tanks with a cat']);
     });
 
-    test('writes the list as captured into the file when the user changes the list after Capture Preview and clicks Download', async ({tierList, page}) => {
+    test('writes the list on screen into the file when the user changes the list after the picture was drawn and clicks Save', async ({tierList, page}) => {
       await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}, 'As captured'));
       await tierList.share.capturePreview();
       await page.keyboard.press('Escape');
       await tierList.rows.renameTier('S', 'Best');
       await tierList.setTitle('Changed later');
 
-      await tierList.share.openImageTab();
+      await tierList.share.capturePreview();
       const file = await tierList.share.downloadCapturedImage();
 
-      expect(file.name).toBe('as-captured.png');
+      expect(file.name).toBe('changed-later.png');
       const payload = JSON.parse(snapshotTextOf(file.buffer) ?? 'null');
       const list = v3LinkJson(`https://example.com${TANKS}?state=${payload.state}`) as {t?: string; r: unknown[][]};
-      expect(list.t).toBe('As captured');
-      expect(list.r.map((row) => row[row.length - 2])).toEqual(['S', 'A', 'B', 'C', 'F', '']);
+      expect(list.t).toBe('Changed later');
+      expect(list.r.map((row) => row[row.length - 2])).toEqual(['Best', 'A', 'B', 'C', 'F', '']);
     });
 
     test('renders the link image and the device image when the user opens a snapshot file that has both', async ({tierList, page, openAsVisitor}) => {
@@ -712,57 +708,21 @@ test.describe('snapshot files', () => {
     });
   });
 
-  test.describe('capture in progress', () => {
-    test('renders "Capturing..." on the capture button when the picture of a capture is still being encoded', async ({tierList}) => {
+  test.describe('drawing in progress', () => {
+    test('renders the Share button busy and no toast when the image is still being encoded, and the toast after', async ({tierList}) => {
       await tierList.share.holdPictureEncoder();
       await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
-      await tierList.share.openImageTab();
+      await tierList.share.allowClipboard();
 
-      await tierList.share.startCaptureUntilEncoderAsked();
+      await tierList.share.untilEncoderAsked(() => tierList.share.mainButton.click());
 
-      await expect(tierList.share.captureButton).toHaveText('Capturing...');
-      await expect(tierList.share.captureButton).toBeDisabled();
-      await expect(tierList.share.capturedImage).toHaveCount(0);
-      await expect(tierList.share.downloadButton).toHaveCount(0);
+      await expect(tierList.share.mainButton).toHaveAttribute('aria-busy', 'true');
+      await expect(tierList.share.shareToast('Image copied')).toHaveCount(0);
 
       await tierList.share.releasePictureEncoder();
 
-      await expect(tierList.share.capturedImage).toBeVisible();
-      await expect(tierList.share.captureButton).toHaveText('Capture Preview');
-      await expect(tierList.share.captureButton).toBeEnabled();
-      await expect(tierList.share.downloadButton).toBeEnabled();
-    });
-
-    test('renders capture steps 1 and 2 as "Done" and step 3 as the current step when the picture is still being encoded', async ({tierList}) => {
-      await tierList.share.holdPictureEncoder();
-      await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
-      await tierList.share.openImageTab();
-
-      await tierList.share.startCaptureUntilEncoderAsked();
-
-      await expect(tierList.share.captureStepRows).toHaveText(['Loading images Done', 'Drawing the image Done', 'Saving the image Step 3 of 3']);
-      await expect(tierList.share.captureStep('Saving the image')).toHaveAttribute('aria-current', 'step');
-      await expect(tierList.share.captureStep('Loading images')).not.toHaveAttribute('aria-current');
-      await expect(tierList.share.captureStep('Drawing the image')).not.toHaveAttribute('aria-current');
-      await expect(tierList.share.captureButton).toHaveText('Capturing...');
-
-      await tierList.share.releasePictureEncoder();
-
-      await expect(tierList.share.capturedImage).toBeVisible();
-      await expect(tierList.share.captureSteps).toHaveCount(0);
-    });
-
-    test('renders no capture steps when the user opens the Image tab, and none after a capture', async ({tierList}) => {
-      await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
-      await tierList.share.openImageTab();
-
-      await expect(tierList.share.captureButton).toHaveText('Capture Preview');
-      await expect(tierList.share.captureSteps).toHaveCount(0);
-
-      await tierList.share.captureInOpenPanel();
-
-      await expect(tierList.share.capturedImage).toBeVisible();
-      await expect(tierList.share.captureSteps).toHaveCount(0);
+      await expect(tierList.share.shareToast('Image copied')).toBeVisible();
+      await expect(tierList.share.mainButton).toHaveAttribute('aria-busy', 'false');
     });
 
     const CARD_PARTS = [
@@ -771,37 +731,31 @@ test.describe('snapshot files', () => {
     ] as const;
 
     for (const {part, loading, failing} of CARD_PARTS) {
-      test(`renders "Loading images" as the current capture step and no picture when ${loading}`, async ({tierList}) => {
+      test(`renders the Share button busy and no toast when ${loading}`, async ({tierList}) => {
         await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
-        await tierList.share.openImageTab();
+        await tierList.share.allowClipboard();
         const requests = part === 'fonts' ? await tierList.share.holdListCardFonts() : await tierList.share.holdListCardWordmark();
 
-        await tierList.share.startCapture();
-        await expect.poll(() => requests.held(), {message: `the capture should ask for the ${part} of the list card`}).toBeGreaterThan(0);
+        await tierList.share.mainButton.click();
+        await expect.poll(() => requests.held(), {message: `the drawing should ask for the ${part} of the list card`}).toBeGreaterThan(0);
 
-        await expect(tierList.share.captureStepRows).toHaveText(['Loading images Step 1 of 3', 'Drawing the image', 'Saving the image']);
-        await expect(tierList.share.captureStep('Loading images')).toHaveAttribute('aria-current', 'step');
-        await expect(tierList.share.captureStep('Drawing the image')).not.toHaveAttribute('aria-current');
-        await expect(tierList.share.captureStep('Saving the image')).not.toHaveAttribute('aria-current');
-        await expect(tierList.share.captureButton).toHaveText('Capturing...');
-        await expect(tierList.share.capturedImage).toHaveCount(0);
+        await expect(tierList.share.mainButton).toHaveAttribute('aria-busy', 'true');
+        await expect(tierList.share.shareToast('Image copied')).toHaveCount(0);
 
         await requests.release();
 
-        await expect(tierList.share.capturedImage).toBeVisible();
-        await expect(tierList.share.captureButton).toHaveText('Capture Preview');
-        await expect(tierList.share.captureSteps).toHaveCount(0);
+        await expect(tierList.share.shareToast('Image copied')).toBeVisible();
+        await expect(tierList.share.mainButton).toHaveAttribute('aria-busy', 'false');
       });
 
-      test(`renders the picture when ${failing}`, async ({tierList}) => {
+      test(`renders the toast "Image copied" when ${failing}`, async ({tierList}) => {
         await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
-        await tierList.share.openImageTab();
         if (part === 'fonts') await tierList.share.failListCardFonts();
         else await tierList.share.failListCardWordmark();
 
-        await tierList.share.captureInOpenPanel();
+        await tierList.share.capturePreview();
 
-        await expect(tierList.share.downloadButton).toBeEnabled();
+        await expect(tierList.share.sharedImage).toBeVisible();
       });
     }
   });
@@ -810,31 +764,27 @@ test.describe('snapshot files', () => {
     test.describe(`Freeze Frame in ${colorScheme} mode`, () => {
       test.use({colorScheme});
 
-      for (const method of METHODS) {
-        test(`renders a 1200 px wide image of the list when the user clicks Capture Preview with ${method}`, {tag: '@mobile'}, async ({
-          tierList,
-          consoleErrors,
-        }) => {
-          await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston', 'D.Va']}));
-          const tile = await tierList.share.tileColorsOnScreen('Mauga');
+      test('renders a 1200 px wide image of the list when the user clicks Share', {tag: '@mobile'}, async ({
+        tierList,
+        consoleErrors,
+      }) => {
+        await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston', 'D.Va']}));
+        const tile = await tierList.share.tileColorsOnScreen('Mauga');
 
-          await tierList.share.capturePreview(method);
+        await tierList.share.capturePreview();
 
-          await expect(tierList.toast('Failed to capture image')).toHaveCount(0);
-          await expect(tierList.toast('Image captured successfully')).toBeVisible();
-          const image = await tierList.share.capturedImageDetails();
-          const scale = image.devicePixelRatio >= 2 ? 2 : 1;
-          expect(image.width, 'image width').toBe(1200 * scale);
-          expect(image.height, 'image height').toBeGreaterThanOrEqual(300 * scale);
-          expect(image.height, 'image height').toBeLessThanOrEqual(1200 * scale);
-          expect(image.distinctColors, 'colours in the image').toBeGreaterThan(50);
-          const tileColors = await tierList.share.capturedCardTileColors();
-          expect(tileColors, `colours in the "Mauga" tile (page shows ${tile.colors})`)
-            .toBeGreaterThanOrEqual(tile.colors * 0.5);
-          expect(image.cornerBrightness, 'dark card background').toBeLessThan(40);
-          expect(consoleErrors, 'errors in the browser console').toEqual([]);
-        });
-      }
+        const image = await tierList.share.capturedImageDetails();
+        const scale = image.devicePixelRatio >= 2 ? 2 : 1;
+        expect(image.width, 'image width').toBe(1200 * scale);
+        expect(image.height, 'image height').toBeGreaterThanOrEqual(300 * scale);
+        expect(image.height, 'image height').toBeLessThanOrEqual(1200 * scale);
+        expect(image.distinctColors, 'colours in the image').toBeGreaterThan(50);
+        const tileColors = await tierList.share.capturedCardTileColors();
+        expect(tileColors, `colours in the "Mauga" tile (page shows ${tile.colors})`)
+          .toBeGreaterThanOrEqual(tile.colors * 0.5);
+        expect(image.cornerBrightness, 'dark card background').toBeLessThan(40);
+        expect(consoleErrors, 'errors in the browser console').toEqual([]);
+      });
     });
   }
 
@@ -844,56 +794,49 @@ test.describe('snapshot files', () => {
       test.slow();
 
       for (const {frame, width, height} of FRAMES) {
-        for (const method of METHODS) {
-          test(`writes a ${width}×${height} PNG that opens as the list when the user captures ${frame.split(' ')[0]} with ${method}`, {tag: '@mobile'}, async ({
-            tierList,
-            openAsVisitor,
-            consoleErrors,
-          }) => {
-            const snapshot = await downloadSnapshotOf(tierList, {method, frame});
+        test(`writes a ${width}×${height} PNG that opens as the list when the user chooses the size ${frame}`, {tag: '@mobile'}, async ({
+          tierList,
+          openAsVisitor,
+          consoleErrors,
+        }) => {
+          const snapshot = await downloadSnapshotOf(tierList, {frame});
 
-            await expect(tierList.toast('Failed to capture image')).toHaveCount(0);
-            const image = await tierList.share.capturedImageDetails();
-            expect({width: image.width, height: image.height}, 'captured image size').toEqual({width, height});
-            expect(pngSize(snapshot), 'downloaded file size').toEqual({width, height});
-            expect(image.distinctColors, 'colours in the image').toBeGreaterThan(50);
-            expect(image.cornerBrightness, 'dark card background').toBeLessThan(40);
-            expect(JSON.parse(snapshotTextOf(snapshot) ?? 'null'), 'the list in the file').toMatchObject({version: 1, path: TANKS});
+          const image = await tierList.share.capturedImageDetails();
+          expect({width: image.width, height: image.height}, 'captured image size').toEqual({width, height});
+          expect(pngSize(snapshot), 'downloaded file size').toEqual({width, height});
+          expect(image.distinctColors, 'colours in the image').toBeGreaterThan(50);
+          expect(image.cornerBrightness, 'dark card background').toBeLessThan(40);
+          expect(JSON.parse(snapshotTextOf(snapshot) ?? 'null'), 'the list in the file').toMatchObject({version: 1, path: TANKS});
 
-            const friend = await openAsVisitor('/rank');
-            await friend.files.openFile(pngFile('tanks-with-a-cat.png', snapshot));
-            await friend.files.confirmOpenList();
-            await expect(friend.page).toHaveURL(new RegExp(`${TANKS}\\?state=3\\.`));
-            await expectTierList(friend, SNAPSHOT_LIST);
-            await expect.poll(() => friend.itemImageHasLoaded('red-square')).toBe(true);
-            expect(consoleErrors, 'errors in the browser console').toEqual([]);
-          });
-        }
+          const friend = await openAsVisitor('/rank');
+          await friend.files.openFile(pngFile('tanks-with-a-cat.png', snapshot));
+          await friend.files.confirmOpenList();
+          await expect(friend.page).toHaveURL(new RegExp(`${TANKS}\\?state=3\\.`));
+          await expectTierList(friend, SNAPSHOT_LIST);
+          await expect.poll(() => friend.itemImageHasLoaded('red-square')).toBe(true);
+          expect(consoleErrors, 'errors in the browser console').toEqual([]);
+        });
       }
     });
   }
 
   test.describe('Freeze Frame with link images', () => {
-    for (const method of METHODS) {
-      test(`renders a captured image of over 50 colours when the user clicks Capture Preview with ${method} and link images`, async ({tierList, page, consoleErrors}) => {
-        await serveImageSite(page, 'i.imgur.com');
-        await serveImageSite(page, 'upload.wikimedia.org', {cors: false});
-        await tierList.goto(TANKS, v3State({t: 'Link images', tp: 3, r: [
-          ['S', [packageItemId('image-overwatch', 'Mauga'), {u: 'https://i.imgur.com/red.png', c: 'With CORS'}]],
-          ['A', [{u: 'https://upload.wikimedia.org/red.png', c: 'Without CORS'}]], ['B', []], ['', []],
-        ]}));
-        await expect.poll(() => tierList.itemImageHasLoaded('With CORS')).toBe(true);
-        await expect.poll(() => tierList.itemImageHasLoaded('Without CORS')).toBe(true);
+    test('renders an image of over 50 colours when the user shares a list with link images', async ({tierList, page, consoleErrors}) => {
+      await serveImageSite(page, 'i.imgur.com');
+      await serveImageSite(page, 'upload.wikimedia.org', {cors: false});
+      await tierList.goto(TANKS, v3State({t: 'Link images', tp: 3, r: [
+        ['S', [packageItemId('image-overwatch', 'Mauga'), {u: 'https://i.imgur.com/red.png', c: 'With CORS'}]],
+        ['A', [{u: 'https://upload.wikimedia.org/red.png', c: 'Without CORS'}]], ['B', []], ['', []],
+      ]}));
+      await expect.poll(() => tierList.itemImageHasLoaded('With CORS')).toBe(true);
+      await expect.poll(() => tierList.itemImageHasLoaded('Without CORS')).toBe(true);
 
-        await tierList.share.capturePreview(method);
+      await tierList.share.capturePreview();
 
-        await expect(tierList.toast('Failed to capture image')).toHaveCount(0);
-        await expect(tierList.toast('Image captured successfully')).toBeVisible();
-        const image = await tierList.share.capturedImageDetails();
-        expect(image.distinctColors, 'colours in the image').toBeGreaterThan(50);
-        expect(consoleErrors.filter((error) => !messageNamesHost(error, 'upload.wikimedia.org') && !error.includes('net::ERR_FAILED')), 'errors in the browser console').toEqual([]);
-      });
-    }
+      const image = await tierList.share.capturedImageDetails();
+      expect(image.distinctColors, 'colours in the image').toBeGreaterThan(50);
+      expect(consoleErrors.filter((error) => !messageNamesHost(error, 'upload.wikimedia.org') && !error.includes('net::ERR_FAILED')), 'errors in the browser console').toEqual([]);
+    });
   });
 
   test.describe('golden snapshot files', () => {
@@ -1152,10 +1095,7 @@ test.describe('snapshot files', () => {
           [pictureId] = deviceIdsOf(page.url());
         },
         events: {
-          CAPTURE_PREVIEW: async () => {
-            await tierList.share.openImageTab();
-            await tierList.share.captureInOpenPanel();
-          },
+          CAPTURE_PREVIEW: () => tierList.share.capturePreview(),
           DOWNLOAD: async () => {
             const saved = await tierList.share.downloadCapturedImage();
             expect(saved.name).toBe('mixed-bag.png');
@@ -1164,7 +1104,6 @@ test.describe('snapshot files', () => {
             expect(payload.images.map((image) => image.id), 'the file holds the picture under its id here').toEqual([pictureId]);
             file = pngFile(saved.name, saved.buffer);
             fileState = payload.state;
-            await tierList.share.closeSharePanelWithEscape();
             storedAfterDownload = await tierList.deviceImages.deviceImageCount();
             historyAfterDownload = await tierList.historyLength();
           },
@@ -1207,10 +1146,7 @@ test.describe('snapshot files', () => {
             if (view.dialog === 'editor') await expect(shown.files.openListDialog).toContainText('Your current list stays one Back step away.');
             else if (view.dialog === 'home') await expect(shown.files.openListDialog).toContainText('This page stays one Back step away.');
             else await expect(shown.files.openListDialog).toHaveCount(0);
-            if (view.captured) {
-              await expect(tierList.share.capturedImage).toBeVisible();
-              await expect(tierList.share.downloadButton).toBeVisible();
-            }
+            if (view.captured) await expect(tierList.share.shareToast('Image copied')).toBeVisible();
             if (view.list === null && view.dialog === null && !view.captured) {
               await expect(page).toHaveURL(/^[^?]*\/$/);
               await expect(site.openFreezeFrameButton).toBeVisible();

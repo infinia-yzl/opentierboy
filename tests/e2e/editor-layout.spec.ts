@@ -7,9 +7,10 @@ const TANKS = '/rank/overwatch/tank';
 
 test.describe('editor layout', () => {
   test.describe('editor tools', () => {
-    test('renders the buttons "Add images", "Zen" and "Share" in that order in Editor tools when the page opens', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the buttons "Add images", "Zen", "Share" and "More ways to share" in that order when the page opens', {tag: '@mobile'}, async ({tierList}) => {
       await tierList.goto(TANKS);
-      await expect(tierList.editorToolButtons).toHaveText(['Add images', 'Zen', 'Share']);
+      await expect(tierList.editorToolButtons).toHaveText(['Add images', 'Zen', 'Share', '']);
+      await expect(tierList.editorToolButtons.last()).toHaveAccessibleName('More ways to share');
     });
 
     test('renders the buttons "Add images", "Zen" and "Share" inside the viewport when the screen is 320 px wide', async ({tierList}) => {
