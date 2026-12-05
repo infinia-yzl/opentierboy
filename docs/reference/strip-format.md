@@ -8,8 +8,12 @@ screenshot or a video frame of the list can open as a list again. This doc cover
 only. The drawing of the marks and the reading of a picture are separate steps.
 
 The format is a contract, like the link format: a picture that exists must keep opening.
-Format version 1 never changes its meaning. The golden codes in `tests/fixtures/strip/` are
-append-only.
+Format versions 1 and 2 never change their meaning. The golden codes in `tests/fixtures/strip/`
+are append-only.
+
+Version 2 is version 1 with one more field: the template of the list (see "The template"). The
+writer uses version 2 only when it writes that field, so a list without a template gives the same
+bytes as before. The reader reads both versions.
 
 ## From a list to cells
 
@@ -114,6 +118,7 @@ UTF-8 bytes, then the bytes.
 | 4 | Unranked items | always | one number |
 | 5 | Item numbers | flag 0x10 | the set number, then 1 byte with the bits per item (1 to 14), then one value per item, packed without gaps. 0 means that the item has no number; any other value is the item number plus 1 |
 | 6 | Ink map | flag 0x01 | 1 bit per item, 1 for an item with scribbles over it |
+| 6a | Template | version 2 | the set number, then the tag as a text (see "The template") |
 | 7 | Title | always | a text. Flag 0x04 says that the title was cut to fit |
 | 8 | Row names | when flags 0x08 and 0x02 are both off | one text per ranked row |
 | 9 | Tile measures | when its first byte is not 0 | where each tile of the ranked rows sits, in whole CSS pixels (see "Tile measures") |
@@ -157,6 +162,16 @@ fields:
   would treat lists unequally.
 
 `writeStripData` reports what it wrote in `written`.
+
+### The template
+
+A list on a template page (`/rank/<set>/<tag>`, `pageTemplate` in `lib/listTemplate.ts`) records
+that page: the set by its set number (the same number as in field 5), and the tag by its name,
+such as `all` or `weapon`. A tag name stays right when an image set adds tags. The writer adds
+the field after field 6 when it fits, before the title, so on a crowded strip the title is cut
+first. It leaves the field out, and writes version 1, when the set has no number or the field does
+not fit. An empty tag is `malformed`. A set number that the reader does not know gives the list
+without a template.
 
 ### Item numbers
 
@@ -298,8 +313,13 @@ the reader:
    picture at its tile box and becomes a picture from this device with an empty label. Screen
    readers name such a tile by its place ("Picture 2 of 3 in row S", `unlabelledTileName` in
    `lib/dnd/labels.ts`). A title that the strip cut opens with "..." at its end. The
-   strip holds only the ranked rows, so the list opens with an empty Unranked, and a ranked
-   item whose tile the picture hides is left out.
+   strip holds only the ranked rows, and a ranked item whose tile the picture hides is left out.
+   When the list comes from a template, Unranked is rebuilt: every item of the template that the
+   list does not hold goes there, in the template's order (`withTemplateItems`), and the list
+   opens on the template's page. The template is the one the strip names (version 2), or, for a
+   strip without one, the template page whose title equals the list's whole title
+   (`readTemplate` in `lib/listTemplate.ts`). Without a template, Unranked opens empty. Items
+   that someone removed from the template before sharing come back in Unranked.
 3. **In the editor** the picture is added to Unranked at once, as any picture, and the reader
    runs after it (`components/usePictureLists.tsx`, its store in `components/pictureLists.ts`).
    While the reader runs, the tile is `aria-busy` and a scan line moves down it: a band of the
@@ -309,12 +329,12 @@ the reader:
    tile is a button for dragging, and it hides during a drag. A status message for screen
    readers says that the picture has a tier list. "Open list" stores the cut pictures like the
    images of a Freeze Frame file (`importDeviceImages`: drawn again, at most 512 pixels,
-   content-addressed ids) and opens the list on the current page through the shared opener,
-   with one Back step. Back shows the list with the screenshot tile and its button. When
+   content-addressed ids) and opens the list through the shared opener, with one Back step: on
+   the template's page when the list comes from a template, else on the current page. Back shows the list with the screenshot tile and its button. When
    items are left out, a message says how many.
 4. **On the landing page** the page asks "Open the list in this picture?", with the count of
    items left out, because the page has no list to add the picture to. "Open list" opens the
-   list at `/rank`, because the strip holds no path.
+   list on the template's page when it comes from a template, else at `/rank`.
 
 A picture without a readable strip stays an ordinary item.
 

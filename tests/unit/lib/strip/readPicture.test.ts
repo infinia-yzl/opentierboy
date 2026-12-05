@@ -148,9 +148,9 @@ describe('readStripInPicture', () => {
     expect(readStripInPicture(drawn({look: 'starry', cells}))).toEqual({ok: false, code: 'damaged'});
   });
 
-  it('returns the version code with version 2 when the strip has a right checksum and the version bits 010', () => {
-    const cells = cellsOfData([0x40, 0, 0, 0], stripCellCount('screentone', WIDTH, HEIGHT));
-    expect(readStripInPicture(drawn({look: 'screentone', cells}))).toEqual({ok: false, code: 'version', version: 2});
+  it('returns the version code with version 3 when the strip has a right checksum and the version bits 011', () => {
+    const cells = cellsOfData([0x60, 0, 0, 0], stripCellCount('screentone', WIDTH, HEIGHT));
+    expect(readStripInPicture(drawn({look: 'screentone', cells}))).toEqual({ok: false, code: 'version', version: 3});
   });
 
   it('returns malformed when the strip has a right checksum and a byte after its last field', () => {

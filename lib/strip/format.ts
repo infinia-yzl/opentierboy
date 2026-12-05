@@ -2,6 +2,7 @@ import {crc16} from './crc16';
 import {type ItemNumbers, NO_ITEM_NUMBERS} from './itemNumbers';
 
 export const STRIP_VERSION = 1;
+export const STRIP_TEMPLATE_VERSION = 2;
 
 export const STRIP_LIMITS = Object.freeze({
   maxRows: 99,
@@ -58,11 +59,17 @@ export interface StripTiles {
   readonly rows: readonly StripTileRow[];
 }
 
+export interface StripTemplate {
+  readonly set: string;
+  readonly tag: string;
+}
+
 export interface StripList {
   readonly title: string;
   readonly rows: readonly StripRow[];
   readonly unranked: readonly StripItem[];
   readonly tiles?: StripTiles;
+  readonly template?: StripTemplate;
 }
 
 export interface ReadItem {
@@ -81,11 +88,13 @@ export interface ReadList {
   readonly rows: readonly ReadRow[];
   readonly unranked: readonly ReadItem[];
   readonly tiles?: StripTiles;
+  readonly template?: StripTemplate;
 }
 
 export interface Written {
   readonly itemIds: boolean;
   readonly ink: boolean;
+  readonly template: boolean;
   readonly title: boolean;
   readonly rowNames: boolean;
   readonly tiles: boolean;
@@ -193,6 +202,13 @@ function tilesField(tiles: StripTiles | undefined, rows: readonly StripRow[]): n
   return fits && shownFits && tiles.perLine > 0 && tiles.tileWidth > 0 && tiles.tileHeight > 0 ? values.flatMap(varint) : [];
 }
 
+function templateField(template: StripTemplate | undefined, numbers: ItemNumbers): number[] {
+  if (template === undefined || template.tag === '') return [];
+  const set = numbers.setNumberOf(template.set);
+  const tag = text(template.tag);
+  return set === undefined || set > MAX_VARINT || tag.length === 0 ? [] : [...varint(set), ...tag];
+}
+
 export function shownTitle(list: Pick<ReadList, 'title' | 'titleCut'>): string {
   return list.titleCut ? `${list.title.trimEnd()}...` : list.title;
 }
@@ -220,6 +236,9 @@ export function writeStripData(list: StripList, room: number, numbers: ItemNumbe
   const ink = items.some(item => item.ink) && add(packed(items.map(item => (item.ink ? 1 : 0)), 1));
   if (ink) flags |= FLAG_INK;
 
+  const templateBytes = templateField(list.template, numbers);
+  const template = templateBytes.length > 0 && add(templateBytes);
+
   const rankedCount = list.rows.reduce((sum, row) => sum + row.items.length, 0);
   const everyRankedNumbered = itemIds && numbered.values.slice(0, rankedCount).every(value => value !== 0);
   const measures = everyRankedNumbered ? [] : tilesField(list.tiles, list.rows);
@@ -242,11 +261,11 @@ export function writeStripData(list: StripList, room: number, numbers: ItemNumbe
 
   const data = new Uint8Array(room);
   data.set(bytes);
-  data[0] = (STRIP_VERSION << 5) | flags;
+  data[0] = ((template ? STRIP_TEMPLATE_VERSION : STRIP_VERSION) << 5) | flags;
   const checksum = crc16(data.subarray(0, end));
   data[end] = checksum >> 8;
   data[end + 1] = checksum & 0xff;
-  return {ok: true, bytes: data, written: {itemIds, ink, title, rowNames, tiles}};
+  return {ok: true, bytes: data, written: {itemIds, ink, template, title, rowNames, tiles}};
 }
 
 interface Cursor {
@@ -306,7 +325,7 @@ export function readStripData(data: Uint8Array, numbers: ItemNumbers = NO_ITEM_N
   const end = data.length - CHECKSUM_BYTES;
   if (crc16(data.subarray(0, end)) !== ((data[end] << 8) | data[end + 1])) return {ok: false, code: 'damaged'};
   const version = data[0] >> 5;
-  if (version !== STRIP_VERSION) return {ok: false, code: 'version', version};
+  if (version !== STRIP_VERSION && version !== STRIP_TEMPLATE_VERSION) return {ok: false, code: 'version', version};
   const flags = data[0] & 0x1f;
   const cursor: Cursor = {bytes: data, end, at: 1, failed: false};
   const malformed = {ok: false, code: 'malformed'} as const;
@@ -332,6 +351,15 @@ export function readStripData(data: Uint8Array, numbers: ItemNumbers = NO_ITEM_N
     const marks = readBits(cursor, total, 1);
     if (cursor.failed || marks === undefined || marks.every(value => value === 0)) return malformed;
     inked = marks.map(value => value === 1);
+  }
+
+  let template: StripTemplate | undefined;
+  if (version === STRIP_TEMPLATE_VERSION) {
+    const setNumber = readVarint(cursor);
+    const tag = readText(cursor);
+    if (cursor.failed || tag === '') return malformed;
+    const set = numbers.setOf(setNumber);
+    if (set !== undefined) template = {set, tag};
   }
 
   const title = readText(cursor);
@@ -368,5 +396,8 @@ export function readStripData(data: Uint8Array, numbers: ItemNumbers = NO_ITEM_N
   const starts = counts.map((_, index) => counts.slice(0, index).reduce((sum, count) => sum + count, 0));
   const itemsOf = (index: number): ReadItem[] => items.slice(starts[index], starts[index] + counts[index]);
   const rows: ReadRow[] = rowNames.map((name, index) => ({...(name === undefined ? {} : {name}), items: itemsOf(index)}));
-  return {ok: true, list: {title, titleCut, rows, unranked: itemsOf(rowCount), ...(tiles === undefined ? {} : {tiles})}};
+  return {
+    ok: true,
+    list: {title, titleCut, rows, unranked: itemsOf(rowCount), ...(tiles === undefined ? {} : {tiles}), ...(template === undefined ? {} : {template})},
+  };
 }

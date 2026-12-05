@@ -51,11 +51,11 @@ export function templateItemCount(packageName: string, tag = 'all'): number {
   return set.images.filter((image) => tag === 'all' || image.tags.includes(tag)).length;
 }
 
-/** The item names of an image set, each once, in the order its config lists them. */
-export function templateItemLabels(packageName: string): string[] {
+/** The item names of an image set (or of one of its tags), each once, in the order its config lists them. */
+export function templateItemLabels(packageName: string, tag = 'all'): string[] {
   const set = packages[packageName];
   if (!set) throw new Error(`No image set ${packageName}`);
-  return [...new Set(set.images.map((image) => image.label))];
+  return [...new Set(set.images.filter((image) => tag === 'all' || image.tags.includes(tag)).map((image) => image.label))];
 }
 
 /** Tier ids of the default five-row template, keyed by their labels. */

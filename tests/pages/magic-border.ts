@@ -49,6 +49,15 @@ export class MagicBorder {
     await expect.poll(() => this.read(look), {message: `the list that the ${look} strip around the rows holds`}).toEqual(expected);
   }
 
+  async expectListWithoutTitle(look: StripLook, expected: Omit<ReadList, 'title' | 'titleCut'>) {
+    await expect.poll(async () => {
+      const reading = await this.read(look);
+      if (!reading.ok) return reading;
+      const {title: _title, titleCut: _titleCut, ...rest} = reading.list;
+      return {ok: true, list: rest};
+    }, {message: `the list that the ${look} strip around the rows holds, apart from its title`}).toEqual({ok: true, list: expected});
+  }
+
   async find(): Promise<PictureReading> {
     return findStripInPicture(await this.tierList.page.screenshot(), ITEM_NUMBERS);
   }
