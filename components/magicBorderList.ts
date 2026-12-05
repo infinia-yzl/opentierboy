@@ -5,8 +5,8 @@ import type Tier from '@/models/Tier';
 export const ITEM_NUMBERS = registryItemNumbers(registry);
 
 export function stripListOf(title: string, tiers: readonly Tier[], tiles?: StripTiles): StripList {
-  const rows = tiers.map(tier => ({name: tier.name, items: tier.items.map(item => ({id: item.id, ink: false}))}));
-  return {title, rows: rows.slice(0, -1), unranked: rows[rows.length - 1]?.items ?? [], ...(tiles ? {tiles} : {})};
+  const rows = tiers.slice(0, -1).map(tier => ({name: tier.name, items: tier.items.map(item => ({id: item.id, ink: false}))}));
+  return {title, rows, unranked: [], ...(tiles ? {tiles} : {})};
 }
 
 export interface CardInk {

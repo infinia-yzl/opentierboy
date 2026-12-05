@@ -6,12 +6,15 @@ import {
 import type {SitePage} from '../pages/site-page';
 import type {TierListPage} from '../pages/tier-list-page';
 import {imageFile} from '../support/image-sites';
-import {packageItemId, rankingState} from '../support/links';
+import {packageItemId, rankingState, templateItemLabels} from '../support/links';
 import {attachCoverage, MODEL_PART_TIMEOUT, walkModel, walkParts} from '../support/machines';
 import {modelSut} from '../support/model-sut';
+import {pngFile, pngWithoutSnapshot} from '../support/snapshot-files';
 import {expect, test} from '../support/test';
 
 const TANKS = '/rank/overwatch/tank';
+const FINALS = '/rank/reachthefinals/all';
+const BLANK_LIST = '/rank';
 const TITLE = 'Tanks, season 9';
 const RANKED = {S: ['Winston', 'D.Va'], A: ['Zarya'], C: ['Roadhog', 'Orisa', 'Sigma']};
 const UNRANKED = ['Ramattra', 'Mauga'];
@@ -34,7 +37,7 @@ const HELD_LIST: StripReading = {
       {name: 'C', items: items(RANKED.C)},
       {name: 'F', items: []},
     ],
-    unranked: items(UNRANKED),
+    unranked: [],
   },
 };
 
@@ -201,10 +204,22 @@ test.describe('magic border', () => {
       await tierList.magicBorder.dropScreenshot(screenshot);
       await expect(tierList.magicBorder.foundListAnnouncement).toBeVisible();
       await tierList.magicBorder.openListOfPicture();
-      expect(await Promise.all(['S', 'A', 'C', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([RANKED.S, RANKED.A, RANKED.C, UNRANKED]);
+      expect(await Promise.all(['S', 'A', 'C', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([RANKED.S, RANKED.A, RANKED.C, []]);
       await tierList.goBack();
       expect(await Promise.all(['S', 'A', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([OTHER_RANKED.S, OTHER_RANKED.A, ['Zarya', 'screenshot']]);
       await expect(tierList.magicBorder.openListButton('screenshot')).toBeVisible();
+    });
+
+    test('renders the ranked items by name when the user opens a shared image of a list with 73 items in Unranked', async ({site, tierList}) => {
+      const ranked = {S: ['AKM'], A: ['ARN-220', 'BREACH CHARGE', 'CL-40']};
+      const pool = templateItemLabels('image-reachthefinals').filter((label) => ![...ranked.S, ...ranked.A].includes(label)).slice(0, 73);
+      await tierList.goto(FINALS, rankingState('image-reachthefinals', {...ranked, '': pool}, 'THE FINALS - All Items'));
+      await site.appearanceMenuReady();
+      const {buffer} = await tierList.share.downloadCapturedImage();
+      await tierList.goto(BLANK_LIST);
+      await tierList.magicBorder.dropScreenshot(pngFile('screenshot.png', pngWithoutSnapshot(buffer)));
+      await tierList.magicBorder.openListOfPicture();
+      expect(await Promise.all(['S', 'A', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([ranked.S, ranked.A, []]);
     });
 
     test('renders the picture as an item without "Open list" when the user drops a picture without a border', async ({tierList}) => {
@@ -220,7 +235,7 @@ test.describe('magic border', () => {
       await site.gotoHome();
       await site.openListOfPicture(screenshot);
       await tierList.ready();
-      expect(await Promise.all(['S', 'A', 'C', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([RANKED.S, RANKED.A, RANKED.C, UNRANKED]);
+      expect(await Promise.all(['S', 'A', 'C', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([RANKED.S, RANKED.A, RANKED.C, []]);
       await tierList.goBack();
       await expect(site.openFreezeFrameButton).toBeVisible();
     });

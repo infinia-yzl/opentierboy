@@ -120,7 +120,10 @@ UTF-8 bytes, then the bytes.
 | 10 | Checksum | always | 2 bytes |
 
 Items are in reading order everywhere: the rows from top to bottom, each from its first item
-to its last, then the unranked items. Bits are packed from the highest bit of each byte. Bytes
+to its last, then the unranked items. The app writes an empty Unranked (field 4 is 0): those
+items are not in the picture, and their numbers would take the room that the ranked items need
+(`stripListOf` in `components/magicBorderList.ts`). A reader still reads unranked items when a
+strip holds them. Bits are packed from the highest bit of each byte. Bytes
 between the last field and the checksum are 0.
 
 | Flag | Meaning |
@@ -175,7 +178,8 @@ Field 9 is a list of numbers: the tiles on one line of a row, the width of the r
 edge of the first tile, the distance from one tile to the next across and down, the box of the
 picture inside a tile (left, top, width, height), and the top of the first row. All values are
 CSS pixels from the top-left corner of the rows. The picture box ends where the highest caption
-of a tile starts, so a cut picture has no label in it.
+of a tile starts, so a cut picture has no label in it. The list card draws picture tiles without
+captions, so a picture cut from Freeze Frame or a link preview is whole.
 
 The last number says how the other rows follow:
 
@@ -294,8 +298,8 @@ the reader:
    picture at its tile box and becomes a picture from this device with an empty label. Screen
    readers name such a tile by its place ("Picture 2 of 3 in row S", `unlabelledTileName` in
    `lib/dnd/labels.ts`). A title that the strip cut opens with "..." at its end. The
-   strip measures only the ranked rows, so an unranked item without a number is left out, and
-   so is a ranked item whose tile the picture hides.
+   strip holds only the ranked rows, so the list opens with an empty Unranked, and a ranked
+   item whose tile the picture hides is left out.
 3. **In the editor** the picture is added to Unranked at once, as any picture, and the reader
    runs after it (`components/usePictureLists.tsx`, its store in `components/pictureLists.ts`).
    While the reader runs, the tile is `aria-busy` and a scan line moves down it: a band of the
