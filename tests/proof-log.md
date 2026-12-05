@@ -12,7 +12,7 @@ Recorded on 2026-11-22. The model rows ran against commit `80d0c1f`, and their l
 
 | Result | Rows |
 |---|---|
-| RED: the walk failed on the changed value | 434 |
+| RED: the walk failed on the changed value | 425 |
 | GREEN: the walk passed, so the check has a gap | 5 |
 
 At `80d0c1f` the totals were 110 RED and 8 GREEN. The 98 rows of `write-line` were recorded on 2026-11-29 and 2026-11-30 and are all RED. The 15 rows of `item-extractor` were recorded on 2026-11-28 and are all RED.
@@ -363,17 +363,14 @@ Each row below is one changed line of the app, with a production build and the w
 
 ## share-panel
 
+Recorded on 2026-12-05, against the commit that rebuilds the Share panel around the picture. The machine and its model were written again, so the rows of the earlier model are gone.
+
 | Field | Edit | Result | First failing message, or note |
 |---|---|---|---|
-| tab | share-panel.ts:28 `open === 'urlTab' ? 'URL' : 'Image'` swapped | RED | 1 step: tab "Image" aria-selected expected true, got false |
-| captured | :29 `picture !== 'none'` -> `=== 'none'` | RED | 11 steps: "Captured tier list" image not visible |
-| pictureDeviceImages | :30 `deviceImagesIn(picture, now)` -> 0 | RED | 21 steps: "the list in the downloaded file" (only read after DOWNLOAD) |
-| clipboardDeviceImages | :31 `deviceImagesIn(clipboard, now)` -> 0 | RED | 14 steps: "the list in the copied link" |
-| deviceImages | :32 `deviceImages: now` -> 0 | RED | 4 steps: Unranked count expected 13, got 14 |
-| capturing | share-panel.ts:32 `capturing` -> `capturing: false` | RED | 3 steps: list "Capture steps" expected count 0, got 1 |
-| tab while capturing | :27 `panel.capturing` -> `'imageTab'` | RED | 4 steps: tab "Image" not found (the panel is closed after Escape) |
-
-The two rows on capturing were recorded on 2026-11-25, when the machine got its capturing state. Their line numbers belong to the commit that added it.
+| panel (drawing, ready) | share-panel.ts:21 `panel.open` -> `'ready'` and `'drawing'` swapped | RED | 1 step: "Freeze Frame picture" image not visible |
+| panel (closed) | :21 a closed panel reported as `'ready'` | RED | 0 steps: "Freeze Frame picture" image not visible |
+| panel (open) | :21 every panel reported as `'closed'` | RED | 1 step: the Share panel expected hidden, got visible |
+| deviceImages | :22 `deviceImages: now` -> `0` | RED | 12 steps: Unranked count expected 13, got 14 |
 
 ## shared-link
 
@@ -442,19 +439,6 @@ Recorded on 2026-11-26, and again the same day once the notes were saved in the 
 | NOTE_COUNTS.twoNotes | :10 `twoNotes: 2` -> `1` | RED | ink layer expected "Scribbles: 1 note", got "Scribbles: 2 notes" |
 | penOf | :20 'penOn' reported as 'penOff' | RED | button "Scribble" pressed expected "false", got "true" |
 | penOf (Zen off) | :20 'zenOff' reported as 'penOff' | RED | 0 steps: button "Scribble" not found |
-
-## share-scribbles
-
-Recorded on 2026-11-26, against the commit that adds the model.
-
-| Field | Edit | Result | First failing message, or note |
-|---|---|---|---|
-| SCRIBBLES_LINES.included | share-scribbles.ts:20 `'… shares your scribbles too'` -> `'… shares your scribbles'` | RED | switch description expected "Every button below shares your scribbles", got "… scribbles too" |
-| SCRIBBLES_LINES.leftOut | :21 the line of `leftOut` -> the line of `included` | RED | switch description expected "… shares your scribbles too", got "… shares the list without your scribbles" |
-| scribbles | :29 'included' and 'leftOut' swapped | RED | switch `aria-checked` expected "false", got "true" |
-| scribbles (none) | :29 'none' reported as 'included' | RED | ink layer "Scribbles: 1 note" not found |
-| clipboardScribbles | :30 `=== 'clipboardWith'` -> `=== 'clipboardWithout'` | RED | "the ink value in the copied link" expected null, got the ink value |
-| open | :28 `=== 'open'` -> `=== 'closed'` | RED | the Share panel expected visible |
 
 ## ink-history
 

@@ -95,8 +95,8 @@ tests/
   | `editor-items` | adding, removing and resetting items; unknown items |
   | `drag-and-drop` | moving items and rows by mouse, keyboard and touch; announcements |
   | `history` | Back and Forward, and the history entries each change adds |
-  | `share-panel` | the link and the Markdown text Share hands out; with scribbles, the switch "Include scribbles" and "Copy link" |
-  | `snapshot-files` | Freeze Frame: capture, Download, and opening files |
+  | `share-panel` | the Share panel: its picture and size, Share as link and the link it copies, with and without scribbles |
+  | `snapshot-files` | Freeze Frame: drawing, Save, and opening files |
   | `link-images` | images from web addresses, and consent for other sites |
   | `device-images` | uploaded and pasted pictures kept in this browser |
   | `appearance` | Mode, Game colours, Font, and the toasts in each mode |
@@ -254,24 +254,20 @@ them, and it does not check how they do it.
   that may crash opens with `gotoPageThatMayCrash`.
 - **Toasts are found in the region named "Notifications"** (`toasts(page)`), and a step that
   shows a toast waits for its own new toast (`expectOneNewToast`).
-- **A capture step follows the capture's steps.** A capture prepares the list card (its fonts and
-  images load or fail), draws it, has the browser encode the picture, then puts the picture in the
-  Image tab (`docs/reference/snapshot-files.md`, "How Freeze Frame takes the picture"). The button
-  reads "Capturing..." from the click to the end, and the tab lists the three steps in a list named
-  "Capture steps": a finished step reads "Done", and the running one is the current step
-  (`aria-current="step"`). `share.capturePreview` clicks Capture Preview and waits for three
-  changes in turn, each within the limit of one assertion: "Loading images" reads "Done",
-  "Drawing the image" reads "Done", then a new picture is in the tab. Last it checks that the
-  button reads "Capture Preview" again and that the step list is gone. A capture can end between
-  two reads, so each of the first two waits also ends when the list is gone and the button reads
-  "Capture Preview": the wait for the new picture is the one that decides. The step reads no
-  toast. Each read takes the button, the picture and the steps together, and a failure reports
-  the last read the page answered before the wait ended. A test of a state in between holds what
-  the capture waits for, starts a capture, then releases it: the fonts or the wordmark of the list
-  card (`share.holdListCardFonts`, `share.holdListCardWordmark`, with `share.startCapture`), or the
-  picture encoder (`share.holdPictureEncoder` before the page opens, then
-  `share.startCaptureUntilEncoderAsked` and `share.releasePictureEncoder`). The encoder gate holds
-  only the picture of that capture: Download encodes its pictures as ever.
+- **A capture step follows the drawing's steps.** The Share panel draws its picture by itself
+  when it opens: it prepares the list card (its fonts and images load or fail), draws it, has the
+  browser encode the picture, then puts the picture in the panel (`docs/reference/snapshot-files.md`,
+  "How Freeze Frame takes the picture"). While it draws, the panel lists the three steps in a list
+  named "Capture steps" in the place of the picture: a finished step reads "Done", and the running
+  one is the current step (`aria-current="step"`). `share.capturePreview` opens the panel, waits
+  until a picture is in the panel and the step list is gone, and then, for a size other than the
+  one chosen, chooses it and waits for the new picture. Each read takes the picture and the steps
+  together, and a failure reports the last read the page answered before the wait ended. A test of
+  a state in between holds what the drawing waits for, opens the panel, then releases it: the fonts
+  or the wordmark of the list card (`share.holdListCardFonts`, `share.holdListCardWordmark`), or
+  the picture encoder (`share.holdPictureEncoder` before the page opens, then
+  `share.untilEncoderAsked` around the step that starts a drawing, and `share.releasePictureEncoder`).
+  The encoder gate holds only the picture of that drawing: Save encodes its pictures as ever.
 - **Page errors fail the test.** The `pageErrors` fixture collects uncaught errors from every
   page the test opens, visitors included, and fails on any that is not in `BENIGN_PAGE_ERRORS`
   (`tests/support/machines.ts`) or in `test.use({allowedPageErrors})`.

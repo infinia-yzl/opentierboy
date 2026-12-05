@@ -158,6 +158,17 @@ export class SitePage {
     });
   }
 
+  async primaryColour(): Promise<string> {
+    return this.page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'hsl(var(--primary))';
+      document.body.append(probe);
+      const colour = getComputedStyle(probe).color;
+      probe.remove();
+      return colour;
+    });
+  }
+
   card(name: string): Locator {
     return this.main.getByRole('region', {name, exact: true});
   }

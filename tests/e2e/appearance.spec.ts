@@ -57,10 +57,10 @@ test.describe('appearance', () => {
       });
     }
 
-    test('renders button "Share" in brand blue with Game colours on when the page opens /rank, a list of no image set', async ({tierList}) => {
+    test('returns brand blue as the primary colour with Game colours on when the page opens /rank, a list of no image set', async ({tierList, site}) => {
       await tierList.goto('/rank');
 
-      await expect(tierList.shareButton).toHaveCSS('background-color', BRAND_BLUE);
+      await expect.poll(() => site.primaryColour()).toBe(BRAND_BLUE);
     });
   });
 
@@ -92,10 +92,10 @@ test.describe('appearance', () => {
       const dark = view.mode === 'dark';
       await expect(site.body).toHaveCSS('background-color', dark ? DARK_BACKGROUND : LIGHT_BACKGROUND);
       await expect(site.body).toHaveCSS('font-family', view.font === 'classic' ? /Nunito Sans/ : /Geologica/);
-      const shareColour = view.gameColours
+      const primaryColour = view.gameColours
         ? (dark ? DARK_OVERWATCH_ORANGE : OVERWATCH_ORANGE)
         : (dark ? DARK_BRAND_BLUE : BRAND_BLUE);
-      await expect(tierList.shareButton).toHaveCSS('background-color', shareColour);
+      await expect.poll(() => site.primaryColour(), {message: 'the primary colour'}).toBe(primaryColour);
       const tileWidth = view.tileSize === 'compact' ? 48 : 80;
       for (const name of ITEMS) {
         await expect.poll(async () => (await tierList.sizeOf(tierList.itemImage(name))).width, {message: `${name}'s tile width`}).toBe(tileWidth);

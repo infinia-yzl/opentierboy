@@ -116,19 +116,13 @@ test.describe('magic border', () => {
       });
     }
 
-    for (const [frame, name] of [['Landscape 1200×675', 'landscape'], ['Square 1080×1080', 'square'], ['Portrait 1080×1350', 'portrait']] as const) {
-      test(`renders a strip with the list in it in the ${frame} picture when the user captures that frame`, async ({tierList}) => {
+    for (const [frame, name] of [['YouTube and X', 'landscape'], ['Square post', 'square'], ['Instagram', 'portrait']] as const) {
+      test(`renders a strip with the list in it in the ${frame} picture when the user chooses that size`, async ({tierList}) => {
         await tierList.goto(TANKS, LIST);
-        await tierList.share.capturePreview(undefined, frame);
+        await tierList.share.capturePreview(frame);
         expect(await tierList.share.stripInDownloadedPicture('starry', name)).toEqual(HELD_LIST);
       });
     }
-
-    test('renders a strip with the list in it when the user captures with the method Original html2canvas', async ({tierList}) => {
-      await tierList.goto(TANKS, LIST);
-      await tierList.share.capturePreview('Original html2canvas');
-      expect(await tierList.share.stripInDownloadedPicture('starry')).toEqual(HELD_LIST);
-    });
 
     test('renders a picture without a strip when Magic Border is off', async ({site, tierList}) => {
       await tierList.goto(TANKS, LIST);
@@ -179,10 +173,10 @@ test.describe('magic border', () => {
       }
     });
 
-    for (const [frame] of [['Landscape 1200×675'], ['Square 1080×1080'], ['Portrait 1080×1350']] as const) {
-      test(`renders a ${frame} picture in which the reader finds the strip when the user captures that frame`, async ({tierList}) => {
+    for (const [frame] of [['YouTube and X'], ['Square post'], ['Instagram']] as const) {
+      test(`renders a ${frame} picture in which the reader finds the strip when the user chooses that size`, async ({tierList}) => {
         await tierList.goto(TANKS, LIST);
-        await tierList.share.capturePreview(undefined, frame);
+        await tierList.share.capturePreview(frame);
         expect(await tierList.share.stripFoundInDownloadedPicture()).toMatchObject({ok: true, look: 'starry', list: HELD_LIST.list});
       });
     }

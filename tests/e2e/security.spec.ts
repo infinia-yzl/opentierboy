@@ -8,7 +8,6 @@ import {BLUE_SQUARE, imageFile, noisePng, RED_SQUARE, serveImageSite} from '../s
 import {pngFile} from '../support/snapshot-files';
 import {escapeRegExp} from '../support/regexp';
 import {SCRIPTED_PASTE_SKIP, type SentRequest} from '../pages/tier-list-page';
-import {type CaptureMethod} from '../pages/share-panel';
 
 /**
  * User text is shown as text (review rules: cross-site scripting). Titles, row names and labels
@@ -65,14 +64,13 @@ test.describe('security', () => {
       expect(await cspViolations()).toEqual([]);
     });
 
-    test('writes no CSP violation report when the user draws a note and turns the switch "Include scribbles" off and on', async ({tierList, cspViolations}) => {
+    test('writes no CSP violation report when the user draws a note and clicks Share as link', async ({tierList, cspViolations}) => {
+      await tierList.share.readCopiedText();
       await tierList.scribble.gotoWithScribble('/rank/overwatch/tank', rankingState('image-overwatch', {S: ['Mauga']}));
       await tierList.scribble.drawNoteAndWaitForInk(tierList.item('Mauga'), 1);
       await tierList.zen.setZenMode(false);
-      await tierList.share.openSharePanel();
 
-      await tierList.share.setIncludeScribbles(false);
-      await tierList.share.setIncludeScribbles(true);
+      await tierList.share.shareAsLink();
 
       expect(await cspViolations()).toEqual([]);
     });
@@ -97,24 +95,22 @@ test.describe('security', () => {
       expect(await cspViolations()).toEqual([]);
     });
 
-    for (const method of ['html2canvas-pro', 'Original html2canvas'] as CaptureMethod[]) {
-      test(`writes no CSP violation report when the user captures a Freeze Frame with ${method} with a link image and a device image`, async ({tierList, page, cspViolations}) => {
-        await serveImageSite(page, 'i.imgur.com');
-        const state = v3State({t: 'CSP', tp: 3, r: [
-          ['S', [packageItemId('image-overwatch', 'Mauga'), {u: 'https://i.imgur.com/red.png', c: 'Link image'}]],
-          ['A', []], ['B', []], ['', []],
-        ]});
-        await tierList.goto('/rank/overwatch/tank', state);
-        await tierList.deviceImages.addItemsFromDevice([imageFile('red-square.png')]);
-        await expect.poll(() => tierList.itemImageHasLoaded('Link image')).toBe(true);
-        await expect.poll(() => tierList.itemImageHasLoaded('red-square')).toBe(true);
+    test('writes no CSP violation report when the share panel draws a Freeze Frame with a link image and a device image', async ({tierList, page, cspViolations}) => {
+      await serveImageSite(page, 'i.imgur.com');
+      const state = v3State({t: 'CSP', tp: 3, r: [
+        ['S', [packageItemId('image-overwatch', 'Mauga'), {u: 'https://i.imgur.com/red.png', c: 'Link image'}]],
+        ['A', []], ['B', []], ['', []],
+      ]});
+      await tierList.goto('/rank/overwatch/tank', state);
+      await tierList.deviceImages.addItemsFromDevice([imageFile('red-square.png')]);
+      await expect.poll(() => tierList.itemImageHasLoaded('Link image')).toBe(true);
+      await expect.poll(() => tierList.itemImageHasLoaded('red-square')).toBe(true);
 
-        await tierList.share.capturePreview(method);
+      await tierList.share.capturePreview();
 
-        await expect(tierList.toast('Image captured successfully')).toBeVisible();
-        expect(await cspViolations()).toEqual([]);
-      });
-    }
+      await expect(tierList.share.capturedImage).toBeVisible();
+      expect(await cspViolations()).toEqual([]);
+    });
   });
 
   test.describe('user text', () => {

@@ -8,30 +8,34 @@ For contributors and agents: two ways to keep lists on this device, the snapshot
 
 ## What people see
 
-- **Download** (Share, Image tab, after Capture Preview) saves the picture as a PNG file with
-  the list inside: the link Share hands out, the editor page, and the device images the list
-  uses, all as they were when the picture was taken. Each device image is drawn again at most
-  512 pixels on its longest side (256 when all images together are too large). When the list
-  does not fit, or its link could get longer than 13,000 characters once the file opens in
-  another browser (see below), a message offers the picture without the list. The file name comes from the title (letters and digits of any script), or
-  `tier-list.png`. Download exists because Copy Image cannot carry the list (A10).
-  A line under Download says what the file carries (owner decision, 2026-10-31): "The file
-  keeps your list and your own pictures. Anyone you send it to can open it here and edit the
-  list."
-- **Capture Preview** shows its three steps while it runs: "Loading images", "Drawing the image"
-  and "Saving the image". A finished step reads "Done" and the running one "Step 2 of 3" (with its
-  own number). The button reads "Capturing..." until the picture is in the tab.
-- **Frame** (Share, Image tab, before Capture Preview) chooses the picture: "Whole list" (the
-  default, 1200 pixels wide and as tall as the list) or a picture frame of a fixed size for posts:
-  Landscape 1200×675, Square 1080×1080 or Portrait 1080×1350 (`PICTURE_FRAMES` in
+- **The Share panel** opens on the Freeze Frame picture of the list. The panel draws it by
+  itself when it opens, and again when the list or the size has changed since the last picture
+  (`components/ShareButton.tsx`). Under the picture sit the size menu and two buttons: Copy
+  picture and Save. On a phone that can hand files to its own share menu, Copy picture is Share
+  picture. "Share as link" sits beside the panel's title.
+- **Save** saves the picture as a PNG file with the list inside: the link Share hands out, the
+  editor page, and the device images the list uses, all as they were when the picture was drawn.
+  Each device image is drawn again at most 512 pixels on its longest side (256 when all images
+  together are too large). When the list does not fit, or its link could get longer than 13,000
+  characters once the file opens in another browser (see below), a message offers the picture
+  without the list. The file name comes from the title (letters and digits of any script), or
+  `tier-list.png`. Save exists because a copied picture cannot carry the list (A10). After a
+  save with the list inside, the toast "Picture saved" says "Open it here to edit the list
+  again."
+- **Drawing** shows its three steps in the place of the picture: "Loading images", "Drawing the
+  image" and "Saving the image". A finished step reads "Done" and the running one "Step 2 of 3"
+  (with its own number). Copy picture and Save wait until the picture is drawn.
+- **The size menu** chooses the picture, named for where it goes, with its ratio as the detail:
+  "Whole list" (the default, 1200 pixels wide and as tall as the list), "YouTube and X" (16:9,
+  1200×675), "Square post" (1:1, 1080×1080) or "Instagram" (4:5, 1080×1350) (`PICTURE_FRAMES` in
   `lib/listCard/model.ts`). A frame has the title on top and the wordmark, "No ads, no logins, no
   sign ups. Create yours today." and opentierboy.com at the bottom, and is drawn at exactly its
   size. It fits the list like a link preview: tiles shrink, then long rows end in "+N", then a bar
-  counts the rows that do not fit. Its Download is the same snapshot file, so it opens as the
-  whole list.
-- **The share panel** says which images the link carries: link images travel in the link (it
-  holds their addresses); device images stay on this device, and the note points to the picture's
-  Download for them.
+  counts the rows that do not fit. Its Save is the same snapshot file, so it opens as the whole
+  list.
+- **Share as link** copies the link of the list. Link images travel in the link (it holds their
+  addresses); device images stay on this device, so when the list has some, the toast "Link
+  copied" says how many show only as labels and points to Save.
 - **Open a Freeze Frame…** (in the Add images menu), **dropping a file** onto the editor and
   **pasting** one open files the same way (`components/useSnapshotFiles.tsx`):
   - All three take the same files as "From your device", through the same code: a PNG, JPEG,
@@ -111,10 +115,10 @@ For contributors and agents: two ways to keep lists on this device, the snapshot
 
 ## How Freeze Frame takes the picture
 
-Capture Preview (`captureImage` in `components/ShareButton.tsx`) goes through these states, and
-the button reads "Capturing..." in all of them. Each state ends on an event, never after a time.
+The Share panel's drawing (`drawPicture` in `components/ShareButton.tsx`) goes through these
+states. Each state ends on an event, never after a time.
 
-While a capture runs, the Image tab lists its three steps under "Freeze frame!"
+While a drawing runs, the panel lists its three steps in the place of the picture
 (`components/CaptureSteps.tsx`, an ordered list named "Capture steps"): "Loading images",
 "Drawing the image" and "Saving the image". A finished step reads "Done", the running step is
 highlighted and reads "Step 2 of 3" with its own number (`aria-current="step"`), and a step that
@@ -134,15 +138,16 @@ painting.
    tells by `complete`, or by its `load` or `error` event. A link image is the one exception: its
    site may never answer, so it is checked under a network limit of 5 s (`checkImage` with CORS),
    and it becomes a label tile when the check fails.
-2. **Drawing** ("Drawing the image"). html2canvas copies the page into a frame of its own and draws the card from the
+2. **Drawing** ("Drawing the image"). html2canvas-pro copies the page into a frame of its own and draws the card from the
    copy. The copy holds only the list card (`ignoreElements`), so the picture depends on nothing
    else on the page. The copy is a document of its own: it loads the style sheets and the fonts
    again. Before html2canvas reads the copy, the capture waits until each style sheet and each
    font face of the card has loaded or failed there too (`cloneSettled`). A style sheet link
    without its sheet is put in again first, so its `load` or `error` event cannot be missed.
+   When html2canvas-pro fails, the original html2canvas draws the card instead.
 3. **Encoding** ("Saving the image"). The browser encodes the canvas as a PNG (`canvas.toBlob`).
-4. **Done or failed.** The step list goes. The picture shows in the Image tab with its toast, or
-   the failure toast shows.
+4. **Done or failed.** The step list goes. The picture shows in the panel, or the panel says
+   "The picture could not be drawn." with Try again.
 
 A font or an image that failed is drawn as it stands: the fallback font, or no picture.
 

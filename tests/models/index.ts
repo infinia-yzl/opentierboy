@@ -24,7 +24,6 @@ import {leavingModel} from './leaving';
 import {linkDialogModel} from './link-dialog';
 import {inkOverPicturesModel} from './ink-over-pictures';
 import {scribbleModel} from './scribble';
-import {shareScribblesModel} from './share-scribbles';
 import {inkHistoryModel} from './ink-history';
 import {itemExtractorModel} from './item-extractor';
 
@@ -53,7 +52,6 @@ export const MACHINE_MODELS: readonly MachineModel[] = Object.freeze([
   leavingModel,
   linkDialogModel,
   scribbleModel,
-  shareScribblesModel,
   inkHistoryModel,
   inkOverPicturesModel,
   itemExtractorModel,

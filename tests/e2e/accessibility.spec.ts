@@ -73,8 +73,7 @@ const SCANS: readonly Scan[] = [
   }},
   {name: 'the share panel of a list with scribbles', by: 'user', phone: true, open: async ({tierList}) => {
     await tierList.scribble.gotoWithInk(TANKS, SHARED_LIST, INK);
-    await tierList.share.openSharePanel();
-    await tierList.share.setIncludeScribbles(false);
+    await tierList.share.capturePreview();
   }},
   {name: 'the pen controls of Scribble with little ink', by: 'user', phone: true, open: async ({tierList}) => {
     await tierList.scribble.gotoWithInk(TANKS, SHARED_LIST, LOW_INK);

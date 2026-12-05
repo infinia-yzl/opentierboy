@@ -18,11 +18,11 @@ export const freezeFrameLoadMachine = createMachine({
               on: {CAPTURE_PREVIEW: {target: 'captured'}},
             },
             captured: {
-              description: 'The Image tab of the Share panel shows the captured picture and Download.',
+              description: 'The Share panel shows the picture it drew, with Save.',
               on: {DOWNLOAD: {target: 'fileSaved'}},
             },
             fileSaved: {
-              description: 'Download saved the file with the list inside, and the panel closed. The editor still shows Mixed bag, the list in the file.',
+              description: 'Save saved the file with the list inside, and the panel closed. The editor still shows Mixed bag, the list in the file.',
               on: {
                 OPEN_FILE_IN_EDITOR: {target: 'askingOverSameList'},
                 CHANGE_TITLE: {target: 'listChanged'},

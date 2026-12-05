@@ -945,16 +945,14 @@ test.describe('scribble', () => {
       await scribble.expectNotes(1);
     });
 
-    test('renders no share group and no "Copy link" when the ink of the link is unreadable', async ({tierList}) => {
+    test('writes a link without ink to the clipboard when the user clicks Share as link and the ink of the link is unreadable', async ({tierList}) => {
       const {scribble} = tierList;
       await tierList.share.readCopiedText();
       await scribble.gotoWithInk(TANKS, LIST, '1.this-is-not-ink');
       await expect(scribble.inkNotice).toBeVisible();
 
-      await tierList.share.copyMarkdown();
+      await tierList.share.shareAsLink();
 
-      await expect(tierList.share.scribblesGroup).toHaveCount(0);
-      await expect(tierList.share.copyLinkButton).toHaveCount(0);
       expect(await tierList.share.copiedLink()).not.toContain('ink=');
     });
   });
@@ -1193,8 +1191,7 @@ test.describe('scribble', () => {
       await scribble.expectNotes(1);
       expect(scribble.inkInAddress()).toBeNull();
 
-      await tierList.share.openSharePanel();
-      await tierList.share.copyLinkInOpenPanel();
+      await tierList.share.shareAsLink();
 
       const friend = await openAsVisitor(await tierList.share.copiedLink());
       await friend.scribble.expectNotes(1);

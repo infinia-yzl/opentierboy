@@ -171,8 +171,7 @@ is `format`.
 and a small step may be written in the wide form, so many texts decode to the same notes. That
 is harmless, because the app never passes the text on. From a value, only numbers (into SVG
 path data) and one of the three colours reach the page; an item id is compared with the ids of
-the list and never rendered. The value that the app shares (Copy link, Copy Markdown, Facebook,
-X) and writes to the address and the history is always `encodeInk` of the decoded notes
+the list and never rendered. The value that the app shares (Share as link) and writes to the address and the history is always `encodeInk` of the decoded notes
 (`inkOfAddress` in `lib/scribble/ink.ts`): `1.` and characters from `A-Z a-z 0-9 + - $`. The
 text of the link itself is used for two things: to compare, and to count the length of the
 address. Opening a link never rewrites the address.
@@ -258,92 +257,17 @@ stroke keeps the newest list, also while earlier writes wait.
 
 ## Share
 
-- **Only when the list has scribbles,** the URL tab of the Share panel puts its buttons in one
-  group (owner decision, 2026-11-25). Its top row has the Scribble icon, "Include scribbles",
-  a line under it, and a switch, on at first. Under the row: "Copy link" beside "Copy
-  Markdown", "OR", then the Facebook and X buttons.
-- **Switch on:** "Every button below shares your scribbles too". Each button shares the link of
-  the list with the ink value of the address.
-- **Switch off:** "Every button below shares the list without your scribbles". Each button
-  shares the link without `ink=`. The scribbles stay on the list and in the address.
-- "Copy link" copies the link and shows the toast "Link copied to clipboard". It exists only
-  in this group (owner decision F5.6).
-- The Image tab says "Scribbles are not in the picture." when the list has scribbles.
-- Without scribbles the panel is as before: no group, no switch, no "Copy link".
-- The switch is `components/ui/switch.tsx`: shadcn's Switch, on `@radix-ui/react-switch` (a
-  dependency added for it, owner decision F5.3a).
+- **Share as link** copies the link of the list with the ink value of the address when the list
+  has scribbles, and without `ink=` when it has none. The Share panel has no switch for
+  scribbles. The Freeze Frame picture does not show scribbles.
 
-## Ink over pictures
-
-Solid ink hides the pixels under it. Negative ink keeps them: a reader of a screenshot or of a
-video frame can undo it and get the picture back.
-
-- `measureSurface` returns the shown part of every tile picture (`Surface.pictures`): the `img`
-  of a tile, or the tile itself when it has none, cut to the scrolling boxes around it.
-- `ScribbleLayer` paints the notes in three layers. Each is a `div` with an `svg` inside, cut by
-  a CSS shape (`clip-path: polygon(...)`, built in `lib/scribble/pictures.ts`):
-  1. solid strokes, cut to everything outside the pictures;
-  2. white strokes, cut to the pictures, with `mix-blend-mode: difference`. Each colour channel
-     becomes 255 minus its value;
-  3. Red and Blue strokes, cut to the pictures, with `mix-blend-mode: color`. The result takes
-     the hue and the saturation of the ink and keeps the brightness of layer 2. Contrast strokes
-     are left out of this layer.
-- **A note's group only moves; each stroke holds the scale.** The `g` of a note has
-  `translate(x y)`, and each `path` in it has `scale(unit)`. Playwright's WebKit on Linux does
-  not paint a `path` inside a `g` whose transform has the scale: the pixels under a finished
-  note did not change there, in every layer, while the stroke under the pen (a `path` with its
-  own `scale`) showed. A probe on CI drew the same stroke in seven ways and confirmed it: the
-  three variants in a scaled group stayed blank, and the four with the scale on the path showed.
-  Safari on an iPhone paints both forms. No test read pixels before negative ink, so the old
-  form had gone unseen in the test browser.
-- The layer that takes the pen and holds the notes for screen readers and tests is a fourth one,
-  on top. Its notes are transparent. The stroke under the pen is drawn there, solid, while the
-  pen is down; when the pen lifts, the note shows in the paint layers. The paint layers do not
-  render again while the pen is down (`memo`).
-- Blending costs time in every frame in which something in the area changes. The two blend
-  layers therefore exist only while a note touches a picture (`notesOverPictures`), and they
-  hold only those notes. A list whose notes are all on rows draws as fast as before negative
-  ink. With a note over a picture, a test that drew 500 points took about a third longer when
-  four such tests ran at once on two processors.
-- A tile without a picture (a label tile) counts as a picture, so ink over it is negative ink
-  too. So does the name strip over a tile.
-- While a tile is dragged, the picture areas are not measured again. Ink near the dragged tile
-  can show solid and negative ink at once until the drop.
-- The paint layers are `aria-hidden`, take no pointer events and stay out of a Freeze Frame.
-- **Undoing it.** With brightness as `0.3 R + 0.59 G + 0.11 B`, the brightness of the picture is
-  255 minus the brightness on screen. The colour under Red or Blue ink is gone and is filled in
-  from the pixels beside the stroke. Under Contrast ink every channel is 255 minus its value.
-- A browser that does not blend with `color` shows solid Red and Blue ink over pictures. Real
-  Safari has not been tried.
-
-## Places that never get ink
-
-- **Link previews.** The page's preview image address (`app/rank/rankMetadata.ts`) is built
-  from `state=` alone, so `/api/og` never sees ink.
-- **Recently viewed** stores the path and the `state=` value of a list, in its own format,
-  without ink.
-- **Freeze Frame.** The picture leaves the ink layer out, and the file's list is the `state=`
-  value alone. Its 13,000-character rule counts the list only.
-- `proxy.ts` passes `ink=` through its rewrite and its redirects, and decides nothing from it.
-- The warning about addresses of more than 2,000 characters counts the whole address, ink
-  included.
-
-## How the layer keeps up with the list
-
-`ScribbleLayer` renders nothing unless a note exists, or Zen is on with the pen on. Then it
-reads the places of the tiles, rows and tray (`measureSurface`) when the list or a view setting
-changes, when the area changes size, when something in it scrolls or ends a transition, and
-when a drag ends. It does not read them during a drag: a note joins its tile again at the drop.
-
-The tiles carry `data-scribble-item` (the item id), the item areas `data-scribble-area`, and the
-tray `data-scribble-tray`. Rows are found by `data-tier-row`.
 
 ## Model-based tests
 
-Four machines in `tests/machines/` describe Scribble (`tests/README.md`, "Model-based tests"):
+Three machines in `tests/machines/` describe Scribble (`tests/README.md`, "Model-based tests"):
 `scribble.ts` (Zen, the pen and the count of notes), `ink-history.ts` (runs, a change to the
 list, Back, Forward and a reload, a write the browser refuses and a note that waits past the
-pen's limit: the notes, the Zen bar's step count and the ink value of the address), `share-scribbles.ts` (the Share panel's switch and what a copied link has) and
+pen's limit: the notes, the Zen bar's step count and the ink value of the address) and
 `ink-over-pictures.ts` (each ink colour over a picture and on a row: its walk reads the screen's pixels under a stroke).
 
 ## Limits

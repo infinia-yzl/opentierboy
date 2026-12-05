@@ -1,47 +1,39 @@
-import React, {useState, useRef, useCallback, useEffect, useId} from 'react';
+import React, {useState, useRef, useCallback, useEffect, useId, useSyncExternalStore} from 'react';
 import {createPortal, flushSync} from 'react-dom';
+import * as SheetPrimitive from '@radix-ui/react-dialog';
 import Image from 'next/image';
 import {Button} from "@/components/ui/button"
 import {Popover, PopoverContent, PopoverTrigger} from "@/components/ui/popover"
-import {Share1Icon, QuestionMarkCircledIcon, ImageIcon, CameraIcon, DownloadIcon, InfoCircledIcon, Link2Icon} from '@radix-ui/react-icons';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {CheckIcon, ChevronDownIcon, CopyIcon, DownloadIcon, Link2Icon, Share2Icon} from '@radix-ui/react-icons';
 import {toast} from 'sonner';
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select"
-import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
-import {FaFacebookF, FaMarkdown, FaXTwitter} from "react-icons/fa6";
-import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs"
-import {Collapsible, CollapsibleContent, CollapsibleTrigger} from "@/components/ui/collapsible";
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
-import {Alert, AlertDescription} from "@/components/ui/alert";
-import {Label} from "@/components/ui/label";
 import {useTierContext} from "@/contexts/TierContext";
 import {useCustomImages} from "@/contexts/CustomImagesContext";
 import {linkImageCounts} from "@/lib/images/listImages";
 import {checkImage} from "@/lib/images/imageCheck";
+import {snapshotDownloadFile} from "@/lib/images/snapshotDownload";
 import {type Capture, useSnapshotDownload} from "@/components/useSnapshotDownload";
 import {usePathname} from "next/navigation";
 import {ListCard} from "@/components/ListCard";
 import {listCardFont} from "@/components/listCardFont";
 import {useListCardData} from "@/components/useListCardData";
 import {type ListCardData, PICTURE_FRAMES, type PictureFrameName} from "@/lib/listCard/model";
-import {markdownText} from "@/lib/markdownText";
 import {onOpenSharePanel, useTips} from "@/components/useTips";
 import {cn} from "@/lib/utils";
 import {fontFacesSettled, imageSettled, styleSheetSettled} from "@/lib/listCard/resources";
 import {framePainted} from "@/lib/framePainted";
 import {type CapturePhase, CaptureSteps} from "@/components/CaptureSteps";
-import {Switch} from "@/components/ui/switch";
-import {ScribbleIcon} from "@/components/ScribbleIcon";
 import {useScribble} from "@/components/useScribble";
 import {loadOriginalCapture, loadProCapture} from "@/components/secondaryModules";
 import {drawStripOnCanvas, rowsBoxOf} from "@/components/magicBorderCanvas";
 import {useMagicBorder} from "@/components/useAppearance";
 
-/**
- * Link images come from other sites, and a canvas that draws them without the site's consent
- * (CORS) cannot be exported. html2canvas draws them with CORS (useCORS) where the site allows
- * it. Images from sites that do not become label tiles in the copy of the page that html2canvas
- * draws, so the capture always works.
- */
 async function prepareLinkImagesForCapture(): Promise<(clonedDocument: Document) => void> {
   const urls = Array.from(new Set(Array.from(document.querySelectorAll<HTMLImageElement>('img[data-link-image]'))
     .map((image) => image.dataset.linkImage ?? '')
@@ -59,14 +51,8 @@ async function prepareLinkImagesForCapture(): Promise<(clonedDocument: Document)
   };
 }
 
-/** The wordmark on the list card. */
 const CARD_LOGO = '/brand/otb-logo-wide.png';
 
-/**
- * Pixels per CSS pixel for the picture. Twice the size on screens with dense pixels keeps text
- * and images sharp, while the picture stays within what browsers allow for one canvas (about
- * 16.7 million pixels in Safari); a taller card is drawn at its own size.
- */
 const MAX_CANVAS_PIXELS = 16_000_000;
 function captureScale(width: number, height: number): number {
   const wanted = window.devicePixelRatio >= 2 ? 2 : 1;
@@ -93,111 +79,167 @@ function pngOf(canvas: HTMLCanvasElement): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
-type SocialPlatform = 'facebook' | 'twitter';
-type CaptureMethod = 'original' | 'pro';
+type DrawingMethod = 'pro' | 'original';
 
-/**
- * The picture Freeze Frame captures: the whole list (the card that grows with the list, as before
- * the picture frames), or a picture frame of a fixed size (the canvas boards "Picture",
- * "PictureSquare" and "PicturePortrait").
- */
+const DRAWING_METHODS: readonly DrawingMethod[] = ['pro', 'original'];
+
+interface DrawArea {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  scrollX: number;
+  scrollY: number;
+  windowWidth: number;
+  windowHeight: number;
+}
+
+interface DrawOptions {
+  scale: number;
+  area: DrawArea;
+  onclone: (clonedDocument: Document) => Promise<void>;
+  ignoreElements: (node: Element) => boolean;
+}
+
+async function drawWith(method: DrawingMethod, element: HTMLElement, {scale, area, onclone, ignoreElements}: DrawOptions): Promise<HTMLCanvasElement> {
+  if (method === 'pro') {
+    const html2canvasPro = await loadProCapture();
+    return html2canvasPro(element, {scale, useCORS: true, onclone, ignoreElements, ...area});
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = area.width * scale;
+  canvas.height = area.height * scale;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Unable to get 2D context");
+  const originalDrawImage = ctx.drawImage.bind(ctx);
+
+  // @ts-ignore
+  ctx.drawImage = function (image, sx, sy, sw, sh, dx, dy, dw, dh) {
+    if (image instanceof HTMLImageElement && sw && sh && dw && dh) {
+      if (sw / dw < sh / dh) {
+        const _dh = dh;
+        dh = sh * (dw / sw);
+        dy = dy + (_dh - dh) / 2;
+      } else {
+        const _dw = dw;
+        dw = sw * (dh / sh);
+        dx = dx + (_dw - dw) / 2;
+      }
+    }
+    return originalDrawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
+  };
+  const html2canvas = await loadOriginalCapture();
+  await html2canvas(element, {canvas, scale, useCORS: true, onclone, ignoreElements, ...area});
+  return canvas;
+}
+
 type FrameChoice = 'whole' | PictureFrameName;
 
-const frameName = (name: PictureFrameName, label: string) =>
-  `${label} ${PICTURE_FRAMES[name].width}×${PICTURE_FRAMES[name].height}`;
+interface SizeChoice {
+  value: FrameChoice;
+  label: string;
+  ratio: string;
+  detail: string;
+  glyph: {width: number; height: number};
+}
 
-const FRAME_CHOICES: readonly {value: FrameChoice; label: string}[] = [
-  {value: 'whole', label: 'Whole list'},
-  {value: 'landscape', label: frameName('landscape', 'Landscape')},
-  {value: 'square', label: frameName('square', 'Square')},
-  {value: 'portrait', label: frameName('portrait', 'Portrait')},
+const frameDetail = (name: PictureFrameName, ratio: string) =>
+  `${ratio} · ${PICTURE_FRAMES[name].width} × ${PICTURE_FRAMES[name].height}`;
+
+const SIZE_CHOICES: readonly SizeChoice[] = [
+  {value: 'whole', label: 'Whole list', ratio: 'all rows', detail: 'Fits every row', glyph: {width: 14, height: 11}},
+  {value: 'landscape', label: 'YouTube and X', ratio: '16:9', detail: frameDetail('landscape', '16:9'), glyph: {width: 16, height: 9}},
+  {value: 'square', label: 'Square post', ratio: '1:1', detail: frameDetail('square', '1:1'), glyph: {width: 12, height: 12}},
+  {value: 'portrait', label: 'Instagram', ratio: '4:5', detail: frameDetail('portrait', '4:5'), glyph: {width: 10, height: 13}},
 ];
 
-/**
- * Which images the link carries (the board "SharePanel"): link images travel in the link, device
- * images stay in this browser, and Freeze Frame's Download keeps them in the file. Download is on
- * the Image tab, after Capture Preview. Link images from sites outside the trusted list show as
- * label tiles until the viewer chooses Load (components/LinkImageNotice.tsx).
- */
-function LinkImageNotes({link, device}: {link: number; device: number}) {
-  if (link === 0 && device === 0) return null;
+function SizeGlyph({glyph}: {glyph: SizeChoice['glyph']}) {
   return (
-    <div className="flex flex-col gap-2 mb-4">
-      {device > 0 && (
-        <Alert role="note">
-          <InfoCircledIcon className="h-4 w-4"/>
-          <AlertDescription>
-            {device === 1 ? '1 device image shows as a placeholder.' : `${device} device images show as placeholders.`}
-          </AlertDescription>
-        </Alert>
-      )}
-      {link > 0 && (
-        <Alert role="note">
-          <InfoCircledIcon className="h-4 w-4"/>
-          <AlertDescription>
-            {link === 1 ? (
-              <><strong>1 image from the web is in the link.</strong> People who open the link see it too. Some sites
-                need their OK first: until they press Load, they see the image&apos;s name.</>
-            ) : (
-              <><strong>{link} images from the web are in the link.</strong> People who open the link see them too. Some
-                sites need their OK first: until they press Load, they see the images&apos; names.</>
-            )}
-          </AlertDescription>
-        </Alert>
-      )}
-    </div>
+    <span aria-hidden="true" className="flex w-4 shrink-0 justify-center">
+      <span className="rounded-[2px] border-[1.5px] border-current" style={{width: glyph.width, height: glyph.height}}/>
+    </span>
   );
+}
+
+const NARROW_QUERY = '(max-width: 639px)';
+const COARSE_QUERY = '(pointer: coarse)';
+
+function useMediaQuery(query: string): boolean {
+  const subscribe = useCallback((listener: () => void) => {
+    if (typeof window === 'undefined' || !window.matchMedia) return () => undefined;
+    const list = window.matchMedia(query);
+    list.addEventListener('change', listener);
+    return () => list.removeEventListener('change', listener);
+  }, [query]);
+  const matches = useCallback(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.(query).matches), [query]);
+  return useSyncExternalStore(subscribe, matches, () => false);
+}
+
+let filesShareable: boolean | null = null;
+
+function browserSharesFiles(): boolean {
+  if (filesShareable === null) {
+    const probe = new File([new Uint8Array(0)], 'tier-list.png', {type: 'image/png'});
+    filesShareable = typeof navigator.canShare === 'function' && navigator.canShare({files: [probe]});
+  }
+  return filesShareable;
+}
+
+function useCanSharePicture(): boolean {
+  return useMediaQuery(COARSE_QUERY) && browserSharesFiles();
+}
+
+const COPIED_FOR_MS = 2_000;
+
+function ownPicturesNote(count: number): string | undefined {
+  if (count === 0) return undefined;
+  if (count === 1) return 'One of your pictures shows only as a label. Save the picture to keep it.';
+  return `${count} of your pictures show only as labels. Save the picture to keep them.`;
 }
 
 interface ShareButtonProps {
   title: string;
 }
 
-const SCRIBBLES_INCLUDED = 'Every button below shares your scribbles too';
-const SCRIBBLES_LEFT_OUT = 'Every button below shares the list without your scribbles';
+type DrawnPicture = Capture & {previewUrl: string; key: string};
 
 const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
   const {shareLink, tiers} = useTierContext();
   const {ink} = useScribble();
-  const [includeScribbles, setIncludeScribbles] = useState(true);
-  const scribblesLabelId = useId();
-  const scribblesSwitchId = useId();
-  const scribblesHintId = useId();
-  const {isPackageItem} = useCustomImages();
-  const imageCounts = linkImageCounts(tiers, isPackageItem);
+  const {isPackageItem, readDeviceImages} = useCustomImages();
+  const ownPictures = linkImageCounts(tiers, isPackageItem).device;
   const pathname = usePathname();
-  const [capture, setCapture] = useState<(Capture & {previewUrl: string}) | null>(null);
-  const imageBlob = capture?.picture ?? null;
-  const previewUrl = capture?.previewUrl ?? null;
+  const headingId = useId();
+  const [frame, setFrame] = useState<FrameChoice>('whole');
+  const [magicBorder] = useMagicBorder();
+  const pictureKey = [shareLink, pathname, title, frame, magicBorder].join('\n');
+  const [picture, setPicture] = useState<DrawnPicture | null>(null);
+  const previewUrl = picture?.previewUrl ?? null;
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
-  const [captureMethod, setCaptureMethod] = useState<CaptureMethod>('pro');
-  const [frame, setFrame] = useState<FrameChoice>('whole');
+  const fresh = picture !== null && picture.key === pictureKey;
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const [phase, setPhase] = useState<CapturePhase>('idle');
-  const isCapturing = phase !== 'idle';
+  const isDrawing = phase !== 'idle';
   const [isSaving, setIsSaving] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const copied = copiedKey === pictureKey;
   const downloadSnapshot = useSnapshotDownload();
   const [panelOpen, setPanelOpen] = useState(false);
   const showPanel = useCallback((open: boolean) => setPanelOpen(open), []);
   useEffect(() => onOpenSharePanel(() => showPanel(true)), [showPanel]);
   const tipRing = useTips().current === 'link-save';
   const listCard = useListCardData();
-  const [magicBorder] = useMagicBorder();
   const [card, setCard] = useState<ListCardData | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const narrow = useMediaQuery(NARROW_QUERY);
+  const canSharePicture = useCanSharePicture();
+  const [shareFile, setShareFile] = useState<{key: string; file: File} | null>(null);
+  const size = SIZE_CHOICES.find((choice) => choice.value === frame) ?? SIZE_CHOICES[0];
 
-  const downloadImage = async () => {
-    if (!capture) return;
-    setIsSaving(true);
-    try {
-      await downloadSnapshot(capture);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const captureImage = useCallback(async () => {
+  const drawPicture = useCallback(async () => {
+    const key = pictureKey;
     const shown = {state: shareLink, path: pathname, title};
     const data = listCard(frame === 'whole' ? undefined : frame);
 
@@ -222,140 +264,194 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
         x: 0, y: 0, width: data.width, height: data.height, scrollX: -window.scrollX, scrollY: -window.scrollY,
         windowWidth: Math.max(data.width, window.innerWidth), windowHeight: Math.max(data.height, window.innerHeight),
       };
-      let canvas;
-      if (captureMethod === 'original') {
-        canvas = document.createElement("canvas");
-        canvas.width = data.width * scale;
-        canvas.height = data.height * scale;
-
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          throw new Error("Unable to get 2D context");
+      let canvas: HTMLCanvasElement | null = null;
+      for (const method of DRAWING_METHODS) {
+        try {
+          canvas = await drawWith(method, element, {scale, area, onclone, ignoreElements});
+          break;
+        } catch (error) {
+          console.error(`Error drawing the picture with the ${method} method:`, error);
         }
-
-        const originalDrawImage = ctx.drawImage.bind(ctx);
-        // @ts-ignore
-        ctx.drawImage = function (image, sx, sy, sw, sh, dx, dy, dw, dh) {
-          if (image instanceof HTMLImageElement && sw && sh && dw && dh) {
-            if (sw / dw < sh / dh) {
-              const _dh = dh;
-              dh = sh * (dw / sw);
-              dy = dy + (_dh - dh) / 2;
-            } else {
-              const _dw = dw;
-              dw = sw * (dh / sh);
-              dx = dx + (_dw - dw) / 2;
-            }
-          }
-          return originalDrawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
-        };
-
-        const html2canvas = await loadOriginalCapture();
-        await html2canvas(element, {canvas, scale, useCORS: true, onclone, ignoreElements, ...area});
-      } else {
-        const html2canvasPro = await loadProCapture();
-        canvas = await html2canvasPro(element, {scale, useCORS: true, onclone, ignoreElements, ...area});
       }
+      if (!canvas) throw new Error('No drawing method could draw the picture');
 
       if (magicBorder !== 'off' && rowsBox) drawStripOnCanvas(canvas, scale, magicBorder, rowsBox, title, tiers);
 
       await phasePainted(setPhase, 'encoding');
       const blob = await pngOf(canvas);
-      if (blob) {
-        setCapture({picture: blob, previewUrl: URL.createObjectURL(blob), ...shown});
-        toast.success('Image captured successfully');
-      } else {
-        toast.error(`Failed to capture image with ${captureMethod} method`);
-      }
+      if (!blob) throw new Error('The browser could not encode the picture');
+      setPicture({picture: blob, previewUrl: URL.createObjectURL(blob), key, ...shown});
+      setFailedKey(null);
     } catch (error) {
-      console.error(`Error capturing image with ${captureMethod} method:`, error);
-      toast.error(`Failed to capture image with ${captureMethod} method`);
+      console.error('Error drawing the picture:', error);
+      setFailedKey(key);
     } finally {
       setCard(null);
       setPhase('idle');
     }
-  }, [captureMethod, frame, shareLink, pathname, title, listCard, magicBorder, tiers]);
+  }, [frame, shareLink, pathname, title, listCard, magicBorder, tiers, pictureKey]);
 
-  const copyImage = () => {
-    if (imageBlob) {
-      navigator.clipboard.write([
-        new ClipboardItem({'image/png': imageBlob})
-      ]).then(() => {
-        toast.success('Image copied to clipboard');
-      }).catch(err => {
-        console.error('Error copying image: ', err);
-        toast.error('Failed to copy image');
-      });
+  useEffect(() => {
+    if (!panelOpen || fresh || isDrawing || failedKey === pictureKey) return;
+    void drawPicture();
+  }, [panelOpen, fresh, isDrawing, failedKey, pictureKey, drawPicture]);
+
+  useEffect(() => {
+    if (!panelOpen) return;
+    void loadProCapture();
+  }, [panelOpen]);
+
+  useEffect(() => {
+    if (copiedKey === null) return;
+    const timer = setTimeout(() => setCopiedKey(null), COPIED_FOR_MS);
+    return () => clearTimeout(timer);
+  }, [copiedKey]);
+
+  useEffect(() => {
+    if (!canSharePicture || !fresh || !picture || shareFile?.key === picture.key) return;
+    let current = true;
+    void snapshotDownloadFile(picture, {readDeviceImages}).then((result) => {
+      if (!current) return;
+      const blob = result.ok ? result.file : picture.picture;
+      setShareFile({key: picture.key, file: new File([blob], result.fileName, {type: 'image/png'})});
+    });
+    return () => {
+      current = false;
+    };
+  }, [canSharePicture, fresh, picture, shareFile, readDeviceImages]);
+
+  const copyPicture = async () => {
+    if (!fresh || !picture) return;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'image/png': picture.picture})]);
+      setCopiedKey(picture.key);
+    } catch (error) {
+      console.error('Error copying the picture:', error);
+      toast.error('The picture could not be copied', {description: 'Save it, then add the file where you post.'});
     }
   };
 
-  const shareUrl = () => {
+  const sharePicture = async () => {
+    if (!fresh || !picture || shareFile?.key !== picture.key) return;
+    try {
+      await navigator.share({files: [shareFile.file], title});
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') return;
+      console.error('Error sharing the picture:', error);
+      toast.error('The picture could not be shared', {description: 'Save it, then add the file where you post.'});
+    }
+  };
+
+  const savePicture = async () => {
+    if (!fresh || !picture) return;
+    setIsSaving(true);
+    try {
+      if (await downloadSnapshot(picture)) {
+        toast.success('Picture saved', {description: 'Open it here to edit the list again.'});
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const shareAsLink = () => {
     const link = `${window.location.origin}${window.location.pathname}?state=${shareLink}`;
-    return ink !== null && includeScribbles ? `${link}&ink=${ink}` : link;
-  };
-
-  const shareToSocial = (platform: SocialPlatform) => {
-    const shareText = `I've just ranked "${title}" on OpenTierBoy. What do you think? 🤔`;
-    const url = platform === 'facebook'
-      ? `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl())}&quote=${encodeURIComponent(shareText)}`
-      : `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl())}`;
-
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
-  const copyAsMarkdown = () => {
-    const shareText = `I've just ranked **${markdownText(title)}** on OpenTierBoy.
-What do you think? 🤔
-[Check it out on OpenTierBoy!](${shareUrl()})
--# The link is shortened for brevity. Always double-check before clicking! It should start with \`https://www.opentierboy.com/\`.
-`;
-    navigator.clipboard.writeText(shareText).then(() => {
-      toast.success('Markdown copied to clipboard', {
-        description: 'Share it on Discord or Telegram, or any other platform that supports markdown!'
-      });
-    }).catch(err => {
-      console.error('Error copying markdown: ', err);
-      toast.error('Failed to copy markdown');
-    });
-  }
-
-  const copyLink = () => {
-    navigator.clipboard.writeText(shareUrl()).then(() => {
-      toast.success('Link copied to clipboard', {
-        description: includeScribbles ? 'It shares your scribbles too.' : 'It shares the list without your scribbles.',
-      });
-    }).catch(err => {
-      console.error('Error copying link: ', err);
-      toast.error('Failed to copy link');
+    const url = ink !== null ? `${link}&ink=${ink}` : link;
+    navigator.clipboard.writeText(url).then(() => {
+      toast.success('Link copied', {description: ownPicturesNote(ownPictures)});
+    }).catch((error) => {
+      console.error('Error copying the link:', error);
+      toast.error('The link could not be copied', {description: 'Copy it from the address bar.'});
     });
   };
 
-  const shareButtons = (
-    <>
-      <div className={ink !== null ? 'flex flex-wrap justify-center gap-2' : 'flex justify-center'}>
-        {ink !== null && (
-          <Button variant="outline" onClick={copyLink}>
-            <Link2Icon className="mr-2"/> Copy link
-          </Button>
-        )}
-        <Button variant="outline" onClick={copyAsMarkdown}>
-          <FaMarkdown className="mr-2"/> Copy Markdown
+  const mainAction = canSharePicture
+    ? {label: 'Share picture', icon: Share2Icon, run: sharePicture, ready: fresh && shareFile?.key === picture?.key}
+    : {label: copied ? 'Copied' : 'Copy picture', icon: copied ? CheckIcon : CopyIcon, run: copyPicture, ready: fresh};
+  const MainIcon = mainAction.icon;
+  const failed = !fresh && !isDrawing && failedKey === pictureKey;
+
+  const heading = <h2 id={headingId} className="text-base font-semibold">Share</h2>;
+
+  const panel = (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3 pl-1">
+        {narrow ? <SheetPrimitive.Title asChild>{heading}</SheetPrimitive.Title> : heading}
+        <Button variant="ghost" size="sm" className="-mr-0.5 gap-1.5" onClick={shareAsLink}>
+          <Link2Icon aria-hidden="true" className="h-4 w-4"/>
+          Share as link
         </Button>
       </div>
-      <div className="flex justify-center text-sm text-muted-foreground">
-        OR
-      </div>
-      <div className="flex flex-col items-center gap-2">
-        <div className="flex flex-row space-x-2">
-          <Button variant="outline" size="icon" aria-label="Share on Facebook" onClick={() => shareToSocial('facebook')}>
-            <FaFacebookF aria-hidden="true" className="h-4 w-4"/>
-          </Button>
-          <Button variant="outline" size="icon" aria-label="Share on X" onClick={() => shareToSocial('twitter')}>
-            <FaXTwitter aria-hidden="true" className="h-4 w-4"/>
-          </Button>
+
+      <div className="rounded-lg bg-muted">
+        <div className="flex h-[236px] items-center justify-center overflow-hidden p-2.5">
+          {fresh && picture ? (
+            <div className="relative h-full w-full">
+              <Image src={picture.previewUrl} alt="Freeze Frame picture" fill unoptimized style={{objectFit: 'contain'}}/>
+            </div>
+          ) : failed ? (
+            <div role="alert" className="flex flex-col items-center gap-3 text-center text-sm text-muted-foreground">
+              The picture could not be drawn.
+              <Button variant="outline" size="sm" onClick={() => setFailedKey(null)}>Try again</Button>
+            </div>
+          ) : (
+            <div className="w-3/5">
+              <CaptureSteps phase={phase}/>
+            </div>
+          )}
+        </div>
+        <div className="flex h-11 items-center justify-between gap-2 px-2 pb-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-[30px] gap-2 px-2 text-[13px]">
+                <SizeGlyph glyph={size.glyph}/>
+                <span className="sr-only">Picture size: </span>
+                {size.label}
+                <ChevronDownIcon aria-hidden="true" className="h-3.5 w-3.5"/>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" side="top" className="w-52">
+              <DropdownMenuRadioGroup value={frame} onValueChange={(value) => setFrame(value as FrameChoice)}>
+                {SIZE_CHOICES.map((choice) => (
+                  <DropdownMenuRadioItem key={choice.value} value={choice.value} className="gap-2.5">
+                    <SizeGlyph glyph={choice.glyph}/>
+                    <span className="grow">{choice.label}</span>
+                    <span className="text-xs text-muted-foreground">{choice.ratio}</span>
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <span className="text-xs tabular-nums text-muted-foreground">{size.detail}</span>
         </div>
       </div>
-    </>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          className="h-10 gap-2 whitespace-nowrap bg-foreground text-background hover:bg-foreground/90"
+          onClick={mainAction.run}
+          disabled={!mainAction.ready}
+        >
+          <MainIcon aria-hidden="true" className="h-4 w-4"/>
+          {mainAction.label}
+        </Button>
+        <Button variant="outline" className="h-10 gap-2" onClick={savePicture} disabled={!fresh || isSaving}>
+          <DownloadIcon aria-hidden="true" className="h-4 w-4"/>
+          Save
+        </Button>
+      </div>
+      <span role="status" className="sr-only">{copied ? 'Picture copied' : ''}</span>
+    </div>
+  );
+
+  const trigger = (
+    <Button className={cn(
+      'gap-2 bg-foreground text-background hover:bg-foreground/90',
+      tipRing && 'ring-2 ring-ring ring-offset-2 ring-offset-background',
+    )}>
+      <Share2Icon aria-hidden="true" className="h-4 w-4"/>
+      Share
+    </Button>
   );
 
   return (
@@ -368,167 +464,33 @@ What do you think? 🤔
       </div>,
       document.body,
     )}
-    <Popover open={panelOpen} onOpenChange={showPanel}>
-      <PopoverTrigger asChild>
-        <Button className={cn('gap-2', tipRing && 'ring-2 ring-ring ring-offset-2 ring-offset-background')} disabled={isCapturing}>
-          <Share1Icon className="h-4 w-4"/>
-          Share
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(512px,calc(100vw-1rem))] max-h-(--radix-popover-content-available-height) overflow-y-auto p-6">
-        <h2 className="scroll-m-20 text-lg font-semibold tracking-tight mb-4">
-          Share Your Rankings
-        </h2>
-        <LinkImageNotes link={imageCounts.link} device={imageCounts.device}/>
-        <Tabs defaultValue="url" onValueChange={(tab) => {
-          if (tab === 'image') void (captureMethod === 'original' ? loadOriginalCapture() : loadProCapture());
-        }}>
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="url">URL</TabsTrigger>
-            <TabsTrigger value="image">Image</TabsTrigger>
-          </TabsList>
-          <TabsContent value="url">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg space-x-2">
-                  <span>As URL</span>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger aria-label="Tips for sharing the link">
-                        <QuestionMarkCircledIcon aria-hidden="true" className="h-4 w-4"/>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        Consider using URL shorteners for ease of sharing.
-                        Device images show as placeholders.
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </CardTitle>
-                <CardDescription className="text-sm text-muted-foreground">
-                  You may also copy the URL directly from your browser address bar to share your tier
-                  list. <br/>
-                  <i>Copy-jutsu!</i>
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {ink === null ? shareButtons : (
-                  <div role="group" aria-labelledby={scribblesLabelId} className="rounded-lg border">
-                    <div className="flex items-center gap-3 border-b p-3">
-                      <ScribbleIcon className="h-5 w-5 shrink-0"/>
-                      <div className="grow">
-                        <Label id={scribblesLabelId} htmlFor={scribblesSwitchId}>Include scribbles</Label>
-                        <p id={scribblesHintId} className="mt-1 text-[13px] text-muted-foreground">
-                          {includeScribbles ? SCRIBBLES_INCLUDED : SCRIBBLES_LEFT_OUT}
-                        </p>
-                      </div>
-                      <Switch
-                        id={scribblesSwitchId}
-                        checked={includeScribbles}
-                        onCheckedChange={setIncludeScribbles}
-                        aria-describedby={scribblesHintId}
-                      />
-                    </div>
-                    <div className="space-y-4 p-3">{shareButtons}</div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-          <TabsContent value="image">
-            <Card className="flex flex-col gap-3 p-4">
-              <CardTitle className="text-lg">As Image</CardTitle>
-              {ink !== null && (
-                <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                  <ScribbleIcon className="h-4 w-4 shrink-0"/>
-                  Scribbles are not in the picture.
-                </p>
-              )}
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="flex flex-col gap-1.5 grow min-w-[180px]">
-                  <Label htmlFor="freeze-frame-frame">Frame</Label>
-                  <Select value={frame} onValueChange={(value: FrameChoice) => setFrame(value)}>
-                    <SelectTrigger id="freeze-frame-frame" aria-label="Frame">
-                      <SelectValue/>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {FRAME_CHOICES.map((choice) => (
-                        <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button onClick={captureImage} disabled={isCapturing}>
-                  <CameraIcon className="mr-2"/>
-                  {isCapturing ? 'Capturing...' : 'Capture Preview'}
-                </Button>
-              </div>
-              <Collapsible>
-                <CollapsibleTrigger className="text-[10px] underline underline-offset-1 decoration-dotted">
-                  Options
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <p className="text-sm text-muted-foreground">
-                    Capturing images might be buggy. Please try one of the following methods or take a screenshot
-                    manually.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Select value={captureMethod} onValueChange={(value: CaptureMethod) => setCaptureMethod(value)}>
-                      <SelectTrigger aria-label="Capture method">
-                        <SelectValue placeholder="Select capture method"/>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="original">Original html2canvas</SelectItem>
-                        <SelectItem value="pro">html2canvas-pro</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </CollapsibleContent>
-              </Collapsible>
-
-              {previewUrl && (
-                <div className="relative w-full h-[200px] rounded-md overflow-hidden bg-muted">
-                  <Image
-                    src={previewUrl}
-                    alt="Captured tier list"
-                    fill
-                    style={{objectFit: "contain"}}
-                  />
-                </div>
-              )}
-
-              {isCapturing && (
-                <div className="space-y-2 w-full">
-                  <p className="text-center italic">Freeze frame!</p>
-                  <CaptureSteps phase={phase}/>
-                </div>
-              )}
-
-              {imageBlob ? (
-                <>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" onClick={copyImage} disabled={!imageBlob}>
-                      <ImageIcon className="mr-2"/>
-                      Copy Image
-                    </Button>
-                    <Button variant="outline" onClick={downloadImage} disabled={!imageBlob || isSaving}>
-                      <DownloadIcon className="mr-2"/>
-                      Download
-                    </Button>
-                  </div>
-                  <p className="text-[13px] text-muted-foreground">
-                    The file keeps your list and your own pictures. Anyone you send it to can open it here and edit the list.
-                  </p>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Capture an image to get started.
-                </p>
-              )}
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </PopoverContent>
-    </Popover>
+    {narrow ? (
+      <SheetPrimitive.Root open={panelOpen} onOpenChange={showPanel}>
+        <SheetPrimitive.Trigger asChild>{trigger}</SheetPrimitive.Trigger>
+        <SheetPrimitive.Portal>
+          <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40"/>
+          <SheetPrimitive.Content
+            aria-labelledby={headingId}
+            aria-describedby={undefined}
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col gap-3 overflow-y-auto rounded-t-2xl border bg-popover p-4 pb-6 text-popover-foreground shadow-lg"
+          >
+            <span aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-muted-foreground/40"/>
+            {panel}
+          </SheetPrimitive.Content>
+        </SheetPrimitive.Portal>
+      </SheetPrimitive.Root>
+    ) : (
+      <Popover open={panelOpen} onOpenChange={showPanel}>
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+        <PopoverContent
+          align="end"
+          aria-labelledby={headingId}
+          className="w-[min(440px,calc(100vw-1rem))] max-h-(--radix-popover-content-available-height) overflow-y-auto p-2.5"
+        >
+          {panel}
+        </PopoverContent>
+      </Popover>
+    )}
     </>
   );
 };
