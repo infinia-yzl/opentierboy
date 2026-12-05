@@ -31,6 +31,8 @@ import {GiCardAceSpades, GiLightBackpack, GiScrollQuill} from "react-icons/gi";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {EditorTips} from "@/components/EditorTips";
 import {SavingToast} from "@/components/SavingToast";
+import {useIdlePreload} from "@/components/useIdlePreload";
+import {SECONDARY_MODULES} from "@/components/secondaryModules";
 
 interface TierListManagerProps {
   initialItemSet?: ItemSet;
@@ -60,6 +62,7 @@ const TierListEditor: React.FC = () => {
   useEffect(() => () => setZenMode(false, {announce: false}), []);
   useStageAttributes();
   const stage = useActiveStage();
+  useIdlePreload(SECONDARY_MODULES);
 
   return (
     <PictureListsProvider value={pictureLists}>

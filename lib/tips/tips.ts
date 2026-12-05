@@ -23,7 +23,7 @@
  * Plain code: zod only, no React. The caller passes the storage; every access is wrapped in
  * try/catch, because storage can be missing, blocked or full. Stored data is checked with zod.
  */
-import {z} from '@/lib/zod';
+import * as z from '@/lib/zod';
 import {createRecentLinks} from '@/lib/recent/recentLinks';
 import {FONT_STORAGE_KEY, GAME_COLOURS_STORAGE_KEY} from '@/lib/appearance';
 

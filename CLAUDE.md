@@ -142,7 +142,7 @@ lib/state/lz.ts       lz-string decompression with an output cap, checked before
 lib/images/           images from links and devices: address checks, trusted sites, device
                       image store (the only IndexedDB code), image load check
 lib/security/         Content Security Policy and the other security headers (sent by next.config.ts)
-lib/zod.ts            zod without eval (import `z` from here, never from `zod`)
+lib/zod.ts            zod without eval, only the functions the app uses (`import * as z` from here)
 lib/snapshot/         snapshot files: the list inside a Freeze Frame PNG (iTXt chunk, checked
                       reader, zod payload), and what opening a file does
 lib/extract/          the item extractor (docs/reference/extractor.md): box shapes and helpers
@@ -278,8 +278,9 @@ How images from links and devices work, trusted sites and the Content Security P
 - **Content Security Policy** and the other security headers: `next.config.ts` sends them
   from `lib/security/`. Eval is not allowed (only `next dev` allows it). A new external
   script, font or connection needs a change to the policy and to `tests/e2e/security.spec.ts`.
-- **zod**: import `z` from `@/lib/zod`, never from `zod`. Plain zod tries eval when it builds a
-  schema, which the policy reports as a violation (A39).
+- **zod**: import zod as `import * as z from '@/lib/zod'`, never from `zod`. Plain zod tries
+  eval when it builds a schema, which the policy reports as a violation (A39). `lib/zod.ts`
+  exports only the zod functions the app uses: add one there when a schema needs it.
 
 ## Snapshot files and recently viewed
 

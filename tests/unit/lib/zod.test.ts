@@ -13,7 +13,7 @@ describe('lib/zod (amendment A39)', () => {
   });
 
   it('returns parse results without calling new Function when lib/zod builds and parses schemas', async () => {
-    const {z} = await import('@/lib/zod');
+    const z = await import('@/lib/zod');
 
     // The schema of components/ItemCreator.tsx, built at module level there.
     const formSchema = z.object({
