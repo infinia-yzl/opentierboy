@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {toast} from "sonner";
+import CommunityTemplates from "@/components/CommunityTemplates";
 import {ImageIcon, PlusIcon} from "@radix-ui/react-icons";
 import {COMPACT_TILE_CLASSES, TILE_SIZES} from "@/lib/tileSize";
 import {cn} from "@/lib/utils";
@@ -89,6 +90,7 @@ export const AddImagesProvider: React.FC<AddImagesProviderProps> = ({onOpenFiles
   const [isItemCreatorOpen, setIsItemCreatorOpen] = useState(false);
   const [isLinkCreatorOpen, setIsLinkCreatorOpen] = useState(false);
   const [isItemSetSelectorOpen, setIsItemSetSelectorOpen] = useState(false);
+  const [isCommunityOpen, setIsCommunityOpen] = useState(false);
   const [isExtractorOpen, setIsExtractorOpen] = useState(false);
   const [isExtractorLoaded, setIsExtractorLoaded] = useState(false);
   const [isRemoveAllOpen, setIsRemoveAllOpen] = useState(false);
@@ -248,8 +250,19 @@ export const AddImagesProvider: React.FC<AddImagesProviderProps> = ({onOpenFiles
       <ItemSetSelector
         itemSets={itemSets}
         onSelectItemSet={handleItemSetSelect}
+        onOpenCommunity={() => {
+          setIsItemSetSelectorOpen(false);
+          setIsCommunityOpen(true);
+        }}
         open={isItemSetSelectorOpen}
         onOpenChange={setIsItemSetSelectorOpen}
+      />
+
+      <CommunityTemplates
+        open={isCommunityOpen}
+        onOpenChange={setIsCommunityOpen}
+        onOpenFiles={onOpenFiles}
+        onCloseAutoFocus={returnFocus}
       />
     </AddImagesContext.Provider>
   );
