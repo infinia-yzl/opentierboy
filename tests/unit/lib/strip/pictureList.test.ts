@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {decodeState, encodeState} from '@/lib/state';
 import type {ReadList, TileBox} from '@/lib/strip';
-import {pictureListOf} from '@/lib/strip/pictureList';
+import {pictureListOf, withTemplateItems} from '@/lib/strip/pictureList';
 
 const box = (left: number): TileBox => ({left, top: 10, width: 40, height: 40});
 const upload = {ink: false};
@@ -62,5 +62,27 @@ describe('pictureListOf', () => {
     const read = readList([{name: 'S', items: [setItem, upload]}, {name: 'A', items: []}, {name: 'B', items: [upload]}]);
     const {list} = pictureListOf(read, [[box(0), box(50)], [], [box(0)]]);
     expect(decodeState(encodeState(list, {format: 3}))).toEqual({...list, labelPosition: 'left', showLabels: true});
+  });
+});
+
+describe('withTemplateItems', () => {
+  const LIST = {
+    version: 3 as const,
+    tiers: [
+      {id: 'tier-s', name: 'S', items: [{id: 'image-a-two.webp'}]},
+      {id: 'uncategorized', name: '', items: [{id: 'image-a-four.webp'}]},
+    ],
+  };
+
+  it('returns the template items that the list lacks at the end of Unranked, in template order, when a template is given', () => {
+    const ids = ['image-a-one.webp', 'image-a-two.webp', 'image-a-three.webp', 'image-a-four.webp'];
+    expect(withTemplateItems(LIST, ids).tiers.map(tier => tier.items.map(item => item.id))).toEqual([
+      ['image-a-two.webp'],
+      ['image-a-four.webp', 'image-a-one.webp', 'image-a-three.webp'],
+    ]);
+  });
+
+  it('returns the same list when every template item is already in it', () => {
+    expect(withTemplateItems(LIST, ['image-a-two.webp', 'image-a-four.webp'])).toBe(LIST);
   });
 });

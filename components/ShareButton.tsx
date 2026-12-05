@@ -27,6 +27,9 @@ import {drawStripOnCanvas, rowsBoxOf} from "@/components/magicBorderCanvas";
 import {useMagicBorder} from "@/components/useAppearance";
 import {useShareChoice} from "@/components/useShareChoice";
 import {actionOf, IMAGE_SIZE_INFO, IMAGE_SIZES, type ImageSize, type ShareChoice} from "@/lib/share/shareChoice";
+import {pageTemplate} from "@/lib/listTemplate";
+import imagesetConfig from "@/imageset.config.json";
+import type ImageSetConfig from "@/models/ImageSet";
 
 async function prepareLinkImagesForCapture(): Promise<(clonedDocument: Document) => void> {
   const urls = Array.from(new Set(Array.from(document.querySelectorAll<HTMLImageElement>('img[data-link-image]'))
@@ -264,7 +267,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
         }
       }
       if (!canvas) throw new Error('No drawing method could draw the image');
-      if (magicBorder !== 'off' && rowsBox) drawStripOnCanvas(canvas, scale, magicBorder, rowsBox, title, tiers);
+      if (magicBorder !== 'off' && rowsBox) drawStripOnCanvas(canvas, scale, magicBorder, rowsBox, title, tiers, pageTemplate(imagesetConfig as ImageSetConfig, pathname));
       const blob = await pngOf(canvas);
       if (!blob) throw new Error('The browser could not encode the image');
       const image = {picture: blob, ...shown};

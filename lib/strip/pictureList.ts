@@ -56,3 +56,11 @@ export function pictureListOf(read: ReadList, boxes: readonly (readonly (TileBox
     leftOut,
   };
 }
+
+export function withTemplateItems(list: CanonicalState, templateIds: readonly string[]): CanonicalState {
+  const listed = new Set(list.tiers.flatMap(tier => tier.items.map(item => item.id)));
+  const missing: CanonicalItem[] = templateIds.filter(id => !listed.has(id)).map(id => ({id}));
+  if (missing.length === 0) return list;
+  const last = list.tiers.length - 1;
+  return {...list, tiers: list.tiers.map((tier, index) => (index === last ? {...tier, items: [...tier.items, ...missing]} : tier))};
+}
