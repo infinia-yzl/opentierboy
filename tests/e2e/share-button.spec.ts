@@ -249,18 +249,20 @@ test.describe('share button', () => {
       };
 
       const act = (action: Exclude<Action, 'click'>, item: ShareMenuItem) => async () => {
-        await tierList.share.untilShareToastsGone();
         await tierList.share.allowClipboard();
+        await tierList.share.emptyClipboard();
         await tierList.share.chooseInMenu(item);
         acted = action;
       };
 
       const expectOutcome = async (kind: Exclude<Action, 'click'>, view: ShareButtonView) => {
         if (kind === 'image') {
+          await expect.poll(() => tierList.share.copiedImageCount(), {message: 'an image on the clipboard'}).toBe(1);
           await expect(tierList.share.shareToast('Image copied')).toContainText(view.size);
           return;
         }
         if (kind === 'link') {
+          await expect.poll(() => tierList.share.copiedLink(), {message: 'a link on the clipboard'}).not.toBe('');
           await expect(tierList.share.linkToast).toBeVisible();
           expect(await tierList.share.copiedLink()).toMatch(new RegExp(`^${escapeRegExp(new URL(TANKS, page.url()).href)}\\?state=3\\.`));
           return;
@@ -286,8 +288,8 @@ test.describe('share button', () => {
         },
         events: {
           CLICK_SHARE: async () => {
-            await tierList.share.untilShareToastsGone();
             await tierList.share.allowClipboard();
+            await tierList.share.emptyClipboard();
             await tierList.share.mainButton.click();
             acted = 'click';
           },

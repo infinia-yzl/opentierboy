@@ -6,7 +6,7 @@ import {type PictureReading, type StripLook, type StripReading, registryItemNumb
 import registry from '../../image-registry.lock.json';
 import {findCentredStripInPicture, findStripInPicture, pictureSize, readStripInPixels} from '../support/strip-pictures';
 import {PNG} from 'pngjs';
-import {expectOneNewToast, untilToastGone} from './toasts';
+import {expectOneNewToast} from './toasts';
 import type {TierListPage} from './tier-list-page';
 
 export class SharePanel {
@@ -58,11 +58,6 @@ export class SharePanel {
     await expect(this.menu).toBeHidden();
   }
 
-  async untilShareToastsGone() {
-    await untilToastGone(this.page.getByRole('region', {name: /^Notifications\b/}).getByRole('listitem')
-      .filter({hasText: /^(Image copied|Image saved|Link copied)/}));
-  }
-
   async forgetShareChoice() {
     await this.page.evaluate(() => localStorage.removeItem('otb-share'));
     await this.tierList.reload();
@@ -81,6 +76,7 @@ export class SharePanel {
         value: {
           writeText: async (text: string) => {
             copied.__otbCopiedText = text;
+            copied.__otbCopiedImages = 0;
           },
           write: async (items: ClipboardItem[]) => {
             await Promise.all(items.map((item) => item.getType('image/png')));
@@ -105,6 +101,7 @@ export class SharePanel {
         value: {
           writeText: async (text: string) => {
             copied.__otbCopiedText = text;
+            copied.__otbCopiedImages = 0;
           },
           write: async (items: ClipboardItem[]) => {
             await Promise.all(items.map((item) => item.getType('image/png')));
@@ -125,6 +122,15 @@ export class SharePanel {
 
   async emptyClipboard() {
     await this.page.evaluate(() => navigator.clipboard.writeText(''));
+  }
+
+  async copiedImageCount(): Promise<number> {
+    return this.page.evaluate(async () => {
+      const copied = (window as unknown as {__otbCopiedImages?: number}).__otbCopiedImages;
+      if (copied !== undefined) return copied;
+      const items = await navigator.clipboard.read();
+      return items.filter((item) => item.types.includes('image/png')).length;
+    });
   }
 
   shareToast(title: ShareToastTitle): Locator {
