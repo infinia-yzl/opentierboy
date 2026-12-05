@@ -31,7 +31,7 @@ export class SharePanel {
   }
 
   get menu(): Locator {
-    return this.page.getByRole('menu');
+    return this.page.getByRole('menu', {name: 'More ways to share', exact: true});
   }
 
   menuItem(name: ShareMenuItem): Locator {
