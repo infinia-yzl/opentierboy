@@ -193,9 +193,8 @@ function ShareToast({title, size, detail, preview, onMore}: ShareToastProps) {
           </p>
         )}
         {detail && <p className="text-[13px] leading-snug text-muted-foreground">{detail}</p>}
-        <Button variant="outline" size="sm" data-dismissible="false" className="mt-1.5 h-7 gap-1 self-start px-2 text-xs" onClick={onMore}>
+        <Button variant="outline" size="sm" data-dismissible="false" className="mt-1.5 h-7 self-start px-2 text-xs" onClick={onMore}>
           More options
-          <ChevronDownIcon aria-hidden="true" className="h-3 w-3"/>
         </Button>
       </div>
     </div>
