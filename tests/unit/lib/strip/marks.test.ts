@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
-import {stripCellCount} from '@/lib/strip/layout';
-import {stripDrawing} from '@/lib/strip/marks';
+import {stripBandCellCount, stripCellCount} from '@/lib/strip/layout';
+import {stripBandDrawing, stripDrawing} from '@/lib/strip/marks';
 
 const ones = (count: number): number[] => new Array<number>(count).fill(1);
 const zeros = (count: number): number[] => new Array<number>(count).fill(0);
@@ -96,5 +96,26 @@ describe('stripDrawing', () => {
   it('throws a RangeError when a size is negative or is NaN', () => {
     expect(() => stripDrawing('starry', -1, 10, [])).toThrow(RangeError);
     expect(() => stripDrawing('starry', 10, Number.NaN, [])).toThrow(RangeError);
+  });
+});
+
+describe('stripBandDrawing', () => {
+  it('returns the list width, and the list height plus two bands, as the size when a 40 by 20 list has bands of 2 lines', () => {
+    const drawing = stripBandDrawing('starry', 40, 20, 2, []);
+    expect([drawing.width, drawing.height]).toEqual([40, 68]);
+    expect(subpaths(drawing.corners.d)).toHaveLength(8);
+  });
+
+  it('returns 1 mark per cell, the marks of value 0 first, when a list of 780 by 660 is drawn in bands of 3 lines', () => {
+    const count = stripBandCellCount('screentone', 780, 3);
+    const cells = Array.from({length: count}, (_, index) => index % 3 === 0 ? 1 : 0);
+    const drawing = stripBandDrawing('screentone', 780, 660, 3, cells);
+    expect(drawing.marks.map(mark => mark.part)).toEqual(['zero', 'one']);
+    expect(drawing.marks.map(mark => subpaths(mark.d).length)).toEqual([count - Math.ceil(count / 3), Math.ceil(count / 3)]);
+  });
+
+  it('returns the bottom band as the top band turned around the list when speed strokes are drawn in bands of 1 line', () => {
+    const drawing = stripBandDrawing('speed', 32, 10, 1, [1, 0, 1, 0]);
+    expect(subpaths(drawing.marks[1].d)).toEqual(['M15.08 0.5L12.7 11.5', 'M16.92 33.5L19.3 22.5']);
   });
 });

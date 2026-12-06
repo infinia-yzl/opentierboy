@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {codeShape} from '@/lib/strip';
-import {STRIP_LOOKS, STRIP_THICKNESS, stripCellCount, stripLayout} from '@/lib/strip/layout';
+import {STRIP_LOOKS, STRIP_THICKNESS, stripBandCellCount, stripBandLayout, stripCellCount, stripLayout} from '@/lib/strip/layout';
 
 const WIDTH = 1176;
 const HEIGHT = 648;
@@ -113,5 +113,39 @@ describe('stripLayout', () => {
   it('throws a RangeError when a size is negative or is NaN', () => {
     expect(() => stripLayout('starry', -1, 100)).toThrow(RangeError);
     expect(() => stripLayout('starry', 100, Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe('stripBandLayout', () => {
+  it('returns the list width, the list height plus two bands of 3 lines, and 2 corners per line, when the list is 780 by 660', () => {
+    const layout = stripBandLayout('starry', 780, 660, 3);
+    expect([layout.width, layout.height]).toEqual([780, 732]);
+    expect(layout.corners).toHaveLength(12);
+    expect(layout.corners.slice(0, 2)).toEqual([{x: 0, y: 0, width: 12, height: 12}, {x: 768, y: 0, width: 12, height: 12}]);
+    expect(layout.corners.slice(-2)).toEqual([{x: 0, y: 696, width: 12, height: 12}, {x: 768, y: 696, width: 12, height: 12}]);
+  });
+
+  it.each([
+    ['starry', 1, 378],
+    ['starry', 3, 1134],
+    ['screentone', 2, 1008],
+    ['speed', 3, 1134],
+  ] as const)('returns %s cells in bands of %i lines as %i cells when the list is 780 wide', (look, lines, cells) => {
+    expect(stripBandLayout(look, 780, 660, lines).cells).toHaveLength(cells);
+    expect(stripBandCellCount(look, 780, lines)).toBe(cells);
+  });
+
+  it('returns the top lines left to right, then the bottom lines right to left, when screentone band cells are read', () => {
+    const cells = stripBandLayout('screentone', 780, 660, 2).cells;
+    const perLine = 2 * 126;
+    expect(cells[0]).toEqual({band: 'top', line: 0, x: 12, y: 0, width: 6, height: 6});
+    expect(cells[1]).toEqual({band: 'top', line: 0, x: 12, y: 6, width: 6, height: 6});
+    expect(cells[perLine]).toEqual({band: 'top', line: 1, x: 12, y: 12, width: 6, height: 6});
+    expect(cells[2 * perLine]).toEqual({band: 'bottom', line: 0, x: 762, y: 702, width: 6, height: 6});
+    expect(cells[3 * perLine]).toEqual({band: 'bottom', line: 1, x: 762, y: 690, width: 6, height: 6});
+  });
+
+  it.each([0, 4, 1.5])('throws a RangeError when a band has %s lines', lines => {
+    expect(() => stripBandLayout('starry', 780, 660, lines)).toThrow(RangeError);
   });
 });

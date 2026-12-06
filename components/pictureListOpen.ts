@@ -76,10 +76,10 @@ export async function findListInPicture(file: File, read: StripReader): Promise<
     if (!reading.ok) return reading.code === 'version' ? {kind: 'message', message: SNAPSHOT_MESSAGES.newer} : NONE;
     const {factor} = pixels;
     const box: PictureBox = {
-      left: reading.box.left * factor,
-      top: reading.box.top * factor,
-      right: reading.box.right * factor,
-      bottom: reading.box.bottom * factor,
+      left: reading.inner.left * factor,
+      top: reading.inner.top * factor,
+      right: reading.inner.right * factor,
+      bottom: reading.inner.bottom * factor,
     };
     const config = imagesetConfig as ImageSetConfig;
     const template = readTemplate(config, reading.list);

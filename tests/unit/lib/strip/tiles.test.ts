@@ -16,8 +16,8 @@ const LIST: ReadList = {
 };
 
 describe('tileBoxes', () => {
-  it('returns the picture box of each tile in picture pixels when the strip box is twice the size of the list', () => {
-    const boxes = tileBoxes(LIST, {left: 10, top: 20, right: 10 + (400 + 24) * 2, bottom: 900});
+  it('returns the picture box of each tile in picture pixels when the list box is twice the size of the list', () => {
+    const boxes = tileBoxes(LIST, {left: 34, top: 44, right: 34 + 400 * 2, bottom: 876});
     expect(boxes).toEqual([
       [{left: 34 + 160, top: 44, width: 200, height: 200}, {left: 34 + 360, top: 44, width: 200, height: 200}, {left: 34 + 160, top: 44 + 240, width: 200, height: 200}],
       [{left: 34 + 160, top: 44 + 480, width: 200, height: 200}, null],
@@ -26,11 +26,11 @@ describe('tileBoxes', () => {
 
   it('returns a last row of boxes for Unranked when the tiles measure one row more than the ranked rows', () => {
     const list: ReadList = {...LIST, tiles: {...LIST.tiles!, rows: [...LIST.tiles!.rows, {top: 360, shown: 1}]}};
-    const boxes = tileBoxes(list, {left: 10, top: 20, right: 10 + (400 + 24) * 2, bottom: 900});
+    const boxes = tileBoxes(list, {left: 34, top: 44, right: 34 + 400 * 2, bottom: 876});
     expect(boxes?.[2]).toEqual([{left: 34 + 160, top: 44 + 720, width: 200, height: 200}]);
   });
 
   it('returns null when the list lacks tile measures', () => {
-    expect(tileBoxes({...LIST, tiles: undefined}, {left: 0, top: 0, right: 424, bottom: 300})).toBeNull();
+    expect(tileBoxes({...LIST, tiles: undefined}, {left: 12, top: 12, right: 412, bottom: 288})).toBeNull();
   });
 });
