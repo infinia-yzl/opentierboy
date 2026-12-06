@@ -8,7 +8,7 @@ import {
   MIN_DATA_BYTES,
   STANDARD_ROW_NAMES,
   STRIP_LIMITS,
-  STRIP_VERSION,
+  STRIP_TEMPLATE_VERSION, STRIP_VERSION,
   readStripData,
   shownTitle,
   writeStripData,
@@ -553,7 +553,28 @@ describe('templates (version 2)', () => {
     expect(result).not.toHaveProperty('list.template');
   });
 
-  it('returns malformed when a version 2 strip has an empty tag', () => {
-    expect(readStripData(sealed([0x48, 0, 0, 1, 0, 0], 10))).toEqual({ok: false, code: 'malformed'});
+  it('returns the list without a template when a version 2 strip has an empty tag', () => {
+    expect(readStripData(sealed([0x40, 1, 0, 0, 0, 0, 2, ...utf8('Hi'), 1, ...utf8('S')], 20), NUMBERS)).toEqual({
+      ok: true,
+      list: {title: 'Hi', titleCut: false, rows: [{name: 'S', items: []}], unranked: []},
+    });
+  });
+
+  it('returns version 2 with an empty template and a tile measure for Unranked when the tiles measure Unranked too', () => {
+    const tiles = {width: 400, perLine: 4, itemsLeft: 80, tileWidth: 60, tileHeight: 60, picture: {x: 0, y: 0, width: 60, height: 60}, rows: [{top: 0, shown: 1}, {top: 60, shown: 2}]};
+    const list: StripList = {title: 'Hi', rows: [{name: 'S', items: [{ink: false}]}], unranked: [{ink: false}, {ink: false}], tiles};
+    const bytes = written(list, 40);
+    expect(bytes[0] >> 5).toBe(STRIP_TEMPLATE_VERSION);
+    expect(readStripData(bytes)).toEqual({
+      ok: true,
+      list: {title: 'Hi', titleCut: false, rows: [{name: 'S', items: [{ink: false}]}], unranked: [{ink: false}, {ink: false}], tiles},
+    });
+  });
+
+  it('returns version 1 with measures of the ranked rows only when the tiles measure the ranked rows only', () => {
+    const tiles = {width: 400, perLine: 4, itemsLeft: 80, tileWidth: 60, tileHeight: 60, picture: {x: 0, y: 0, width: 60, height: 60}, rows: [{top: 0, shown: 1}]};
+    const bytes = written({title: 'Hi', rows: [{name: 'S', items: [{ink: false}]}], unranked: [{ink: false}], tiles}, 40);
+    expect(bytes[0] >> 5).toBe(STRIP_VERSION);
+    expect(readStripData(bytes)).toMatchObject({ok: true, list: {tiles}});
   });
 });

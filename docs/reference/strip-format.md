@@ -125,9 +125,9 @@ UTF-8 bytes, then the bytes.
 | 10 | Checksum | always | 2 bytes |
 
 Items are in reading order everywhere: the rows from top to bottom, each from its first item
-to its last, then the unranked items. The app writes an empty Unranked (field 4 is 0): those
-items are not in the picture, and their numbers would take the room that the ranked items need
-(`stripListOf` in `components/magicBorderList.ts`). A reader still reads unranked items when a
+to its last, then the unranked items. The app writes Unranked only when the picture shows it; otherwise field 4
+is 0, because those items are not in the picture and their numbers would take the room that the
+ranked items need (`stripListOf` in `components/magicBorderList.ts`). A reader still reads unranked items when a
 strip holds them. Bits are packed from the highest bit of each byte. Bytes
 between the last field and the checksum are 0.
 
@@ -170,8 +170,15 @@ that page: the set by its set number (the same number as in field 5), and the ta
 such as `all` or `weapon`. A tag name stays right when an image set adds tags. The writer adds
 the field after field 6 when it fits, before the title, so on a crowded strip the title is cut
 first. It leaves the field out, and writes version 1, when the set has no number or the field does
-not fit. An empty tag is `malformed`. A set number that the reader does not know gives the list
-without a template.
+not fit. An empty tag (the bytes 0 and 0) means no template: the writer uses it when it writes
+version 2 for the tile measures of Unranked alone. A set number that the reader does not know
+gives the list without a template.
+
+In version 2, field 9 also measures Unranked when Unranked has items: one more row of measures
+after the ranked rows. The image of the Share button draws Unranked when it has no ranked items,
+or when the person chooses "Include unranked", and the strip then holds the Unranked items too
+(`stripListOf` in `components/magicBorderList.ts`). When the tiles do not measure Unranked, a
+version 2 strip with unranked items has no field 9.
 
 ### Item numbers
 
@@ -314,9 +321,10 @@ the reader:
    readers name such a tile by its place ("Picture 2 of 3 in row S", `unlabelledTileName` in
    `lib/dnd/labels.ts`). A title that the strip cut opens with "..." at its end. The
    strip holds only the ranked rows, and a ranked item whose tile the picture hides is left out.
-   When the list comes from a template, Unranked is rebuilt: every item of the template that the
-   list does not hold goes there, in the template's order (`withTemplateItems`), and the list
-   opens on the template's page. The template is the one the strip names (version 2), or, for a
+   When the list comes from a template, it opens on the template's page. When the strip also
+   holds no unranked items, Unranked is rebuilt: every item of the template that the list does
+   not hold goes there, in the template's order (`withTemplateItems`). A strip with unranked
+   items keeps its own Unranked, so a hand-picked part of a template stays that part. The template is the one the strip names (version 2), or, for a
    strip without one, the template page whose title equals the list's whole title
    (`readTemplate` in `lib/listTemplate.ts`). Without a template, Unranked opens empty. Items
    that someone removed from the template before sharing come back in Unranked.

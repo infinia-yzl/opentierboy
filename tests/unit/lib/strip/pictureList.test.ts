@@ -12,6 +12,13 @@ function readList(rows: ReadList['rows'], unranked: ReadList['unranked'] = []): 
 }
 
 describe('pictureListOf', () => {
+  it('returns a cut for each uploaded picture in Unranked when the boxes have a row for Unranked', () => {
+    const read = readList([{name: 'S', items: [setItem]}], [upload, setItem]);
+    const {list, cuts, leftOut} = pictureListOf(read, [[box(0)], [box(0), box(50)]]);
+    expect(list.tiers.at(-1)).toEqual({id: 'uncategorized', name: '', items: [{kind: 'device', id: 'border-0001', content: ''}, {id: 'image-overwatch-ana.webp'}]});
+    expect([cuts, leftOut]).toEqual([[{id: 'border-0001', box: box(0)}], 0]);
+  });
+
   it('returns image-set items by id and a cut for each uploaded picture when every tile has a box', () => {
     const read = readList([{name: 'S', items: [setItem, upload]}, {name: 'A', items: [upload]}, {name: 'B', items: []}]);
     const {list, cuts, leftOut} = pictureListOf(read, [[box(0), box(50)], [box(0)], []]);

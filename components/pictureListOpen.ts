@@ -85,7 +85,7 @@ export async function findListInPicture(file: File, read: StripReader): Promise<
     const template = readTemplate(config, reading.list);
     const opened = pictureListOf(reading.list, tileBoxes(reading.list, box));
     const {cuts, leftOut} = opened;
-    const list = template ? withTemplateItems(opened.list, templateItemIds(config, template)) : opened.list;
+    const list = template && reading.list.unranked.length === 0 ? withTemplateItems(opened.list, templateItemIds(config, template)) : opened.list;
     if (snapshotOpenedLinkLength(list, new Set(cuts.map((cut) => cut.id))) > MAX_SNAPSHOT_LINK_CHARS) {
       return {kind: 'message', message: SNAPSHOT_MESSAGES.tooLarge};
     }

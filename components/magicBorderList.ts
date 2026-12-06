@@ -4,9 +4,11 @@ import type Tier from '@/models/Tier';
 
 export const ITEM_NUMBERS = registryItemNumbers(registry);
 
-export function stripListOf(title: string, tiers: readonly Tier[], tiles?: StripTiles, template?: StripTemplate): StripList {
-  const rows = tiers.slice(0, -1).map(tier => ({name: tier.name, items: tier.items.map(item => ({id: item.id, ink: false}))}));
-  return {title, rows, unranked: [], ...(tiles ? {tiles} : {}), ...(template ? {template} : {})};
+export function stripListOf(title: string, tiers: readonly Tier[], tiles?: StripTiles, template?: StripTemplate, withUnranked = false): StripList {
+  const itemsOf = (tier: Tier) => tier.items.map(item => ({id: item.id, ink: false}));
+  const rows = tiers.slice(0, -1).map(tier => ({name: tier.name, items: itemsOf(tier)}));
+  const unranked = withUnranked && tiers.length > 0 ? itemsOf(tiers[tiers.length - 1]) : [];
+  return {title, rows, unranked, ...(tiles ? {tiles} : {}), ...(template ? {template} : {})};
 }
 
 export interface CardInk {

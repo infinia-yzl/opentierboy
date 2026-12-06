@@ -24,6 +24,12 @@ describe('tileBoxes', () => {
     ]);
   });
 
+  it('returns a last row of boxes for Unranked when the tiles measure one row more than the ranked rows', () => {
+    const list: ReadList = {...LIST, tiles: {...LIST.tiles!, rows: [...LIST.tiles!.rows, {top: 360, shown: 1}]}};
+    const boxes = tileBoxes(list, {left: 10, top: 20, right: 10 + (400 + 24) * 2, bottom: 900});
+    expect(boxes?.[2]).toEqual([{left: 34 + 160, top: 44 + 720, width: 200, height: 200}]);
+  });
+
   it('returns null when the list lacks tile measures', () => {
     expect(tileBoxes({...LIST, tiles: undefined}, {left: 0, top: 0, right: 424, bottom: 300})).toBeNull();
   });

@@ -227,6 +227,17 @@ test.describe('magic border', () => {
       expect(new URL(tierList.page.url()).pathname).toBe('/rank/the-finals/all');
     });
 
+    test('renders the shared Unranked items, without the rest of the template, when an image of a list with nothing ranked opens', async ({site, tierList}) => {
+      const pool = ['Zarya', 'Sigma', 'Mauga'];
+      await tierList.goto(TANKS, rankingState('image-overwatch', {'': pool}, 'Rank these tanks'));
+      await site.appearanceMenuReady();
+      const {buffer} = await tierList.share.downloadCapturedImage();
+      await tierList.goto(BLANK_LIST);
+      await tierList.magicBorder.dropScreenshot(pngFile('screenshot.png', pngWithoutSnapshot(buffer)));
+      await tierList.magicBorder.openListOfPicture();
+      expect(await Promise.all(['S', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([[], pool]);
+    });
+
     test('renders the picture as an item without "Open list" when the user drops a picture without a border', async ({tierList}) => {
       await tierList.goto(TANKS, OTHER_LIST);
       await tierList.magicBorder.dropPictureAndWaitForCheck(imageFile('red-square.png'), 'red-square');

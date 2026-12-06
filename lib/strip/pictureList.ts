@@ -43,7 +43,7 @@ export function pictureListOf(read: ReadList, boxes: readonly (readonly (TileBox
   const ids = rankedTierIds(template, read.rows.length);
   const tiers: CanonicalTier[] = [
     ...read.rows.map((row, index) => ({id: ids[index], name: row.name ?? '', items: itemsOf(row.items, boxes?.[index])})),
-    {id: UNRANKED_TIER_ID, name: '', items: itemsOf(read.unranked, undefined)},
+    {id: UNRANKED_TIER_ID, name: '', items: itemsOf(read.unranked, boxes?.[read.rows.length])},
   ];
   return {
     list: {

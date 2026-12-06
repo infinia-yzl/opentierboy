@@ -172,11 +172,13 @@ interface ShareToastProps {
   size?: ImageSize;
   detail?: string;
   preview?: string;
+  include?: {readonly count: number; readonly onClick: () => void};
   onMore: () => void;
 }
 
-function ShareToast({title, size, detail, preview, onMore}: ShareToastProps) {
+function ShareToast({title, size, detail, preview, include, onMore}: ShareToastProps) {
   const info = size ? IMAGE_SIZE_INFO[size] : null;
+  const ratio = info && size === 'whole' && include ? 'all rows' : info?.ratio;
   return (
     <div className="flex w-(--width) items-start gap-3 rounded-lg border bg-background p-3 text-foreground shadow-lg">
       {preview ? (
@@ -191,14 +193,21 @@ function ShareToast({title, size, detail, preview, onMore}: ShareToastProps) {
         {info && (
           <p className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
             {info.label}
-            <SizeTag>{info.ratio}</SizeTag>
+            <SizeTag>{ratio}</SizeTag>
             {info.resolution && <SizeTag>{info.resolution}</SizeTag>}
           </p>
         )}
         {detail && <p className="text-[13px] leading-snug text-muted-foreground">{detail}</p>}
-        <Button variant="outline" size="sm" data-dismissible="false" className="mt-1.5 h-7 self-start px-2 text-xs" onClick={onMore}>
-          More options
-        </Button>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {include && (
+            <Button size="sm" data-dismissible="false" className="h-7 bg-foreground px-2 text-xs text-background hover:bg-foreground/90" onClick={include.onClick}>
+              {`Include unranked (+${include.count})`}
+            </Button>
+          )}
+          <Button variant="outline" size="sm" data-dismissible="false" className="h-7 px-2 text-xs" onClick={onMore}>
+            More options
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -234,17 +243,20 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
   const sharesImages = useSyncExternalStore(subscribeToCoarsePointer, browserSharesImages, () => false);
   const downloadSnapshot = useSnapshotDownload();
 
-  const drawImage = useCallback(async (size: ImageSize): Promise<Capture> => {
-    const key = [shareLink, pathname, title, size, magicBorder].join('\n');
+  const rankedCount = tiers.slice(0, -1).reduce((sum, tier) => sum + tier.items.length, 0);
+  const unrankedCount = tiers.at(-1)?.items.length ?? 0;
+
+  const drawImage = useCallback(async (size: ImageSize, withUnranked: boolean): Promise<Capture> => {
+    const key = [shareLink, pathname, title, size, magicBorder, withUnranked].join('\n');
     if (drawn.current?.key === key) return drawn.current.image;
     const shown = {state: shareLink, path: pathname, title};
-    const data = listCard(size === 'whole' ? undefined : size);
+    const data = listCard(size === 'whole' ? undefined : size, withUnranked);
     try {
       flushSync(() => setCard(data));
       const element = cardRef.current;
       if (!element) throw new Error('The list card did not render');
       const [prepareLinkImages] = await Promise.all([prepareLinkImagesForCapture(), cardSettled(element)]);
-      const rowsBox = rowsBoxOf(element, Math.max(0, tiers.length - 1));
+      const rowsBox = rowsBoxOf(element, Math.max(0, tiers.length - 1) + (withUnranked ? 1 : 0));
       const onclone = async (clonedDocument: Document) => {
         prepareLinkImages(clonedDocument);
         const clonedCard = clonedDocument.querySelector<HTMLElement>('[data-list-card]');
@@ -267,7 +279,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
         }
       }
       if (!canvas) throw new Error('No drawing method could draw the image');
-      if (magicBorder !== 'off' && rowsBox) drawStripOnCanvas(canvas, scale, magicBorder, rowsBox, title, tiers, pageTemplate(imagesetConfig as ImageSetConfig, pathname));
+      if (magicBorder !== 'off' && rowsBox) drawStripOnCanvas(canvas, scale, magicBorder, rowsBox, title, tiers, pageTemplate(imagesetConfig as ImageSetConfig, pathname), withUnranked);
       const blob = await pngOf(canvas);
       if (!blob) throw new Error('The browser could not encode the image');
       const image = {picture: blob, ...shown};
@@ -295,8 +307,9 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
     toast.error('The image could not be drawn', {action: {label: 'Try again', onClick: retry}});
   }, []);
 
-  const shareImage = useCallback(async (size: ImageSize, retry: () => void) => {
-    const drawing = drawImage(size);
+  const shareImage = useCallback(async (size: ImageSize, retry: () => void, withUnranked: boolean, includeUnranked: () => void) => {
+    const drawing = drawImage(size, withUnranked);
+    const include = withUnranked || unrankedCount === 0 ? undefined : {count: unrankedCount, onClick: includeUnranked};
     if (sharesImages) {
       let image: Capture;
       try {
@@ -311,7 +324,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
       const share = async () => {
         try {
           await navigator.share({files: [file], title});
-          showToast({title: 'Image shared', size}, image);
+          showToast({title: 'Image shared', size, include}, image);
         } catch (error) {
           if ((error as Error).name === 'AbortError') return;
           if ((error as Error).name === 'NotAllowedError') {
@@ -337,17 +350,17 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
     }
     try {
       await written;
-      showToast({title: 'Image copied', size}, image);
+      showToast({title: 'Image copied', size, include}, image);
     } catch (error) {
       console.error('Error copying the image:', error);
       toast.error('The image could not be copied', {action: {label: 'Save image', onClick: () => void downloadSnapshot(image)}});
     }
-  }, [drawImage, sharesImages, readDeviceImages, title, showToast, drawingFailed, downloadSnapshot]);
+  }, [drawImage, unrankedCount, sharesImages, readDeviceImages, title, showToast, drawingFailed, downloadSnapshot]);
 
-  const saveImage = useCallback(async (size: ImageSize, retry: () => void) => {
+  const saveImage = useCallback(async (size: ImageSize, retry: () => void, withUnranked: boolean) => {
     let image: Capture;
     try {
-      image = await drawImage(size);
+      image = await drawImage(size, withUnranked);
     } catch (error) {
       console.error('Error drawing the image:', error);
       drawingFailed(retry);
@@ -370,21 +383,23 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
     }
   }, [shareLink, ink, ownImages, showToast]);
 
-  const runRef = useRef<(choice: ShareChoice, size: ImageSize) => void>(() => undefined);
+  const runRef = useRef<(choice: ShareChoice, size: ImageSize, withUnranked?: boolean) => void>(() => undefined);
 
-  const run = useCallback((choice: ShareChoice, size: ImageSize) => {
+  const run = useCallback((choice: ShareChoice, size: ImageSize, include = false) => {
     if (busyRef.current) return;
     busyRef.current = true;
     const action = actionOf(choice);
-    const retry = () => runRef.current(choice, size);
+    const withUnranked = include || (rankedCount === 0 && unrankedCount > 0);
+    const retry = () => runRef.current(choice, size, withUnranked);
+    const includeUnranked = () => runRef.current(choice, size, true);
     if (action !== 'link') flushSync(() => setBusy(true));
-    const work = action === 'image' ? shareImage(size, retry) : action === 'save' ? saveImage(size, retry) : copyLink();
+    const work = action === 'image' ? shareImage(size, retry, withUnranked, includeUnranked) : action === 'save' ? saveImage(size, retry, withUnranked) : copyLink();
     const painted = action === 'link' ? Promise.resolve() : framePainted(document, window);
     void painted.then(() => work).finally(() => {
       busyRef.current = false;
       setBusy(false);
     });
-  }, [shareImage, saveImage, copyLink]);
+  }, [rankedCount, unrankedCount, shareImage, saveImage, copyLink]);
 
   useEffect(() => {
     runRef.current = run;
