@@ -93,6 +93,52 @@ test.describe('phone editor', () => {
     await expect.poll(() => phone.sheetRowNames('A')).toEqual(['D.Va', 'Sigma']);
   });
 
+  test('renders a note and then no note when the user turns the pen on, draws on row S and taps Remove last note', {tag: '@mobile'}, async () => {
+    await phone.goto(TANKS, RANKING);
+
+    await phone.penButton.click();
+    await expect(phone.penButton).toHaveAttribute('aria-pressed', 'true');
+    await phone.inkColour('Blue').click();
+    await expect(phone.inkColour('Blue')).toHaveAttribute('aria-checked', 'true');
+    await phone.drawStrokeOn(phone.rowOf('S'));
+    await expect(phone.scribbleLayer).toHaveAccessibleName('Scribbles: 1 note');
+
+    await phone.removeLastNoteButton.click();
+
+    await expect(phone.scribbleLayer).toHaveAccessibleName('Scribbles: no notes');
+    await expect(phone.removeLastNoteButton).toBeDisabled();
+  });
+
+  test('renders Sigma out of the sheet and then back in Unranked when the user deletes Sigma and taps Undo', {tag: '@mobile'}, async () => {
+    await phone.goto(TANKS, RANKING);
+    await phone.seeAllButton.click();
+    await phone.sheetItem('Sigma').click();
+
+    await phone.changeLink(() => phone.deleteButton('Sigma').click());
+
+    await expect(phone.sheetItem('Sigma')).toHaveCount(0);
+    await expect(phone.sheet.getByRole('status')).toHaveText('Sigma was deleted.Undo');
+    await phone.changeLink(() => phone.sheetUndo.click());
+    await expect.poll(() => phone.sheetRowNames('Unranked')).toContain('Sigma');
+  });
+
+  test('renders the new row names and order when the user renames row A, moves it up and removes row F in Edit rows', {tag: '@mobile'}, async () => {
+    await phone.goto(TANKS, RANKING);
+    await phone.seeAllButton.click();
+    await phone.editRowsButton.click();
+
+    await phone.rowNameBox('A').fill('Great');
+    await phone.changeLink(() => phone.rowNameBox('A').press('Enter'));
+    await phone.changeLink(() => phone.editRowButton('Move', 'Great', 'up').click());
+    await phone.changeLink(() => phone.editRowButton('Remove', 'F').click());
+
+    await expect.poll(() => phone.editRowNames()).toEqual(['Great', 'S', 'B', 'C']);
+    await phone.changeLink(() => phone.addRowButton.click());
+    await expect.poll(() => phone.editRowNames()).toHaveLength(5);
+    await phone.doneButton.click();
+    await expect(phone.editRowsButton).toBeVisible();
+  });
+
   test('renders "All 4 ranked" with Share and More ways to share under the rows when every item is ranked', {tag: '@mobile'}, async () => {
     await phone.goto(TANKS, RANKED);
 

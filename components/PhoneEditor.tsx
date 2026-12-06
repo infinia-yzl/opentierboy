@@ -2,7 +2,8 @@
 
 import React, {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import {ChevronDownIcon, Cross2Icon, DotsHorizontalIcon, ResetIcon} from '@radix-ui/react-icons';
+import {ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, Cross2Icon, DotsHorizontalIcon, Pencil2Icon, PlusIcon, ResetIcon, TrashIcon} from '@radix-ui/react-icons';
+import {LuEraser, LuUndo2} from 'react-icons/lu';
 import {useTierContext} from '@/contexts/TierContext';
 import ItemTile from '@/components/ItemTile';
 import ShareButton from '@/components/ShareButton';
@@ -13,6 +14,13 @@ import {setRankingOrder, useRankingOrder} from '@/components/useRankingOrder';
 import {stepBack, useListSteps} from '@/components/useListSteps';
 import {useMagicBorder} from '@/components/useAppearance';
 import {useInlineEdit} from '@/components/EditableLabel';
+import TierTemplateSelector from '@/components/TierTemplateSelector';
+import {ScribbleLayer} from '@/components/ScribbleLayer';
+import {INK_DOT_CLASSES} from '@/components/ScribbleControls';
+import {removeLastNote, setInkColour, toggleScribble, useScribble} from '@/components/useScribble';
+import {findItemToDelete} from '@/lib/tierList';
+import {canAddTier, canRemoveTier} from '@/lib/dnd/moves';
+import {INK_COLOUR_NAMES, INK_COLOURS, type InkColour} from '@/lib/scribble/colours';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {
@@ -118,6 +126,49 @@ function PhoneMenu() {
   );
 }
 
+const PEN_ON_CLASSES: Readonly<Record<InkColour, string>> = Object.freeze({
+  red: 'border-scribble-red text-scribble-red bg-scribble-red/10',
+  blue: 'border-scribble-blue text-scribble-blue bg-scribble-blue/10',
+  contrast: 'border-scribble-contrast text-scribble-contrast bg-scribble-contrast/10',
+});
+
+function PenButton() {
+  const {on, colour} = useScribble();
+  return (
+    <Button variant="outline" size="icon" aria-label="Pen" aria-pressed={on} onClick={toggleScribble} className={cn('size-10 shrink-0', on && PEN_ON_CLASSES[colour])}>
+      <Pencil2Icon aria-hidden="true" className="h-4 w-4"/>
+    </Button>
+  );
+}
+
+function PenControls() {
+  const {colour, notes} = useScribble();
+  return (
+    <div role="group" aria-label="Pen" className="flex h-[52px] shrink-0 items-center gap-2.5 bg-muted/60 px-3">
+      <div role="radiogroup" aria-label="Ink colour" className="flex items-center gap-2.5">
+        {INK_COLOURS.map(ink => (
+          <button
+            key={ink}
+            type="button"
+            role="radio"
+            aria-checked={colour === ink}
+            aria-label={INK_COLOUR_NAMES[ink]}
+            onClick={() => setInkColour(ink)}
+            className={cn('size-7 rounded-full border border-foreground/30', INK_DOT_CLASSES[ink], colour === ink && 'ring-2 ring-ring ring-offset-2 ring-offset-background')}
+          />
+        ))}
+      </div>
+      <span className="grow"/>
+      <Button variant="outline" size="icon" aria-label="Remove last note" title="Remove last note" disabled={notes.length === 0} onClick={removeLastNote} className="relative size-11 shrink-0">
+        <LuEraser aria-hidden="true" className="absolute bottom-2 left-2 h-5 w-5"/>
+        <span aria-hidden="true" className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-background">
+          <LuUndo2 className="h-3.5 w-3.5" strokeWidth={3}/>
+        </span>
+      </Button>
+    </div>
+  );
+}
+
 function OrderMenu() {
   const {order} = useRankingOrder();
   const {tiers} = useTierContext();
@@ -147,6 +198,7 @@ function DragTile({item, tierId, index, label}: {item: Item; tierId: string; ind
       {({ref, isDragging, roleDescription}) => (
         <div
           ref={ref}
+          data-scribble-item={item.id}
           aria-hidden={label ? undefined : true}
           aria-label={label}
           aria-roledescription={label ? roleDescription : undefined}
@@ -180,7 +232,7 @@ function PhoneRow({tier, index, count, fit, hero, ranking, onPlace}: {
       <span aria-hidden="true" className={cn('flex w-[52px] shrink-0 items-center justify-center font-heading font-black', name.length <= 2 ? 'text-[28px]' : 'text-sm break-words text-center')}>
         {tier.name.trim() ? tier.name : <span className="opacity-50">{name}</span>}
       </span>
-      <span data-strip-tiles="" className={cn('flex min-w-0 grow content-center items-center gap-0.5 overflow-hidden py-1.5', ranking ? 'flex-nowrap' : 'flex-wrap')}>
+      <span data-strip-tiles="" data-scribble-area="" style={{minHeight: fit.size}} className={cn('flex min-w-0 grow content-center items-center gap-0.5 overflow-hidden py-1.5', ranking ? 'flex-nowrap' : 'flex-wrap')}>
         {tiles.map((item, place) => <DragTile key={item.id} item={item} tierId={tier.id} index={first + place}/>)}
         {hidden > 0 && (
           <span aria-hidden="true" className="flex size-(--phone-tile) shrink-0 items-center justify-center bg-black/30 font-bold text-white" style={{fontSize: fit.size < 44 ? 12 : 15}}>
@@ -240,9 +292,86 @@ function UndoButton() {
   );
 }
 
+function EditRowName({tier, index}: {tier: Tier; index: number}) {
+  const {renameTier} = useTierContext();
+  const [draft, setDraft] = useState<string | null>(null);
+  const label = rowLabel(tier.name, index);
+  const save = () => {
+    if (draft !== null && draft !== tier.name) renameTier(index, draft);
+    setDraft(null);
+  };
+  return (
+    <Input
+      aria-label={`Name of ${label}`}
+      placeholder={label}
+      value={draft ?? tier.name}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={save}
+      onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+      className="h-10 w-0 grow border-black/25 bg-white/75 font-heading text-lg font-black text-[#0c1143]"
+    />
+  );
+}
+
+function EditRows({tiers}: {tiers: readonly Tier[]}) {
+  const {moveRow, removeTier, addTier} = useTierContext();
+  const ranked = tiers.slice(0, -1);
+  const rowButton = 'size-10 shrink-0 bg-white/55 text-[#0c1143] hover:bg-white/75';
+  return (
+    <div className="min-h-0 grow overflow-y-auto overscroll-contain px-3 pb-6">
+      <p className="mx-1 mb-2 text-[13px] text-muted-foreground">Rename, move or remove a row. A removed row&apos;s items go to Unranked.</p>
+      <ul className="flex flex-col gap-2">
+        {ranked.map((tier, index) => {
+          const label = rowLabel(tier.name, index);
+          return (
+            <li key={tier.id} aria-label={label} className="flex h-14 items-center gap-1.5 rounded-[10px] pl-2 pr-1.5" style={{backgroundImage: getTierGradient(index, tiers.length) || undefined}}>
+              <EditRowName tier={tier} index={index}/>
+              <Button variant="ghost" size="icon" aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => moveRow(index, index - 1)} className={rowButton}>
+                <ArrowUpIcon aria-hidden="true" className="h-4 w-4"/>
+              </Button>
+              <Button variant="ghost" size="icon" aria-label={`Move ${label} down`} disabled={index === ranked.length - 1} onClick={() => moveRow(index, index + 1)} className={rowButton}>
+                <ArrowDownIcon aria-hidden="true" className="h-4 w-4"/>
+              </Button>
+              <Button variant="ghost" size="icon" aria-label={`Remove ${label}`} disabled={!canRemoveTier(tiers, index)} onClick={() => removeTier(tier.id)} className={cn(rowButton, 'text-red-700')}>
+                <TrashIcon aria-hidden="true" className="h-4 w-4"/>
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-3 flex gap-2">
+        <Button variant="outline" className="h-11 flex-1 gap-1.5 border-dashed" onClick={() => addTier()} disabled={!canAddTier(tiers)}>
+          <PlusIcon aria-hidden="true" className="h-4 w-4"/>
+          Add row
+        </Button>
+        <TierTemplateSelector label="Row template"/>
+      </div>
+    </div>
+  );
+}
+
 function PhoneSheet({open, onOpenChange, tiers}: {open: boolean; onOpenChange: (open: boolean) => void; tiers: readonly Tier[]}) {
-  const {title, moveItem} = useTierContext();
+  const {title, moveItem, deleteItem, restoreItem} = useTierContext();
   const [moving, setMoving] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [deleted, setDeleted] = useState<ReturnType<typeof findItemToDelete>>(null);
+  const pick = (id: string | null) => {
+    setDeleted(null);
+    setMoving(id);
+  };
+  const deletePicked = () => {
+    if (!moving) return;
+    const found = findItemToDelete(tiers as Tier[], moving);
+    setMoving(null);
+    if (!found) return;
+    deleteItem(moving);
+    setDeleted(found);
+  };
+  const undoDelete = () => {
+    if (!deleted) return;
+    restoreItem(deleted.item, deleted.tierId, deleted.index);
+    setDeleted(null);
+  };
   const total = tiers.reduce((sum, tier) => sum + tier.items.length, 0);
   const movingItem = moving ? tiers.flatMap(tier => tier.items).find(item => item.id === moving) : undefined;
   const moveTo = (tierIndex: number) => {
@@ -256,24 +385,42 @@ function PhoneSheet({open, onOpenChange, tiers}: {open: boolean; onOpenChange: (
     setMoving(null);
   };
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={(next) => { setMoving(null); onOpenChange(next); }}>
+    <DialogPrimitive.Root open={open} onOpenChange={(next) => { pick(null); setEditing(false); onOpenChange(next); }}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40"/>
         <DialogPrimitive.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-2xl bg-background text-foreground shadow-xl [--phone-tile:44px]" data-phone-editor="">
           <div className="flex items-center gap-2 px-4 pb-2 pt-3">
             <DialogPrimitive.Title className="min-w-0 grow truncate font-heading text-lg font-black">
-              {title || 'Tier list'} · {total} {total === 1 ? 'item' : 'items'}
+              {editing ? 'Edit rows' : `${title || 'Tier list'} · ${total} ${total === 1 ? 'item' : 'items'}`}
             </DialogPrimitive.Title>
-            <DialogPrimitive.Close asChild>
-              <Button variant="ghost" size="icon" aria-label="Close" className="size-11"><Cross2Icon aria-hidden="true" className="h-4 w-4"/></Button>
-            </DialogPrimitive.Close>
+            {editing ? (
+              <Button className="h-9 shrink-0" onClick={() => setEditing(false)}>Done</Button>
+            ) : (
+              <>
+                <Button variant="outline" className="h-9 shrink-0" onClick={() => { pick(null); setEditing(true); }}>Edit rows</Button>
+                <DialogPrimitive.Close asChild>
+                  <Button variant="ghost" size="icon" aria-label="Close" className="size-11"><Cross2Icon aria-hidden="true" className="h-4 w-4"/></Button>
+                </DialogPrimitive.Close>
+              </>
+            )}
           </div>
           <DialogPrimitive.Description className="sr-only">Every item of the list. Tap an item, then tap a row to move it.</DialogPrimitive.Description>
-          {movingItem && (
+          {editing && <EditRows tiers={tiers}/>}
+          {!editing && movingItem && (
             <div role="status" className="mx-4 mb-2 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
               <span className="grow leading-snug">Tap a row to move <strong>{itemName(movingItem)}</strong>.</span>
+              <Button variant="outline" size="icon" aria-label={`Delete ${itemName(movingItem)}`} title="Delete" onClick={deletePicked} className="size-10 shrink-0 text-destructive">
+                <TrashIcon aria-hidden="true" className="h-4 w-4"/>
+              </Button>
             </div>
           )}
+          {!editing && deleted && (
+            <div role="status" className="mx-4 mb-2 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
+              <span className="grow leading-snug"><strong>{itemName(deleted.item)}</strong> was deleted.</span>
+              <Button variant="outline" className="h-10 shrink-0" onClick={undoDelete}>Undo</Button>
+            </div>
+          )}
+          {!editing && (
           <div className="min-h-0 grow overflow-y-auto overscroll-contain pb-6">
             {tiers.map((tier, tierIndex) => {
               const unranked = tierIndex === tiers.length - 1;
@@ -292,7 +439,7 @@ function PhoneSheet({open, onOpenChange, tiers}: {open: boolean; onOpenChange: (
                     <ul className="flex min-h-14 min-w-0 grow flex-wrap content-center gap-0.5 py-1.5" aria-label={`Items in ${name}`}>
                       {tier.items.map(item => (
                         <li key={item.id}>
-                          <button type="button" aria-pressed={moving === item.id} aria-label={itemName(item)} onClick={() => setMoving(moving === item.id ? null : item.id)} className={cn('block', moving === item.id && 'ring-[3px] ring-ring')}>
+                          <button type="button" aria-pressed={moving === item.id} aria-label={itemName(item)} onClick={() => pick(moving === item.id ? null : item.id)} className={cn('block', moving === item.id && 'ring-[3px] ring-ring')}>
                             <ItemTile {...item} onDelete={noDelete} showLabel={false}/>
                           </button>
                         </li>
@@ -303,6 +450,7 @@ function PhoneSheet({open, onOpenChange, tiers}: {open: boolean; onOpenChange: (
               );
             })}
           </div>
+          )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -319,6 +467,7 @@ export function PhoneEditor({layout, setName}: {layout: 'upright' | 'sideways'; 
   const [skipped, setSkipped] = useState<string[]>([]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [stageRef, stage] = useBoxSize<HTMLDivElement>();
+  const {on: penOn} = useScribble();
 
   const handleItemMove = (move: ItemMove) => moveItem(move.from, move.to);
 
@@ -326,9 +475,11 @@ export function PhoneEditor({layout, setName}: {layout: 'upright' | 'sideways'; 
     <div data-phone-editor="" data-phone-layout={layout} {...{[LOOSE_DRAG_ATTRIBUTE]: ''}} className="fixed inset-0 z-40 flex flex-col bg-background text-foreground">
       <header className={cn('flex shrink-0 items-center gap-1.5 border-b pl-4 pr-1', sideways ? 'h-11' : 'h-14')} style={{height: sideways ? 44 : HEADER}}>
         <PhoneTitle setName={setName}/>
+        <PenButton/>
         <PhoneHeaderShare title={title} tiers={tiers} stage={stage} sideways={sideways} band={band}/>
         <PhoneMenu/>
       </header>
+      {penOn && <PenControls/>}
       <TierDragDrop tiers={tiers} onItemMove={handleItemMove} onRowMove={noDelete} onRowItemsMove={noDelete} itemLabel={itemDisplayLabel}>
         {(shownTiers) => (
           <PhoneBody
@@ -464,7 +615,8 @@ function PhoneBody({tiers, stageRef, stage, sideways, band, scale, order, shuffl
 
   if (sideways) {
     return (
-      <div ref={stageRef} className="flex min-h-0 grow">
+      <div ref={stageRef} className="relative flex min-h-0 grow">
+        <ScribbleLayer/>
         {rows}
         <div className="flex shrink-0 flex-col rounded-tl-[14px] bg-muted/60 shadow-[-6px_0_16px_-10px_rgba(0,0,0,0.35)]" style={{width: SIDE_PANEL}}>
           {middle}
@@ -475,9 +627,10 @@ function PhoneBody({tiers, stageRef, stage, sideways, band, scale, order, shuffl
   }
   return (
     <>
-      <div ref={stageRef} className="flex min-h-0 grow flex-col">
+      <div ref={stageRef} className="relative flex min-h-0 grow flex-col">
         {rows}
         {middle}
+        <ScribbleLayer/>
       </div>
       {drawer}
     </>

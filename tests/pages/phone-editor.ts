@@ -113,6 +113,77 @@ export class PhoneEditor {
     return this.page.getByRole('button', {name: 'More', exact: true});
   }
 
+  async changeLink(action: () => Promise<void>) {
+    await changeAndWaitForLink(this.page, action);
+  }
+
+  get penButton(): Locator {
+    return this.page.getByRole('button', {name: 'Pen', exact: true});
+  }
+
+  get penControls(): Locator {
+    return this.page.getByRole('group', {name: 'Pen', exact: true});
+  }
+
+  inkColour(name: string): Locator {
+    return this.penControls.getByRole('radio', {name, exact: true});
+  }
+
+  get removeLastNoteButton(): Locator {
+    return this.penControls.getByRole('button', {name: 'Remove last note', exact: true});
+  }
+
+  get scribbleLayer(): Locator {
+    return this.page.getByRole('group', {name: /^Scribbles: /});
+  }
+
+  async drawStrokeOn(target: Locator) {
+    const box = await target.boundingBox();
+    if (!box) throw new Error('The target of the stroke is not on screen.');
+    const y = box.y + box.height / 2;
+    const points = [0.5, 0.6, 0.7, 0.8].map((part) => ({x: box.x + box.width * part, y: y + (part * 40) % 12}));
+    const event = (point: {x: number; y: number}) => ({pointerId: 7, pointerType: 'pen', isPrimary: true, button: 0, clientX: point.x, clientY: point.y, bubbles: true});
+    await this.scribbleLayer.dispatchEvent('pointerdown', {...event(points[0]), buttons: 1});
+    for (const point of points.slice(1)) await this.scribbleLayer.dispatchEvent('pointermove', {...event(point), buttons: 1});
+    await this.scribbleLayer.dispatchEvent('pointerup', event(points[points.length - 1]));
+  }
+
+  rowOf(row: string): Locator {
+    return this.placeButton(row).or(this.rowGroup(row));
+  }
+
+  deleteButton(name: string): Locator {
+    return this.sheet.getByRole('button', {name: `Delete ${name}`, exact: true});
+  }
+
+  get sheetUndo(): Locator {
+    return this.sheet.getByRole('button', {name: 'Undo', exact: true});
+  }
+
+  get editRowsButton(): Locator {
+    return this.sheet.getByRole('button', {name: 'Edit rows', exact: true});
+  }
+
+  get doneButton(): Locator {
+    return this.sheet.getByRole('button', {name: 'Done', exact: true});
+  }
+
+  rowNameBox(row: string): Locator {
+    return this.sheet.getByRole('textbox', {name: `Name of ${row}`, exact: true});
+  }
+
+  editRowButton(action: 'Move' | 'Remove', row: string, direction?: 'up' | 'down'): Locator {
+    return this.sheet.getByRole('button', {name: direction ? `${action} ${row} ${direction}` : `${action} ${row}`, exact: true});
+  }
+
+  get addRowButton(): Locator {
+    return this.sheet.getByRole('button', {name: 'Add row', exact: true});
+  }
+
+  async editRowNames(): Promise<string[]> {
+    return this.sheet.getByRole('listitem').evaluateAll(items => items.map(item => item.getAttribute('aria-label') ?? ''));
+  }
+
   async stripFoundOnPage(): Promise<PictureReading> {
     return findStripInPicture(await this.page.screenshot(), ITEM_NUMBERS);
   }

@@ -331,6 +331,8 @@ Decisions in the adapter:
   moves 5 px starts the drag, with no hold (`'loose item'` in `activation.ts`). The sensor
   takes this rule for any item inside an element with `data-loose-drag`, and those tiles set
   `touch-action: none`. The sheet with every item scrolls and moves items by a tap instead.
+  There, the picked item has a trash button, and Undo shows in the sheet after a delete. The
+  sheet's "Edit rows" renames, moves and removes rows, and adds rows or a row template.
 - **Drop animation:** 300 ms, `cubic-bezier(0.2, 0, 0, 1)`, the editor's values before, for
   pointer drops. dnd-kit skips it when the user prefers reduced motion. Keyboard drops have no
   animation (each arrow key already put the element on its place), so focus comes back to the

@@ -55,6 +55,10 @@ reload, Back and Forward read it. Link previews and Freeze Frame files hold no i
 - **In the editor, outside Zen,** the ink of the address shows too, read only (owner decision,
   2026-11-26): same anchors, no pen controls, and the pointer passes through it. The pen stays
   in Zen.
+- **On a phone** (`components/PhoneEditor.tsx`), the phone editor has no Zen, and the pen is a
+  button "Pen" in its header, tinted with the ink colour while it is on. A strip under the
+  header holds the ink colours and the button "Remove last note" (an eraser with an undo mark).
+  The ink anchors to the phone's rows, items and Up next, like Zen's.
 
 ## Ink is a limited supply
 
