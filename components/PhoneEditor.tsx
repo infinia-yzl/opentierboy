@@ -271,7 +271,7 @@ function PhoneSheet({open, onOpenChange, tiers}: {open: boolean; onOpenChange: (
           <DialogPrimitive.Description className="sr-only">Every item of the list. Tap an item, then tap a row to move it.</DialogPrimitive.Description>
           {movingItem && (
             <div role="status" className="mx-4 mb-2 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
-              <span className="grow leading-snug">Tap a row to move <strong>{itemName(movingItem)}</strong>.<span className="block text-xs text-muted-foreground">Tap it again to leave it.</span></span>
+              <span className="grow leading-snug">Tap a row to move <strong>{itemName(movingItem)}</strong>.</span>
             </div>
           )}
           <div className="min-h-0 grow overflow-y-auto overscroll-contain pb-6">
