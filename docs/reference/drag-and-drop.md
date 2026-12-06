@@ -319,7 +319,14 @@ Decisions in the adapter:
   released over nothing is announced as cancelled. dnd-kit waits 500 ms before it reads a
   move, so quick moves are read once.
 - **Touch.** Hold an item still for 250 ms, then move to drag. Moving earlier scrolls the
-  page. Holding still for 700 ms opens the item menu (Radix ContextMenu: Delete) and then no
+  page. When the hold has passed, the tile lifts (`data-drag-armed`: a little larger, with a
+  shadow; the shadow only when the person prefers reduced motion) and the phone gives a short
+  haptic tap, so the person knows they can move it. Grips and stacks tap when their drag
+  starts, and every touch drop taps once more. `lib/haptics.ts` uses the Vibration API where the
+  browser has it (Android). Safari on iOS has no Vibration API: since Safari 18 a click on a
+  switch (`<input type="checkbox" switch>`) gives a haptic tap, so `haptic` clicks a hidden
+  switch there. Safari may give no tap when the click comes from a timer and not from a touch,
+  so on an iPhone the lift tap may stay silent while the drop tap works; check on a phone. Holding still for 700 ms opens the item menu (Radix ContextMenu: Delete) and then no
   drag starts; a browser that opens a context menu earlier on a long press (Chrome on Android)
   also stops the drag. Grips and stacks drag after a 250 ms hold. Mouse drags start after 5 px,
   as before. These numbers are constants in `activation.ts` for a test on a real phone. Items,

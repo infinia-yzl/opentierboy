@@ -314,6 +314,21 @@ export class DragAndDrop {
     }
   }
 
+  async holdItemUntilLifted(itemName: string): Promise<{before: number; lifted: number}> {
+    const touch = await this.touchscreen();
+    const item = this.tierList.item(itemName);
+    await item.scrollIntoViewIfNeeded();
+    const before = (await item.boundingBox())?.width ?? 0;
+    await touch('touchStart', await centerOf(item));
+    let lifted = before;
+    await expect.poll(async () => {
+      lifted = (await item.boundingBox())?.width ?? 0;
+      return lifted;
+    }, {message: 'the held tile should lift before the item menu opens'}).toBeGreaterThan(before);
+    await touch('touchEnd', null);
+    return {before, lifted};
+  }
+
   async longPressItem(itemName: string): Promise<Locator> {
     const touch = await this.touchscreen();
     const item = this.tierList.item(itemName);
