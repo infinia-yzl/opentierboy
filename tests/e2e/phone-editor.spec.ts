@@ -87,7 +87,7 @@ test.describe('phone editor', () => {
     await phone.seeAllButton.click();
 
     await phone.sheetItem('Sigma').click();
-    await expect(phone.sheet.getByRole('status')).toHaveText(/Moving Sigma\. Tap a row\./);
+    await expect(phone.sheet.getByRole('status')).toHaveText(/Tap a row to move Sigma\./);
     await phone.sheetRowTarget('A').click();
 
     await expect.poll(() => phone.sheetRowNames('A')).toEqual(['D.Va', 'Sigma']);
