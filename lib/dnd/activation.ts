@@ -10,8 +10,9 @@ export const TOUCH_DRAG_DISTANCE = 5;
 /** Radix ContextMenu opens its menu after a touch is held this long (its built-in value). */
 export const CONTEXT_MENU_LONG_PRESS_MS = 700;
 
-/** What is being pressed: an item tile, or the handle of a row. */
-export type PressTarget = 'item' | 'row';
+export type PressTarget = 'item' | 'row' | 'loose item';
+
+export const LOOSE_DRAG_ATTRIBUTE = 'data-loose-drag';
 
 export type ActivationRule =
   /** Start once the pointer has moved `distance` pixels. */
@@ -27,6 +28,7 @@ export type ActivationRule =
 /** The activation rule for a press. `pointerType` is PointerEvent.pointerType. */
 export function activationRule(pointerType: string, target: PressTarget): ActivationRule {
   if (pointerType !== 'touch' && pointerType !== 'pen') return {kind: 'distance', distance: MOUSE_DRAG_DISTANCE};
+  if (target === 'loose item') return {kind: 'distance', distance: TOUCH_DRAG_DISTANCE};
   if (target === 'row') return {kind: 'hold', holdMs: TOUCH_HOLD_MS, tolerance: TOUCH_HOLD_TOLERANCE};
   return {
     kind: 'holdThenMove',

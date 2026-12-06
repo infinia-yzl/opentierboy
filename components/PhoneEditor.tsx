@@ -27,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {DraggableTierItem, TierDragDrop, useTierItems} from '@/lib/dnd/react';
+import {LOOSE_DRAG_ATTRIBUTE} from '@/lib/dnd/activation';
 import type {ItemMove} from '@/lib/dnd/model';
 import {rowLabel} from '@/lib/dnd/labels';
 import {itemDisplayLabel} from '@/lib/images/listImages';
@@ -140,11 +141,17 @@ function OrderMenu() {
   );
 }
 
-function DragTile({item, tierId, index}: {item: Item; tierId: string; index: number}) {
+function DragTile({item, tierId, index, label}: {item: Item; tierId: string; index: number; label?: string}) {
   return (
     <DraggableTierItem itemId={item.id} tierId={tierId} index={index}>
-      {({ref, isDragging}) => (
-        <div ref={ref} aria-hidden="true" className={cn('select-none [-webkit-touch-callout:none]', isDragging && 'shadow-md ring-2 ring-ring')}>
+      {({ref, isDragging, roleDescription}) => (
+        <div
+          ref={ref}
+          aria-hidden={label ? undefined : true}
+          aria-label={label}
+          aria-roledescription={label ? roleDescription : undefined}
+          className={cn('select-none touch-none [-webkit-touch-callout:none]', isDragging && 'shadow-md ring-2 ring-ring')}
+        >
           <ItemTile {...item} onDelete={noDelete} showLabel={false}/>
         </div>
       )}
@@ -208,13 +215,13 @@ function UpNext({hero, unranked, heroIndex}: {hero: Item; unranked: Tier; heroIn
           <OrderMenu/>
         </div>
         <div className="phone-up-next-body flex min-h-0 grow flex-col items-center justify-center gap-2.5">
-          <div className="shrink-0 shadow-[0_0_0_4px_var(--color-ring),0_12px_24px_-8px_rgba(0,0,0,0.45)]">
-            <DragTile item={hero} tierId={unranked.id} index={heroIndex}/>
+          <div className="shrink-0 -rotate-2 shadow-[0_0_0_4px_var(--color-ring),0_14px_28px_-8px_rgba(0,0,0,0.5)]">
+            <DragTile item={hero} tierId={unranked.id} index={heroIndex} label={`${itemName(hero)}, drag to a row`}/>
           </div>
           <div className="phone-up-next-text flex flex-col items-center gap-1">
-            <span className="phone-up-next-tight text-xs font-semibold text-muted-foreground">Up next · tap a row</span>
+            <span className="phone-up-next-tight text-xs font-semibold text-muted-foreground">Up next · drag or tap a row</span>
             <span className="phone-up-next-name max-w-full truncate font-heading text-[28px] font-black leading-tight">{itemName(hero)}</span>
-            <span className="phone-up-next-roomy text-[13px] text-muted-foreground">Tap a row, or drag it up</span>
+            <span className="phone-up-next-roomy text-[13px] text-muted-foreground">Drag it to a row, or tap a row</span>
           </div>
           <span className="phone-up-next-order-tight shrink-0"><OrderMenu/></span>
         </div>
@@ -317,7 +324,7 @@ export function PhoneEditor({layout, setName}: {layout: 'upright' | 'sideways'; 
   const handleItemMove = (move: ItemMove) => moveItem(move.from, move.to);
 
   return (
-    <div data-phone-editor="" data-phone-layout={layout} className="fixed inset-0 z-40 flex flex-col bg-background text-foreground">
+    <div data-phone-editor="" data-phone-layout={layout} {...{[LOOSE_DRAG_ATTRIBUTE]: ''}} className="fixed inset-0 z-40 flex flex-col bg-background text-foreground">
       <header className={cn('flex shrink-0 items-center gap-1.5 border-b pl-4 pr-1', sideways ? 'h-11' : 'h-14')} style={{height: sideways ? 44 : HEADER}}>
         <PhoneTitle setName={setName}/>
         <PhoneHeaderShare title={title} tiers={tiers} stage={stage} sideways={sideways} band={band}/>
@@ -423,16 +430,16 @@ function PhoneBody({tiers, stageRef, stage, sideways, band, scale, order, shuffl
 
   const queueRow = hero ? (
     <div className="flex items-center gap-2">
-      <button type="button" onClick={onOpenSheet} aria-label={`Next in line, ${queue.length} left. See all items`} className="flex h-12 min-w-0 grow items-center gap-0.5 overflow-hidden [--phone-tile:44px]">
+      <div role="group" aria-label={`Next in line, ${queue.length} left`} className="flex h-12 min-w-0 grow items-center gap-0.5 overflow-hidden [--phone-tile:44px]">
         {rest.slice(0, rest.length > queueShown + 1 ? queueShown - 1 : queueShown + 1).map(({item, index}) => (
-          <span key={item.id} aria-hidden="true" className="pointer-events-none shrink-0">
-            <DragTile item={item} tierId={unranked.id} index={index}/>
+          <span key={item.id} className="shrink-0">
+            <DragTile item={item} tierId={unranked.id} index={index} label={`${itemName(item)}, drag to a row`}/>
           </span>
         ))}
         {rest.length > queueShown + 1 && (
-          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center border text-sm font-bold">+{rest.length - (queueShown - 1)}</span>
+          <button type="button" onClick={onOpenSheet} aria-label={`See all ${total} items`} className="flex size-11 shrink-0 items-center justify-center border text-sm font-bold">+{rest.length - (queueShown - 1)}</button>
         )}
-      </button>
+      </div>
       <Button variant="outline" className="h-11 shrink-0 px-3.5" onClick={() => onSkip(hero.id)} disabled={queue.length < 2}>Skip</Button>
       <UndoButton/>
     </div>

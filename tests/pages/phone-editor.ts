@@ -3,7 +3,7 @@ import {type PictureReading, registryItemNumbers} from '@/lib/strip';
 import registry from '../../image-registry.lock.json';
 import {expectHydrated} from '../support/hydrated';
 import {findStripInPicture} from '../support/strip-pictures';
-import {changeAndWaitForLink, UNTIL_STARTED} from './helpers';
+import {centerOf, changeAndWaitForLink, UNTIL_STARTED} from './helpers';
 
 const ITEM_NUMBERS = registryItemNumbers(registry);
 
@@ -54,6 +54,23 @@ export class PhoneEditor {
 
   rowGroup(row: string): Locator {
     return this.rows.getByRole('group', {name: new RegExp(`^${row}, \\d+ items?$`)});
+  }
+
+  dragTile(name: string): Locator {
+    return this.page.getByLabel(`${name}, drag to a row`, {exact: true});
+  }
+
+  async touchDragTo(name: string, row: string) {
+    const from = await centerOf(this.dragTile(name));
+    const to = await centerOf(this.placeButton(row));
+    const cdp = await this.page.context().newCDPSession(this.page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', point: {x: number; y: number} | null) =>
+      cdp.send('Input.dispatchTouchEvent', {type, touchPoints: point ? [point] : []});
+    await changeAndWaitForLink(this.page, async () => {
+      await touch('touchStart', from);
+      for (let step = 1; step <= 10; step++) await touch('touchMove', {x: from.x + (to.x - from.x) * step / 10, y: from.y + (to.y - from.y) * step / 10});
+      await touch('touchEnd', null);
+    });
   }
 
   get skipButton(): Locator {

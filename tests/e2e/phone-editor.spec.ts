@@ -41,6 +41,27 @@ test.describe('phone editor', () => {
     await expect.poll(() => phone.sheetRowNames('S')).toEqual(['Winston', 'Mauga']);
   });
 
+  test('renders Mauga in row S when the user drags Mauga from Up next to row S with no pause first', {tag: '@mobile'}, async ({browserName}) => {
+    test.skip(browserName !== 'chromium', 'The test sends touch events through the Chrome DevTools Protocol.');
+    await phone.goto(TANKS, RANKING);
+
+    await phone.touchDragTo('Mauga', 'S');
+
+    await expect(phone.dragTile('Zarya')).toBeVisible();
+    await phone.seeAllButton.click();
+    await expect.poll(() => phone.sheetRowNames('S')).toEqual(['Winston', 'Mauga']);
+  });
+
+  test('renders Sigma in row A when the user drags Sigma from the queue to row A', {tag: '@mobile'}, async ({browserName}) => {
+    test.skip(browserName !== 'chromium', 'The test sends touch events through the Chrome DevTools Protocol.');
+    await phone.goto(TANKS, RANKING);
+
+    await phone.touchDragTo('Sigma', 'A');
+
+    await phone.seeAllButton.click();
+    await expect.poll(() => phone.sheetRowNames('A')).toEqual(['D.Va', 'Sigma']);
+  });
+
   test('renders Zarya up next and writes no new link when the user taps Skip', {tag: '@mobile'}, async ({page}) => {
     await phone.goto(TANKS, RANKING);
     const before = page.url();
