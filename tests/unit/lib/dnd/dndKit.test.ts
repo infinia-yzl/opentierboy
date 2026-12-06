@@ -23,6 +23,7 @@ import {
   createSensors,
   DROP_ANIMATION,
   endedWithoutDrop,
+  DRAG_ARMED_ATTRIBUTE,
   HoldThenMoveConstraint,
   isKeyboardDrag,
   keyboardDirection,
@@ -264,5 +265,46 @@ describe('chooseDropAnimation', () => {
 
   it('writes undefined to the Feedback drop animation when a pointer drag follows a keyboard drag', () => {
     expect(dropAnimationAfter(true, false)).toBeUndefined();
+  });
+});
+
+describe('HoldThenMoveConstraint, the lift', () => {
+  function fakeElement() {
+    const attributes = new Set<string>();
+    const element = {
+      ownerDocument: {defaultView: null},
+      setAttribute: (name: string) => attributes.add(name),
+      removeAttribute: (name: string) => attributes.delete(name),
+    };
+    return {element: element as unknown as Element, attributes};
+  }
+
+  it('writes data-drag-armed on the tile once holdMs has passed, and removes it when the drag starts', async () => {
+    const {element, attributes} = fakeElement();
+    const controller = new ActivationController([new HoldThenMoveConstraint(holdThenMove, element)], () => {});
+    const start = performance.now();
+    controller.onEvent(pointer('pointerdown', 100, 100, start, new EventTarget()));
+    expect(attributes.has(DRAG_ARMED_ATTRIBUTE)).toBe(false);
+    await vi.waitFor(() => expect(attributes.has(DRAG_ARMED_ATTRIBUTE)).toBe(true), {timeout: 2_000});
+    controller.onEvent(pointer('pointermove', 120, 100, start + holdThenMove.holdMs + 10));
+    expect(controller.activated).toBe(true);
+    expect(attributes.has(DRAG_ARMED_ATTRIBUTE)).toBe(false);
+  });
+
+  it('writes no data-drag-armed when the finger lifts before holdMs', async () => {
+    const {element, attributes} = fakeElement();
+    const constraint = new HoldThenMoveConstraint(holdThenMove, element);
+    const controller = new ActivationController([constraint], () => {});
+    controller.onEvent(pointer('pointerdown', 100, 100, performance.now(), new EventTarget()));
+    controller.onEvent(pointer('pointerup', 100, 100, performance.now()));
+    const armedLater = new Promise<boolean>(resolve => {
+      const after = new HoldThenMoveConstraint(holdThenMove, {
+        ownerDocument: {defaultView: null},
+        setAttribute: () => resolve(attributes.has(DRAG_ARMED_ATTRIBUTE)),
+        removeAttribute: () => undefined,
+      } as unknown as Element);
+      new ActivationController([after], () => {}).onEvent(pointer('pointerdown', 100, 100, performance.now(), new EventTarget()));
+    });
+    expect(await armedLater).toBe(false);
   });
 });

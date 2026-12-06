@@ -316,6 +316,18 @@ test.describe('drag and drop', () => {
       await expect(tierList.itemsIn('S')).toHaveText(['Mauga']);
     });
 
+    test.describe('with motion', () => {
+      test.use({reducedMotion: 'no-preference'});
+
+      test('renders the item lifted, larger than before, when a finger rests on it for 250 ms', {tag: '@mobile'}, async ({tierList}) => {
+        await tierList.goto(ALL, rankingState('image-overwatch', {S: ['Mauga', 'Winston']}));
+
+        const {before, lifted} = await tierList.drag.holdItemUntilLifted('Mauga');
+
+        expect(lifted / before).toBeGreaterThan(1.03);
+      });
+    });
+
     test('renders the item menu with no drag and no text selection when the user long-presses an item', {tag: '@mobile'}, async ({tierList}) => {
       await tierList.goto(ALL, rankingState('image-overwatch', {S: ['Mauga', 'Winston']}));
       const announcement = await tierList.drag.dragAnnouncer.textContent();

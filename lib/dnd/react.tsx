@@ -23,6 +23,7 @@ import {
   createSensors,
   endedWithoutDrop,
   isKeyboardDrag,
+  isTouchDrag,
   keyboardDirection,
   defaultCollisionDetector,
   measureRows,
@@ -30,6 +31,7 @@ import {
   pauseAutoScroll,
   type AnnouncedDragReader,
 } from './dndKit';
+import {haptic} from '@/lib/haptics';
 import {assertSameTileItem, DND_TYPES, itemDndId, parseDndId, ROWS_GROUP, rowDndId, stackDndId, tierItemsDndId} from './ids';
 import {keyboardItemTarget, keyboardRowTarget} from './keyboard';
 import type {ItemLike, ItemMove, RowMove, TierLike} from './model';
@@ -262,6 +264,7 @@ export function TierDragDrop<T extends TierLike>({tiers, onItemMove, onRowMove, 
   const handleDragStart = (event: DragStartEvent, manager: DragDropManager) => {
     const started = session.start(event, manager);
     if (!started) return;
+    if (started.kind !== 'item' && isTouchDrag(manager)) haptic('lift');
     setPreview(started.preview);
     setActive({kind: started.kind, id: started.id});
   };
@@ -272,6 +275,7 @@ export function TierDragDrop<T extends TierLike>({tiers, onItemMove, onRowMove, 
   };
 
   const handleDragEnd = (event: DragEndEvent, manager: DragDropManager) => {
+    if (!event.canceled && isTouchDrag(manager)) haptic('drop');
     const moved = session.end(event, manager);
     setPreview(null);
     setActive(null);

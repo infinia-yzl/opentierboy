@@ -602,3 +602,16 @@ html[data-zen-layout] body {
     transform: translateY(433%);
   }
 }
+
+[data-drag-armed] {
+  transform: scale(1.06);
+  box-shadow: 0 8px 20px -6px rgb(0 0 0 / 0.45);
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-drag-armed] {
+    transform: none;
+    transition: none;
+  }
+}

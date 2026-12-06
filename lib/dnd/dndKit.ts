@@ -23,6 +23,7 @@ import {
   type HoldThenMoveRule,
 } from './activation';
 import {previewAnnouncement, SCREEN_READER_INSTRUCTIONS, type DragPhase} from './announcements';
+import {haptic} from '@/lib/haptics';
 import {itemDndId, parseDndId, tierItemsDndId} from './ids';
 import type {LayoutRow} from './keyboard';
 import type {Direction, TierLike} from './model';
@@ -51,13 +52,18 @@ export const DROP_ANIMATION: DropAnimationOptions = {duration: 300, easing: 'cub
  * real subclass instance has. The gesture itself is the pure reducer `holdThenMoveReducer`;
  * this class only feeds it pointer events and acts on the result.
  */
+export const DRAG_ARMED_ATTRIBUTE = 'data-drag-armed';
+
 export class HoldThenMoveConstraint extends ActivationConstraint<PointerEvent, HoldThenMoveRule> {
   #gesture: HoldThenMoveGesture;
   #stopBlockingScroll: (() => void) | undefined;
+  #element: Element | undefined;
+  #timers: ReturnType<typeof setTimeout>[] = [];
 
-  constructor(rule: HoldThenMoveRule) {
+  constructor(rule: HoldThenMoveRule, element?: Element) {
     super(rule);
     this.#gesture = holdThenMoveGesture(rule);
+    this.#element = element;
   }
 
   onEvent(event: PointerEvent): void {
@@ -66,6 +72,7 @@ export class HoldThenMoveConstraint extends ActivationConstraint<PointerEvent, H
         this.#cleanup();
         this.#gesture = holdThenMoveReducer(this.#gesture, {type: 'down', x: event.clientX, y: event.clientY, time: event.timeStamp});
         this.#listen(event.target);
+        this.#armLater();
         break;
       case 'pointermove': {
         this.#gesture = holdThenMoveReducer(this.#gesture, {type: 'move', x: event.clientX, y: event.clientY, time: event.timeStamp});
@@ -102,6 +109,7 @@ export class HoldThenMoveConstraint extends ActivationConstraint<PointerEvent, H
     };
     const menuOpened = () => {
       this.#gesture = holdThenMoveReducer(this.#gesture, {type: 'end'});
+      this.#disarm();
     };
     // Not passive, so preventDefault() can stop the scroll.
     target.addEventListener('touchmove', blockScroll, {passive: false});
@@ -112,21 +120,40 @@ export class HoldThenMoveConstraint extends ActivationConstraint<PointerEvent, H
     };
   }
 
+  #armLater(): void {
+    const {holdMs, giveUpMs} = this.options;
+    this.#timers.push(
+      setTimeout(() => {
+        if (this.#gesture.state !== 'pending' || !this.#element) return;
+        this.#element.setAttribute(DRAG_ARMED_ATTRIBUTE, '');
+        haptic('lift', this.#element.ownerDocument);
+      }, holdMs),
+      setTimeout(() => this.#disarm(), giveUpMs),
+    );
+  }
+
+  #disarm(): void {
+    this.#timers.forEach(clearTimeout);
+    this.#timers = [];
+    this.#element?.removeAttribute(DRAG_ARMED_ATTRIBUTE);
+  }
+
   #cleanup(): void {
     this.#stopBlockingScroll?.();
     this.#stopBlockingScroll = undefined;
+    this.#disarm();
   }
 }
 
 /** dnd-kit constraints for an activation rule. */
-export function activationConstraintsFor(rule: ActivationRule): ActivationConstraints<PointerEvent> {
+export function activationConstraintsFor(rule: ActivationRule, element?: Element): ActivationConstraints<PointerEvent> {
   switch (rule.kind) {
     case 'distance':
       return [new PointerActivationConstraints.Distance({value: rule.distance})];
     case 'hold':
       return [new PointerActivationConstraints.Delay({value: rule.holdMs, tolerance: rule.tolerance})];
     case 'holdThenMove':
-      return [new HoldThenMoveConstraint(rule)];
+      return [new HoldThenMoveConstraint(rule, element)];
   }
 }
 
@@ -135,7 +162,7 @@ export function createPointerSensor() {
     activationConstraints(event, source) {
       const kind = parseDndId(source.id)?.kind;
       const target = kind === 'row' || kind === 'stack' ? 'row' : 'item';
-      return activationConstraintsFor(activationRule(event.pointerType, target));
+      return activationConstraintsFor(activationRule(event.pointerType, target), source.element);
     },
   });
 }
@@ -242,6 +269,11 @@ export function chooseDropAnimation(manager: DragDropManager, keyboard: boolean)
 /** True while the drag in progress was started with the keyboard. */
 export function isKeyboardDrag(manager: DragDropManager): boolean {
   return isKeyboardEvent(manager.dragOperation.activatorEvent);
+}
+
+export function isTouchDrag(manager: DragDropManager): boolean {
+  const event = manager.dragOperation.activatorEvent;
+  return event !== null && 'pointerType' in event && (event.pointerType === 'touch' || event.pointerType === 'pen');
 }
 
 /**
