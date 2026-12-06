@@ -1,0 +1,57 @@
+[
+  {
+    "id": "finals-all-items-template",
+    "about": "Starry or Speed lines around a list of THE FINALS on its All Items page, 4 ranked items",
+    "cells": 912,
+    "code": "e03f4af2c59385379b56bab22f5c4f540094b6de1ca5857d3fcc6c6de2cd7ecb3fd19bfe9b05f41170af41ea8d77097fc85580dbd1d81291bcff44be4e52ce6a7c81f5f80a75d12715a882ac26602ae9e83dc1db508391449e51ccb50abb725bc8ebae2d3159ec95df9828d5061682bae2fc",
+    "list": {
+      "title": "THE FINALS - All Items",
+      "titleCut": false,
+      "rows": [
+        {
+          "name": "S",
+          "items": [
+            {
+              "id": "image-reachthefinals-AKM_Rank_1.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "A",
+          "items": [
+            {
+              "id": "image-reachthefinals-ARN-220_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-Breach_Charge_Rank_1.webp",
+              "ink": false
+            },
+            {
+              "id": "image-reachthefinals-CL-40_Rank_1.webp",
+              "ink": false
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "items": []
+        },
+        {
+          "name": "C",
+          "items": []
+        },
+        {
+          "name": "F",
+          "items": []
+        }
+      ],
+      "unranked": [],
+      "template": {
+        "set": "image-reachthefinals",
+        "tag": "all"
+      }
+    }
+  }
+]

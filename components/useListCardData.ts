@@ -16,7 +16,10 @@ import type Item from '@/models/Item';
  * every item shows; only a list taller than the height cap gets smaller tiles. A picture frame
  * (PICTURE_FRAMES) has a fixed size and fits the list into it like a link preview does.
  */
-export function useListCardData(): (frame?: PictureFrameName) => ListCardData {
+const UNRANKED_NAME = 'Unranked';
+const UNRANKED_BACKGROUND = 'linear-gradient(to right, #292524, #292524)';
+
+export function useListCardData(): (frame?: PictureFrameName, withUnranked?: boolean) => ListCardData {
   const {tiers, title, tierCortex} = useTierContext();
   const {deviceStates, linkStates, isPackageItem} = useCustomImages();
 
@@ -36,15 +39,17 @@ export function useListCardData(): (frame?: PictureFrameName) => ListCardData {
     return {key: item.id, label, src: item.imageUrl};
   }, [deviceStates, linkStates, isPackageItem]);
 
-  return useCallback((frame?: PictureFrameName) => {
+  return useCallback((frame?: PictureFrameName, withUnranked = false) => {
     const ranked = tiers.slice(0, -1); // Without the Unranked row
+    const unranked = tiers.at(-1);
+    const rows = withUnranked && unranked ? [...ranked, {...unranked, name: UNRANKED_NAME}] : ranked;
     return listCardData({
       title: shorten(title || 'OpenTierBoy', MAX_TITLE_LENGTH),
       setName: tierCortex.listSetName(ranked),
-      rows: ranked,
+      rows,
       height: 'auto',
       frame,
-      background: getOgTierGradient,
+      background: (index) => (index < ranked.length ? getOgTierGradient(index, ranked.length + 1) : UNRANKED_BACKGROUND),
       rowName: (row) => shorten(row.name, MAX_LABEL_LENGTH),
       tile: tileFor,
     });

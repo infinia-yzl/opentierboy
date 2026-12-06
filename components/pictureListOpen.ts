@@ -2,7 +2,10 @@ import type {StripReader} from '@/components/useStripReader';
 import {checkPictureFile} from '@/lib/extract/browser';
 import type {SnapshotDeviceImage} from '@/lib/images/snapshotImport';
 import {MAX_SNAPSHOT_LINK_CHARS, SNAPSHOT_MESSAGES, snapshotOpenedLinkLength} from '@/lib/snapshot/open';
-import {type PictureCut, pictureListOf} from '@/lib/strip/pictureList';
+import {type PictureCut, pictureListOf, withTemplateItems} from '@/lib/strip/pictureList';
+import imagesetConfig from '@/imageset.config.json';
+import {readTemplate, templateItemIds, templatePath} from '@/lib/listTemplate';
+import type ImageSetConfig from '@/models/ImageSet';
 import {encodeState, type CanonicalState} from '@/lib/state';
 import {PICTURE_LIMITS, type PictureBox, type StripPicture, tileBoxes} from '@/lib/strip';
 
@@ -11,6 +14,7 @@ export interface ListInPicture {
   readonly state: string;
   readonly images: SnapshotDeviceImage[];
   readonly leftOut: number;
+  readonly path?: string;
 }
 
 export type PictureListOutcome =
@@ -77,7 +81,11 @@ export async function findListInPicture(file: File, read: StripReader): Promise<
       right: reading.box.right * factor,
       bottom: reading.box.bottom * factor,
     };
-    const {list, cuts, leftOut} = pictureListOf(reading.list, tileBoxes(reading.list, box));
+    const config = imagesetConfig as ImageSetConfig;
+    const template = readTemplate(config, reading.list);
+    const opened = pictureListOf(reading.list, tileBoxes(reading.list, box));
+    const {cuts, leftOut} = opened;
+    const list = template && reading.list.unranked.length === 0 ? withTemplateItems(opened.list, templateItemIds(config, template)) : opened.list;
     if (snapshotOpenedLinkLength(list, new Set(cuts.map((cut) => cut.id))) > MAX_SNAPSHOT_LINK_CHARS) {
       return {kind: 'message', message: SNAPSHOT_MESSAGES.tooLarge};
     }
@@ -87,7 +95,7 @@ export async function findListInPicture(file: File, read: StripReader): Promise<
       if (!blob) return {kind: 'message', message: SNAPSHOT_MESSAGES.damaged};
       images.push({id: cut.id, label: `Picture ${index + 1}`, blob});
     }
-    return {kind: 'list', found: {list, state: encodeState(list, {format: 3}), images, leftOut}};
+    return {kind: 'list', found: {list, state: encodeState(list, {format: 3}), images, leftOut, ...(template ? {path: templatePath(config, template)} : {})}};
   } finally {
     loaded.close();
   }

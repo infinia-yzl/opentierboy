@@ -83,7 +83,7 @@ export function usePictureLists(opener: ListOpener): {lists: PictureLists; annou
       }
       if (errors.length > 0) toast.error('Some images could not be added', {description: errors.join(' ')});
       if (found.leftOut > 0) toast(leftOutText(found.leftOut));
-      opener.goToList(window.location.pathname, state, found.list.title ?? '');
+      opener.goToList(found.path ?? window.location.pathname, state, found.list.title ?? '');
     } catch {
       if (!alive.current) return;
       toast.error('Could not open the list', {description: SNAPSHOT_MESSAGES.damaged});

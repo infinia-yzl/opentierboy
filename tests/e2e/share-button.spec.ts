@@ -46,6 +46,36 @@ test.describe('share button', () => {
       await expect(tierList.share.menuItem('Landscape')).toHaveAttribute('aria-checked', 'true');
     });
 
+    test('renders the button "Include unranked (+2)" and the tag "all rows" when the user shares a list with 2 items in Unranked', async ({tierList}) => {
+      await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], '': ['Zarya', 'Sigma']}));
+
+      await tierList.share.shareWithMainButton('Image copied');
+
+      await expect(tierList.share.includeUnrankedButton).toHaveText('Include unranked (+2)');
+      await expect(tierList.share.shareToast('Image copied')).toContainText('Fit to listall rows');
+    });
+
+    test('writes a new image to the clipboard and renders the tag "every item" when the user clicks "Include unranked (+2)"', async ({tierList}) => {
+      await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], '': ['Zarya', 'Sigma']}));
+      await tierList.share.shareWithMainButton('Image copied');
+      await tierList.share.emptyClipboard();
+
+      await tierList.share.includeUnrankedButton.click();
+
+      await expect.poll(() => tierList.share.copiedImageCount(), {message: 'an image on the clipboard'}).toBe(1);
+      await expect(tierList.share.shareToast('Image copied')).toContainText('Fit to listevery item');
+      await expect(tierList.share.includeUnrankedButton).toBeHidden();
+    });
+
+    test('renders the toast without "Include unranked" when the user shares a list with nothing ranked', async ({tierList}) => {
+      await tierList.goto(TANKS);
+
+      await tierList.share.shareWithMainButton('Image copied');
+
+      await expect(tierList.share.shareToast('Image copied')).toContainText('Fit to listevery item');
+      await expect(tierList.share.includeUnrankedButton).toBeHidden();
+    });
+
     test('renders the share menu when the user clicks More options in the toast', async ({tierList}) => {
       await tierList.goto(TANKS);
       await tierList.share.shareWithMainButton('Image copied');

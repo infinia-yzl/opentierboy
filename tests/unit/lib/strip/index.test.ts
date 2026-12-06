@@ -66,7 +66,7 @@ describe('writeStrip', () => {
     expect(result.ok && result.shape).toEqual({total: 110, data: 55, check: 55});
     expect(result.ok && result.cells.length).toBe(880);
     expect(result.ok && Array.from(new Set(result.cells)).sort()).toEqual([0, 1]);
-    expect(result.ok && result.written).toEqual({itemIds: true, ink: true, title: true, rowNames: true, tiles: false});
+    expect(result.ok && result.written).toEqual({itemIds: true, ink: true, template: false, title: true, rowNames: true, tiles: false});
   });
 
   it('returns the first byte 0x39 XOR the mask byte 184, highest bit first, in the first 8 cells when a list is written', () => {

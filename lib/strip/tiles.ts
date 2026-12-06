@@ -17,7 +17,8 @@ export function tileBoxes(list: ReadList, box: PictureBox): (TileBox | null)[][]
   const top = box.top + STRIP_THICKNESS * scale;
   const pixels = (css: number): number => css * scale;
   const {picture, perLine} = tiles;
-  return list.rows.map((row, rowIndex) => row.items.map((_, index) => {
+  const measured = tiles.rows.length > list.rows.length ? [...list.rows, {items: list.unranked}] : list.rows;
+  return measured.map((row, rowIndex) => row.items.map((_, index) => {
     if (index >= tiles.rows[rowIndex].shown) return null;
     const column = index % perLine;
     const line = Math.floor(index / perLine);

@@ -148,9 +148,9 @@ describe('readStripInPicture', () => {
     expect(readStripInPicture(drawn({look: 'starry', cells}))).toEqual({ok: false, code: 'damaged'});
   });
 
-  it('returns the version code with version 2 when the strip has a right checksum and the version bits 010', () => {
-    const cells = cellsOfData([0x40, 0, 0, 0], stripCellCount('screentone', WIDTH, HEIGHT));
-    expect(readStripInPicture(drawn({look: 'screentone', cells}))).toEqual({ok: false, code: 'version', version: 2});
+  it('returns the version code with version 3 when the strip has a right checksum and the version bits 011', () => {
+    const cells = cellsOfData([0x60, 0, 0, 0], stripCellCount('screentone', WIDTH, HEIGHT));
+    expect(readStripInPicture(drawn({look: 'screentone', cells}))).toEqual({ok: false, code: 'version', version: 3});
   });
 
   it('returns malformed when the strip has a right checksum and a byte after its last field', () => {
@@ -172,6 +172,26 @@ function writeStripCells(look: StripLook, width: number, height: number, title: 
 }
 
 describe('stripCandidates', () => {
+  it('returns the strip first when stronger patterns with other rhythms across and down lie inside it', () => {
+    const width = 968;
+    const height = 404;
+    const left = 70;
+    const top = 50;
+    const written = writeStrip({title: 'Tanks', rows: [{name: 'S', items: []}, {name: 'A', items: []}], unranked: []}, stripCellCount('speed', width, height));
+    const picture = blankPicture(width + 200, height + 200, 250);
+    drawStrip(picture, {look: 'speed', left, top, width, height, scale: 1, cells: written.ok ? written.cells : new Uint8Array()}, 20);
+    for (let band = 0; band < 6; band++) {
+      const y = top + 30 + band * 60;
+      for (let x = left + 120; x < left + width - 40; x += 23) fillBox(picture, x, y, x + 11, y + 30, 0);
+    }
+    for (let band = 0; band < 6; band++) {
+      const x = left + 140 + band * 140;
+      for (let y = top + 40; y < top + height - 30; y += 24) fillBox(picture, x, y, x + 30, y + 12, 0);
+    }
+    expect(stripCandidates(lightMapOf(picture))[0]).toMatchObject({left: expect.closeTo(left, -1), top: expect.closeTo(top, -1)});
+    expect(readStripInPicture(picture)).toMatchObject({ok: true, list: {title: 'Tanks'}});
+  });
+
   it('returns the box of the strip and the period of its marks when a picture has one screentone strip', () => {
     const map = lightMapOf(drawn({look: 'screentone'}));
     const candidates = stripCandidates(map);
