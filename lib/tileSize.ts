@@ -41,10 +41,15 @@ export const STAGE_TILE_CLASSES: Readonly<Record<ItemShape, string>> = Object.fr
   portrait: 'stage:w-[calc(var(--stage-tile)*3/4)] stage:h-(--stage-tile)',
 });
 
-/** All size classes of an item's tile: the editor's, Compact's and the frame layouts'. */
+export const PHONE_TILE_CLASSES: Readonly<Record<ItemShape, string>> = Object.freeze({
+  square: 'phone:w-(--phone-tile)! phone:h-(--phone-tile)!',
+  landscape: 'phone:w-[calc(var(--phone-tile)*16/9)]! phone:h-(--phone-tile)!',
+  portrait: 'phone:w-[calc(var(--phone-tile)*3/4)]! phone:h-(--phone-tile)!',
+});
+
 export function tileClassName(item: Parameters<typeof itemShape>[0]): string {
   const shape = itemShape(item);
-  return `${TILE_SIZES[shape].className} ${COMPACT_TILE_CLASSES[shape]} ${STAGE_TILE_CLASSES[shape]}`;
+  return `${TILE_SIZES[shape].className} ${COMPACT_TILE_CLASSES[shape]} ${STAGE_TILE_CLASSES[shape]} ${PHONE_TILE_CLASSES[shape]}`;
 }
 
 /** The tile size of an item: by its shape, square when it has none. */

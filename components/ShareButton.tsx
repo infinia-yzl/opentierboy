@@ -4,7 +4,7 @@ import Image from 'next/image';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import {Button} from "@/components/ui/button";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
-import {CheckIcon, ChevronDownIcon, DownloadIcon, Link2Icon, Share2Icon, UpdateIcon} from '@radix-ui/react-icons';
+import {CheckIcon, ChevronDownIcon, DownloadIcon, ImageIcon, Link2Icon, Share2Icon, UpdateIcon} from '@radix-ui/react-icons';
 import {toast} from 'sonner';
 import {useTierContext} from "@/contexts/TierContext";
 import {useCustomImages} from "@/contexts/CustomImagesContext";
@@ -221,9 +221,11 @@ const MAIN_BUTTON = {
 
 interface ShareButtonProps {
   title: string;
+  variant?: 'split' | 'call';
+  className?: string;
 }
 
-const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
+const ShareButton: React.FC<ShareButtonProps> = ({title, variant = 'split', className}) => {
   const {shareLink, tiers} = useTierContext();
   const {ink} = useScribble();
   const {isPackageItem, readDeviceImages} = useCustomImages();
@@ -410,6 +412,32 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
     run(next.choice, next.size);
   };
 
+  const menuContent = (
+    <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">
+        {sharesImages ? 'Share the image' : 'Copy the image'}
+      </DropdownMenuLabel>
+      <DropdownMenuPrimitive.RadioGroup value={stored.choice}>
+        {IMAGE_SIZES.map((size) => (
+          <ShareMenuItem key={size} value={size} onSelect={() => pick(size)}>
+            <SizeGlyph size={size}/>
+            <span className="grow">{IMAGE_SIZE_INFO[size].label}</span>
+            <span className="text-xs text-muted-foreground">{IMAGE_SIZE_INFO[size].ratio}</span>
+          </ShareMenuItem>
+        ))}
+        <DropdownMenuSeparator/>
+        <ShareMenuItem value="save" onSelect={() => pick('save')}>
+          <DownloadIcon aria-hidden="true" className="h-4 w-4 shrink-0"/>
+          <span className="grow">Save image</span>
+        </ShareMenuItem>
+        <ShareMenuItem value="link" onSelect={() => pick('link')}>
+          <Link2Icon aria-hidden="true" className="h-4 w-4 shrink-0"/>
+          <span className="grow">Copy link</span>
+        </ShareMenuItem>
+      </DropdownMenuPrimitive.RadioGroup>
+    </DropdownMenuContent>
+  );
+
   const main = MAIN_BUTTON[actionOf(stored.choice)];
   const MainIcon = busy ? UpdateIcon : main.Icon;
 
@@ -423,6 +451,24 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
       </div>,
       document.body,
     )}
+    {variant === 'call' ? (
+      <div role="group" aria-label="Share" className={cn('flex flex-wrap justify-center gap-2', className)}>
+        <Button
+          className="h-11 gap-2 rounded-lg bg-foreground px-4 text-[15px] text-background hover:bg-foreground/90"
+          aria-busy={busy}
+          onClick={() => run(stored.size, stored.size)}
+        >
+          {busy ? <UpdateIcon aria-hidden="true" className="h-4 w-4 animate-spin"/> : <ImageIcon aria-hidden="true" className="h-4 w-4"/>}
+          Share
+        </Button>
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="h-11 rounded-lg px-3.5">More ways to share</Button>
+          </DropdownMenuTrigger>
+          {menuContent}
+        </DropdownMenu>
+      </div>
+    ) : (
     <div role="group" aria-label="Share" className={cn('flex rounded-md shadow-sm', tipRing && 'ring-2 ring-ring ring-offset-2 ring-offset-background')}>
       <Button
         className="gap-2 rounded-r-none bg-foreground text-background shadow-none hover:bg-foreground/90"
@@ -441,31 +487,10 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
             <ChevronDownIcon aria-hidden="true" className="h-4 w-4"/>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64">
-          <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">
-            {sharesImages ? 'Share the image' : 'Copy the image'}
-          </DropdownMenuLabel>
-          <DropdownMenuPrimitive.RadioGroup value={stored.choice}>
-            {IMAGE_SIZES.map((size) => (
-              <ShareMenuItem key={size} value={size} onSelect={() => pick(size)}>
-                <SizeGlyph size={size}/>
-                <span className="grow">{IMAGE_SIZE_INFO[size].label}</span>
-                <span className="text-xs text-muted-foreground">{IMAGE_SIZE_INFO[size].ratio}</span>
-              </ShareMenuItem>
-            ))}
-            <DropdownMenuSeparator/>
-            <ShareMenuItem value="save" onSelect={() => pick('save')}>
-              <DownloadIcon aria-hidden="true" className="h-4 w-4 shrink-0"/>
-              <span className="grow">Save image</span>
-            </ShareMenuItem>
-            <ShareMenuItem value="link" onSelect={() => pick('link')}>
-              <Link2Icon aria-hidden="true" className="h-4 w-4 shrink-0"/>
-              <span className="grow">Copy link</span>
-            </ShareMenuItem>
-          </DropdownMenuPrimitive.RadioGroup>
-        </DropdownMenuContent>
+        {menuContent}
       </DropdownMenu>
     </div>
+    )}
     <span role="status" className="sr-only">{busy ? 'Drawing the image' : ''}</span>
     </>
   );

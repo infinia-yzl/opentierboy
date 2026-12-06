@@ -340,6 +340,24 @@ const ItemManager: React.FC<ItemManagerProps> = ({openFocusRef, trigger = 'butto
   );
 };
 
+export const AddImagesMenuItems: React.FC<{returnFocusTo: () => HTMLElement | null}> = ({returnFocusTo}) => {
+  const {open, chooseFile, reset} = useAddImages();
+  const openFromMenu = (dialog: AddImagesDialog) => open(dialog, returnFocusTo());
+  return (
+    <>
+      <DropdownMenuItem onSelect={() => openFromMenu('template')}>From template</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => openFromMenu('device')}>From your device</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => openFromMenu('link')}>From a link</DropdownMenuItem>
+      <DropdownMenuSeparator/>
+      <DropdownMenuItem onSelect={chooseFile}>Open a Freeze Frame…</DropdownMenuItem>
+      <DropdownMenuItem onSelect={reset}>Reset</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => openFromMenu('removeAll')} className="dark:focus:bg-destructive dark:focus:text-primary focus:text-destructive">
+        Remove All
+      </DropdownMenuItem>
+    </>
+  );
+};
+
 /**
  * An empty list's drop area, in place of the Unranked tray's items (owner decision, 2026-10-31):
  * "Drop or paste images here", with Template, Upload and Link. They open "From template", "From
