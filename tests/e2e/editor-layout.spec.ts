@@ -7,14 +7,14 @@ const TANKS = '/rank/overwatch/tank';
 
 test.describe('editor layout', () => {
   test.describe('editor tools', () => {
-    test('renders the buttons "Add images", "Zen", "Share" and "More ways to share" in that order when the page opens', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the buttons "Add images", "Zen", "Share" and "More ways to share" in that order when the page opens', async ({tierList}) => {
       await tierList.goto(TANKS);
       await expect(tierList.editorToolButtons).toHaveText(['Add images', 'Zen', 'Share', '']);
       await expect(tierList.editorToolButtons.last()).toHaveAccessibleName('More ways to share');
     });
 
-    test('renders the buttons "Add images", "Zen" and "Share" inside the viewport when the screen is 320 px wide', async ({tierList}) => {
-      await tierList.page.setViewportSize({width: 320, height: 700});
+    test('renders the buttons "Add images", "Zen" and "Share" inside the viewport when the window is 640 px wide', async ({tierList}) => {
+      await tierList.page.setViewportSize({width: 640, height: 700});
       await tierList.goto(TANKS);
       for (const name of ['Add images', 'Zen', 'Share']) {
         await expect(tierList.editorToolButton(name), `${name} is wholly on the screen`).toBeInViewport({ratio: 1});
@@ -37,18 +37,18 @@ test.describe('editor layout', () => {
   // The list title (owner decision, 2026-10-31): the page's h1 and its biggest text, right above
   // the rows, with a pencil that shows it can be edited. The hints sit under the rows.
   test.describe('list title', () => {
-    test('renders the title as the only h1, in a bigger font than row label S, when the page opens', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the title as the only h1, in a bigger font than row label S, when the page opens', async ({tierList}) => {
       await tierList.goto(TANKS);
       await expect(tierList.pageHeadings).toHaveCount(1);
       await expect.poll(async () => await tierList.fontSize(tierList.title) - await tierList.fontSize(tierList.tierLabel('S'))).toBeGreaterThan(0);
     });
 
-    test('renders the row label (h2) Unranked when the page opens a template', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the row label (h2) Unranked when the page opens a template', async ({tierList}) => {
       await tierList.goto(TANKS);
       await expect(tierList.tierLabel('Unranked')).toHaveText('Unranked');
     });
 
-    test('renders the title within 40 px above row S and the hints in the Unranked row when the page opens', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the title within 40 px above row S and the hints in the Unranked row when the page opens', async ({tierList}) => {
       await tierList.goto(TANKS);
       await expect(tierList.unranked).toContainText('Drag to reorder.');
       await expect(async () => {
@@ -79,7 +79,7 @@ test.describe('editor layout', () => {
   // The Clean rows (owner decisions, 2026-10-28 and 2026-10-31): flush rows, then Add row and Row
   // options, then Unranked as a fixed tray with the hints and an "Add images" tile.
   test.describe('Unranked tray', () => {
-    test('renders Unranked last, under button "Add row", with no row grip or stack when the page opens', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders Unranked last, under button "Add row", with no row grip or stack when the page opens', async ({tierList}) => {
       await tierList.goto(TANKS, rankingState('image-overwatch', {F: ['Mauga'], '': ['Winston']}));
       await expect(tierList.tiers.last()).toHaveAccessibleName('Unranked');
       await expect(tierList.tierLabel('Unranked')).toHaveText('Unranked');

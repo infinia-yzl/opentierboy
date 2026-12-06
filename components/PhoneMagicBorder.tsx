@@ -33,7 +33,7 @@ export interface BandScale {
 
 export function bandScale(pixelRatio: number): BandScale {
   if (pixelRatio >= 2.5) return {lines: 3, unit: 0.5};
-  if (pixelRatio >= 1.5) return {lines: 2, unit: 0.75};
+  if (pixelRatio >= 1.5) return {lines: 3, unit: 0.75};
   return {lines: 2, unit: 1};
 }
 

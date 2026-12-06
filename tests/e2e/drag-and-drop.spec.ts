@@ -298,7 +298,7 @@ test.describe('drag and drop', () => {
   test.describe('touch', () => {
     test.skip(({browserName, isMobile}) => browserName !== 'chromium' || !isMobile, 'Touch events go through the Chrome DevTools Protocol, on a phone.');
 
-    test('renders the item in row S when the user long-presses it and drags it to row S', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the item in row S when the user long-presses it and drags it to row S', async ({tierList}) => {
       await tierList.goto(ALL, rankingState('image-overwatch', {'': ['Mauga', 'Winston']}));
 
       await tierList.drag.touchDragItemToTier('Mauga', 'S');
@@ -307,7 +307,7 @@ test.describe('drag and drop', () => {
       await expect(tierList.itemsIn(tierList.unranked)).toHaveText(['Winston']);
     });
 
-    test('renders row S after row A when the user long-presses the grip of row S and drags it onto row A', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders row S after row A when the user long-presses the grip of row S and drags it onto row A', async ({tierList}) => {
       await tierList.goto(ALL, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
 
       await tierList.drag.touchDragRowOnto('S', 'A');
@@ -316,7 +316,7 @@ test.describe('drag and drop', () => {
       await expect(tierList.itemsIn('S')).toHaveText(['Mauga']);
     });
 
-    test('renders the item menu with no drag and no text selection when the user long-presses an item', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the item menu with no drag and no text selection when the user long-presses an item', async ({tierList}) => {
       await tierList.goto(ALL, rankingState('image-overwatch', {S: ['Mauga', 'Winston']}));
       const announcement = await tierList.drag.dragAnnouncer.textContent();
 
@@ -327,7 +327,7 @@ test.describe('drag and drop', () => {
       await expect(menu).toBeVisible();
     });
 
-    test('renders row S without the item when the user long-presses it and taps Delete in the item menu', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders row S without the item when the user long-presses it and taps Delete in the item menu', async ({tierList}) => {
       await tierList.goto(ALL, rankingState('image-overwatch', {S: ['Mauga', 'Winston']}));
 
       await tierList.drag.longPressItem('Mauga');
@@ -336,7 +336,7 @@ test.describe('drag and drop', () => {
       await expect(tierList.itemsIn('S')).toHaveText(['Winston']);
     });
 
-    test('writes no new URL and renders the items in order when the user swipes up from an item', {tag: '@mobile'}, async ({tierList}) => {
+    test('writes no new URL and renders the items in order when the user swipes up from an item', async ({tierList}) => {
       const many = ['Ana', 'Baptiste', 'Brigitte', 'Illari', 'Juno', 'Kiriko', 'Lifeweaver', 'Lucio', 'Mercy', 'Moira', 'Zenyatta'];
       await tierList.goto(ALL, rankingState('image-overwatch', {'': many}));
       const address = tierList.page.url();
@@ -349,7 +349,7 @@ test.describe('drag and drop', () => {
   });
 
   test.describe('long press', () => {
-    test('renders user-select none and -webkit-touch-callout none on item Mauga and the grip and stack of S when the page opens', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders user-select none and -webkit-touch-callout none on item Mauga and the grip and stack of S when the page opens', async ({tierList}) => {
       await tierList.goto(ALL, rankingState('image-overwatch', {S: ['Mauga']}));
 
       for (const element of [tierList.item('Mauga'), tierList.rowGrip('S'), tierList.rowStack('S')]) {

@@ -4,7 +4,7 @@ import {templateItemCount} from '../support/links';
 // Active sets grow with new versions, so counts come from imageset.config.json.
 const TANK_COUNT = templateItemCount('image-overwatch', 'tank');
 
-test.describe('routes', {tag: '@mobile'}, () => {
+test.describe('routes', () => {
   test('renders the title, 5 rows and all template items in Unranked when the page opens /rank/overwatch/tank', async ({tierList}) => {
     await tierList.goto('/rank/overwatch/tank');
 

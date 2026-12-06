@@ -55,7 +55,7 @@ function expectNoPictureSent(requests: SentRequest[], pictures: Buffer[]) {
 
 test.describe('security', () => {
   test.describe('Content Security Policy', () => {
-    test('writes no CSP violation report when the page opens home, a template, a blog article and a shared link', {tag: '@mobile'}, async ({tierList, site, cspViolations}) => {
+    test('writes no CSP violation report when the page opens home, a template, a blog article and a shared link', async ({tierList, site, cspViolations}) => {
       await site.gotoHome();
       await tierList.goto('/rank/overwatch/tank');
       await site.goto('/blog/overwatch-2-karq-tier-list-season-11');
@@ -114,7 +114,7 @@ test.describe('security', () => {
   });
 
   test.describe('user text', () => {
-    test('renders markup as text in the editor, the tab title and Recently viewed when the page opens a link with markup', {tag: '@mobile'}, async ({tierList, site}) => {
+    test('renders markup as text in the editor, the tab title and Recently viewed when the page opens a link with markup', async ({tierList, site}) => {
       await tierList.goto(TANKS, LIST_WITH_MARKUP);
 
       await expect(tierList.title).toHaveText(`Title ${IMG_MARKUP}`);

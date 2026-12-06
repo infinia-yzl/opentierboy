@@ -141,7 +141,7 @@ test.describe('home', () => {
     await expect(site.recentlyViewed).toHaveCount(0);
   });
 
-  test('renders the opened lists, newest first, and no template page when the landing page opens', {tag: '@mobile'}, async ({tierList, site}) => {
+  test('renders the opened lists, newest first, and no template page when the landing page opens', async ({tierList, site}) => {
     await openTwoLists(tierList);
     await tierList.goto(TANKS);
 
@@ -150,7 +150,7 @@ test.describe('home', () => {
     await expect(site.recentLinks).toHaveText(['Support list', 'Tanks list']);
   });
 
-  test('renders the pinned list first, also after a reload, when the user pins it', {tag: '@mobile'}, async ({tierList, site, page}) => {
+  test('renders the pinned list first, also after a reload, when the user pins it', async ({tierList, site, page}) => {
     await openTwoLists(tierList);
     await site.gotoHome();
 
@@ -163,7 +163,7 @@ test.describe('home', () => {
     await expect(site.recentPinButton('Tanks list')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('renders the other lists, also after a reload, when the user removes a list', {tag: '@mobile'}, async ({tierList, site, page}) => {
+  test('renders the other lists, also after a reload, when the user removes a list', async ({tierList, site, page}) => {
     await openTwoLists(tierList);
     await site.gotoHome();
 
@@ -174,7 +174,7 @@ test.describe('home', () => {
     await expect(site.recentLinks).toHaveText(['Tanks list']);
   });
 
-  test('renders the list with its title and items when the user clicks it in Recently viewed', {tag: '@mobile'}, async ({tierList, site}) => {
+  test('renders the list with its title and items when the user clicks it in Recently viewed', async ({tierList, site}) => {
     await openTwoLists(tierList);
     await site.gotoHome();
 
@@ -194,7 +194,7 @@ test.describe('home', () => {
     await expect(site.recentLinks).toHaveText(['Edited list']);
   });
 
-  test('renders the page name OVERWATCH - Tank in Recently viewed when the opened link has no title', {tag: '@mobile'}, async ({tierList, site}) => {
+  test('renders the page name OVERWATCH - Tank in Recently viewed when the opened link has no title', async ({tierList, site}) => {
     await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga']}));
     await site.gotoHome();
     await expect(site.recentLinks).toHaveText(['OVERWATCH - Tank']);

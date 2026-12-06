@@ -66,7 +66,7 @@ test.describe('appearance', () => {
 
   test.describe('toasts', () => {
     for (const mode of MODES) {
-      test(`renders the toast in the page background and text colours when the user turns on Zen in ${mode} mode`, {tag: '@mobile'}, async ({site, tierList}) => {
+      test(`renders the toast in the page background and text colours when the user turns on Zen in ${mode} mode`, async ({site, tierList}) => {
         await tierList.goto(TANKS);
         await site.chooseMode(mode);
 

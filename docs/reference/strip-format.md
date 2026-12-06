@@ -57,6 +57,24 @@ corner mark of 12 by 12 units in each corner.
 A list of 1,176 by 648 units is a card of 1,200 by 672: 912 cells are a code of 114 bytes with
 57 data bytes, and 1,216 cells are a code of 152 bytes with 76 data bytes.
 
+## The band layout, for phones
+
+`stripBandLayout(look, width, height, lines)` (`lib/strip/layout.ts`) places the cells of a
+strip that lies in two bands, above and below a list of the given size, with no strip on its
+left and right sides. Each band holds 1 to 3 lines, and each line is one side of the usual
+strip: 12 units thick, with the columns of the look between a corner box of 12 by 12 units at
+each end. The cells run line by line: the top band's lines from the outer line inward, each
+from left to right, then the bottom band's lines from the outer line inward, each from right
+to left. The bottom band is the top band turned around the list. `stripBandCellCount` counts
+the cells, and `stripBandDrawing` (`lib/strip/marks.ts`) draws them with the marks below.
+
+A list of 780 by 660 units in bands of 3 lines holds 1,134 starry or speed cells (a code of
+141 bytes with 70 data bytes) and 1,512 screentone cells.
+
+The phone editor turns the bands around when the phone lies sideways: the bands then sit left
+and right of the rows, and the drawing is the upright one turned a quarter turn clockwise, so
+the top band lies on the right.
+
 ## The marks
 
 `stripDrawing(look, width, height, cells)` (`lib/strip/marks.ts`) gives the SVG paths of a
@@ -253,8 +271,18 @@ any pixels.
 | 4 | `readStripInPicture` | tries each look. The rhythm tells the width of a column, and the box tells the number of columns (the nearest numbers are tried). For each direction it moves both edges until the cells split most clearly into two groups of light |
 | 5 | `readStripInPicture` | reads every cell as the lighter or the darker group, with ink as the bright side and as the dark side, and gives the cells to `readStrip`. The checksum decides. It also tries the box one whole column to each side, because a strip of equal columns looks the same there |
 
-The result is the list, the look, the box of the strip in the picture and its columns, or one
-of the codes below.
+When no ring of four sides gives a list, the reader looks for the band layout:
+
+| Step | Code | What it does |
+| --- | --- | --- |
+| 6 | `bandCandidates` | pairs two row bands of the same rhythm and of similar thickness, one above the other |
+| 7 | `activeSpan` | finds where the marks of each band start and end from the change of light along it, then the first and last ink, which is the corner mark at each end |
+| 8 | `readStripInPicture` | tries each look and the line count that the band thickness gives (and one more and one fewer), and column counts near the length; for each it moves the left edge, then the right edge and the outer edges of the bands, until the cells split most clearly. Among fits that split about as clearly, the one whose ends lie nearest the corner marks goes first, because a strip of equal columns splits as clearly at a wrong column count |
+| 9 | `readStripInPicture` | turns the picture a quarter turn and reads it again, for a strip with its bands left and right of the list |
+
+The result is the list, the look, the shape (`ring`, `bands` or `sideways bands`), the box of the
+strip in the picture, the box of the list inside it and the columns, or one of the codes below.
+The boxes of the tiles are measured from the box of the list (`tileBoxes`).
 
 | Code | Meaning |
 | --- | --- |
@@ -297,6 +325,11 @@ photo), and marks that are narrower than about 2.5 px (a video of low definition
   the paths onto the captured canvas, so both capture methods give the same strip. The strip holds
   the whole list, also when the card shows a part of it ("+2 more rows"). Link previews have no
   strip. With Off the picture has none either.
+- **Phones.** `components/PhoneMagicBorder.tsx` draws the band layout around the rows of the
+  phone editor: above and below them upright, left and right of them sideways. The bands have 3
+  lines at 2.5 device pixels per CSS pixel or more (a unit of 0.5 CSS pixels, so a band is 18
+  pixels thick), 3 lines of 0.75 pixels from 1.5 device pixels, and 2 lines of 1 pixel below
+  that. A unit is then about 1.5 device pixels or more.
 - Items of an image set are written by their numbers. Scribbles are not in the ink map yet.
 - The strip holds the tile measures of the rows it surrounds. `components/stripTiles.ts`
   measures the elements marked `data-tier-row`, `data-strip-tiles` (the tiles of a row),
@@ -360,6 +393,8 @@ writer.
   codes from a reference encoder.
 - `tests/unit/fixtures/strip.test.ts`: every golden code of `tests/fixtures/strip/v1.json`
   opens as its recorded list, also with half of the code lost.
+- `tests/e2e/phone-editor.spec.ts`: a screenshot of the phone editor, upright and sideways, is
+  read back by the reader of the app.
 - `tests/e2e/magic-border.spec.ts`: a screenshot of the editor is read back by
   `tests/support/strip-pictures.ts` in each look, and the list equals the list on the page. The
   same reader opens the downloaded Freeze Frame picture, whole and in each picture frame. The
