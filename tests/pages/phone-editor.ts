@@ -192,6 +192,10 @@ export class PhoneEditor {
     return findStripInPicture(await this.page.screenshot(), ITEM_NUMBERS);
   }
 
+  async pixelRatio(): Promise<{devicePixelRatio: number; resolution: boolean}> {
+    return this.page.evaluate(() => ({devicePixelRatio: window.devicePixelRatio, resolution: window.matchMedia('(resolution: 3dppx)').matches}));
+  }
+
   async scrollHeights(): Promise<{page: number; window: number}> {
     return this.page.evaluate(() => ({page: document.documentElement.scrollHeight, window: window.innerHeight}));
   }

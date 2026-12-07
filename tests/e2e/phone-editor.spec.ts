@@ -198,6 +198,7 @@ test.describe('phone editor', () => {
     test('returns the list from a screenshot of the page through the reader when the page opens a ranked list', {tag: '@mobile'}, async () => {
       await phone.goto(TANKS, RANKED);
 
+      expect(await phone.pixelRatio(), 'the pixel ratio that the page reports').toEqual({devicePixelRatio: 3, resolution: true});
       await expect.poll(async () => {
         const reading = await phone.stripFoundOnPage();
         return reading.ok ? {shape: reading.shape, title: reading.list.title, rows: reading.list.rows.map(row => row.items)} : reading;
