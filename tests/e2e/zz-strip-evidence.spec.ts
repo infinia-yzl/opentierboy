@@ -24,7 +24,7 @@ const print = (tag: string, text: string) => {
   console.log(`${tag} end`);
 };
 
-test.describe('strip evidence at 3 device pixels per CSS pixel', () => {
+test.describe('zz strip evidence', () => {
   test.use({viewport: {width: 390, height: 844}, deviceScaleFactor: 3, tips: false});
 
   test('writes the strip pixels into the log when the reader returns damaged in WebKit', async ({page, browserName}, testInfo) => {
