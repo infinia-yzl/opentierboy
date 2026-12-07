@@ -89,26 +89,39 @@ export function PhoneMagicBorder({sideways, scale, className, children}: {sidewa
     };
   }, [choice, tiers, size]);
 
+  const length = size === null || size.width <= 0 || size.height <= 0 ? 0 : sideways ? size.height : size.width;
   const drawing = useMemo(() => {
-    if (choice === 'off' || size === null || size.width <= 0 || size.height <= 0) return null;
-    const along = (sideways ? size.height : size.width) / scale.unit;
-    const across = (sideways ? size.width : size.height) / scale.unit;
+    if (choice === 'off' || length <= 0) return null;
+    const along = length / scale.unit;
     const cells = writeStrip(stripListOf(title, tiers, tiles, template), stripBandCellCount(choice, along, scale.lines), ITEM_NUMBERS);
-    return {look: choice, ...stripBandDrawing(choice, along, across, scale.lines, cells.ok ? cells.cells : [])};
-  }, [choice, size, sideways, scale, tiers, title, tiles, template]);
+    return {look: choice, ...stripBandDrawing(choice, along, 0, scale.lines, cells.ok ? cells.cells : [])};
+  }, [choice, length, scale, tiers, title, tiles, template]);
 
   const band = choice === 'off' ? 0 : bandThickness(scale);
+  const bandUnits = drawing ? drawing.height / 2 : 0;
+  const halves = drawing === null ? [] : sideways
+    ? [
+      {part: 'bottom', className: 'left-0 top-0 h-full', style: {width: band}, viewBox: `0 0 ${bandUnits} ${drawing.width}`},
+      {part: 'top', className: 'right-0 top-0 h-full', style: {width: band}, viewBox: `${bandUnits} 0 ${bandUnits} ${drawing.width}`},
+    ]
+    : [
+      {part: 'top', className: 'left-0 top-0 w-full', style: {height: band}, viewBox: `0 0 ${drawing.width} ${bandUnits}`},
+      {part: 'bottom', className: 'bottom-0 left-0 w-full', style: {height: band}, viewBox: `0 ${bandUnits} ${drawing.width} ${bandUnits}`},
+    ];
   return (
     <div
       className={cn('relative', className)}
       data-magic-border={drawing?.look}
       style={sideways ? {paddingLeft: band, paddingRight: band} : {paddingTop: band, paddingBottom: band}}
     >
-      {drawing && (
+      {drawing && halves.map(half => (
         <svg
+          key={half.part}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 size-full"
-          viewBox={sideways ? `0 0 ${drawing.height} ${drawing.width}` : `0 0 ${drawing.width} ${drawing.height}`}
+          data-strip-band={half.part}
+          className={cn('pointer-events-none absolute', half.className)}
+          style={half.style}
+          viewBox={half.viewBox}
           preserveAspectRatio="none"
         >
           <g transform={sideways ? `translate(${drawing.height} 0) rotate(90)` : undefined}>
@@ -117,7 +130,7 @@ export function PhoneMagicBorder({sideways, scale, className, children}: {sidewa
             ))}
           </g>
         </svg>
-      )}
+      ))}
       <div ref={contentRef} className="flex min-h-0 grow flex-col">{children}</div>
     </div>
   );
