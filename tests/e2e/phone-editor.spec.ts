@@ -15,6 +15,8 @@ const OTHER_SITE = v3State({t: 'Tanks', r: [
   ['tier-s', 'S', [packageItemId('image-overwatch', 'Winston')]], ['tier-a', 'A', []], ['uncategorized', '', [{u: 'https://images.example.org/red.png', c: 'Red square'}, packageItemId('image-overwatch', 'Mauga')]],
 ]});
 
+const NO_PIXEL_RATIO_SKIP = "Playwright's Firefox does not apply deviceScaleFactor: the page reports a pixel ratio of 1";
+
 const items = (names: readonly string[]) => names.map((name) => ({id: packageItemId('image-overwatch', name), ink: false}));
 
 test.describe('phone editor', () => {
@@ -195,7 +197,8 @@ test.describe('phone editor', () => {
   test.describe('3 device pixels per CSS pixel', () => {
     test.use({deviceScaleFactor: 3});
 
-    test('returns the list from a screenshot of the page through the reader when the page opens a ranked list', {tag: '@mobile'}, async () => {
+    test('returns the list from a screenshot of the page through the reader when the page opens a ranked list', {tag: '@mobile'}, async ({browserName}) => {
+      test.skip(browserName === 'firefox', NO_PIXEL_RATIO_SKIP);
       await phone.goto(TANKS, RANKED);
 
       expect(await phone.pixelRatio(), 'the pixel ratio that the page reports').toEqual({devicePixelRatio: 3, resolution: true});
