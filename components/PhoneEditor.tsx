@@ -192,16 +192,15 @@ function OrderMenu() {
   );
 }
 
-function DragTile({item, tierId, index, label}: {item: Item; tierId: string; index: number; label?: string}) {
+function DragTile({item, tierId, index, label}: {item: Item; tierId: string; index: number; label: string}) {
   return (
     <DraggableTierItem itemId={item.id} tierId={tierId} index={index}>
       {({ref, isDragging, roleDescription}) => (
         <div
           ref={ref}
           data-scribble-item={item.id}
-          aria-hidden={label ? undefined : true}
           aria-label={label}
-          aria-roledescription={label ? roleDescription : undefined}
+          aria-roledescription={roleDescription}
           className={cn('select-none touch-none [-webkit-touch-callout:none]', isDragging && 'shadow-md ring-2 ring-ring')}
         >
           <ItemTile {...item} onDelete={noDelete} showLabel={false}/>
@@ -229,11 +228,11 @@ function PhoneRow({tier, index, count, fit, hero, ranking, onPlace}: {
   const style = {backgroundImage: getTierGradient(index, count) || undefined, '--phone-tile': `${fit.size}px`} as React.CSSProperties;
   const body = (
     <>
-      <span aria-hidden="true" className={cn('flex w-[52px] shrink-0 items-center justify-center font-heading font-black', name.length <= 2 ? 'text-[28px]' : 'text-sm break-words text-center')}>
+      <span aria-hidden="true" className={cn('pointer-events-none relative flex w-[52px] shrink-0 items-center justify-center font-heading font-black', name.length <= 2 ? 'text-[28px]' : 'text-sm break-words text-center')}>
         {tier.name.trim() ? tier.name : <span className="opacity-50">{name}</span>}
       </span>
-      <span data-strip-tiles="" data-scribble-area="" style={{minHeight: fit.size}} className={cn('flex min-w-0 grow content-center items-center gap-0.5 overflow-hidden py-1.5', ranking ? 'flex-nowrap' : 'flex-wrap')}>
-        {tiles.map((item, place) => <DragTile key={item.id} item={item} tierId={tier.id} index={first + place}/>)}
+      <span data-strip-tiles="" data-scribble-area="" style={{minHeight: fit.size}} className={cn('pointer-events-none relative flex min-w-0 grow content-center items-center gap-0.5 overflow-hidden py-1.5 *:pointer-events-auto', ranking ? 'flex-nowrap' : 'flex-wrap')}>
+        {tiles.map((item, place) => <DragTile key={item.id} item={item} tierId={tier.id} index={first + place} label={itemName(item)}/>)}
         {hidden > 0 && (
           <span aria-hidden="true" className="flex size-(--phone-tile) shrink-0 items-center justify-center bg-black/30 font-bold text-white" style={{fontSize: fit.size < 44 ? 12 : 15}}>
             +{hidden}
@@ -242,13 +241,14 @@ function PhoneRow({tier, index, count, fit, hero, ranking, onPlace}: {
       </span>
     </>
   );
-  const className = cn('flex w-full shrink-0 items-stretch border-b border-black/10 text-left text-[#0c1143] dark:border-white/10 dark:text-white', isDropTarget && 'ring-[3px] ring-inset ring-ring');
+  const className = cn('relative flex w-full shrink-0 items-stretch border-b border-black/10 text-left text-[#0c1143] dark:border-white/10 dark:text-white', isDropTarget && 'ring-[3px] ring-inset ring-ring');
   const rowStyle = {...style, minHeight: fit.size <= 40 ? 45 : 65};
   if (ranking && hero) {
     return (
-      <button ref={ref} type="button" data-tier-row="" onClick={() => onPlace(index)} aria-label={`Place ${itemName(hero)} in ${name}`} className={className} style={rowStyle}>
+      <div ref={ref} data-tier-row="" className={className} style={rowStyle}>
+        <button type="button" onClick={() => onPlace(index)} aria-label={`Place ${itemName(hero)} in ${name}`} className="absolute inset-0 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring"/>
         {body}
-      </button>
+      </div>
     );
   }
   return (
@@ -457,7 +457,7 @@ function PhoneSheet({open, onOpenChange, tiers}: {open: boolean; onOpenChange: (
   );
 }
 
-export function PhoneEditor({layout, setName}: {layout: 'upright' | 'sideways'; setName?: string}) {
+export function PhoneEditor({layout, setName, notices}: {layout: 'upright' | 'sideways'; setName?: string; notices?: React.ReactNode}) {
   const {tiers, title, moveItem} = useTierContext();
   const sideways = layout === 'sideways';
   const scale = useBandScale();
@@ -480,6 +480,7 @@ export function PhoneEditor({layout, setName}: {layout: 'upright' | 'sideways'; 
         <PhoneMenu/>
       </header>
       {penOn && <PenControls/>}
+      <div className="max-h-[45dvh] shrink-0 overflow-y-auto overscroll-contain px-3 empty:hidden">{notices}</div>
       <TierDragDrop tiers={tiers} onItemMove={handleItemMove} onRowMove={noDelete} onRowItemsMove={noDelete} itemLabel={itemDisplayLabel}>
         {(shownTiers) => (
           <PhoneBody
@@ -587,7 +588,7 @@ function PhoneBody({tiers, stageRef, stage, sideways, band, scale, order, shuffl
           </span>
         ))}
         {rest.length > queueShown + 1 && (
-          <button type="button" onClick={onOpenSheet} aria-label={`See all ${total} items`} className="flex size-11 shrink-0 items-center justify-center border text-sm font-bold">+{rest.length - (queueShown - 1)}</button>
+          <button type="button" onClick={onOpenSheet} aria-label={`+${rest.length - (queueShown - 1)} more, see all ${total} items`} className="flex size-11 shrink-0 items-center justify-center border text-sm font-bold">+{rest.length - (queueShown - 1)}</button>
         )}
       </div>
       <Button variant="outline" className="h-11 shrink-0 px-3.5" onClick={() => onSkip(hero.id)} disabled={queue.length < 2}>Skip</Button>

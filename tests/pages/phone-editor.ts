@@ -82,7 +82,7 @@ export class PhoneEditor {
   }
 
   get seeAllButton(): Locator {
-    return this.page.getByRole('button', {name: /^See all \d+ items$/}).first();
+    return this.page.getByRole('button', {name: /see all \d+ items$/i}).first();
   }
 
   get sheet(): Locator {
@@ -111,6 +111,10 @@ export class PhoneEditor {
 
   get moreButton(): Locator {
     return this.page.getByRole('button', {name: 'More', exact: true});
+  }
+
+  get imageSitesNotice(): Locator {
+    return this.page.getByRole('region', {name: 'Images from other sites'});
   }
 
   async changeLink(action: () => Promise<void>) {

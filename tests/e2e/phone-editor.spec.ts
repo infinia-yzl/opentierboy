@@ -1,4 +1,5 @@
-import {packageItemId, rankingState, templateItemLabels} from '../support/links';
+import {packageItemId, rankingState, templateItemLabels, v3State} from '../support/links';
+import {scanForViolations} from '../support/accessibility';
 import {PhoneEditor} from '../pages/phone-editor';
 import {expect, test} from '../support/test';
 
@@ -9,6 +10,10 @@ const RANKED = rankingState('image-overwatch', {S: ['Winston', 'Mauga'], A: ['D.
 const FINALS_ITEMS = templateItemLabels('image-reachthefinals');
 const ROW_NAMES = ['S', 'A', 'B', 'C', 'F'] as const;
 const LONG_RANKED = rankingState('image-reachthefinals', Object.fromEntries(ROW_NAMES.map((row, index) => [row, FINALS_ITEMS.filter((_, at) => at % 5 === index)])), 'All of it');
+
+const OTHER_SITE = v3State({t: 'Tanks', r: [
+  ['tier-s', 'S', [packageItemId('image-overwatch', 'Winston')]], ['tier-a', 'A', []], ['uncategorized', '', [{u: 'https://images.example.org/red.png', c: 'Red square'}, packageItemId('image-overwatch', 'Mauga')]],
+]});
 
 const items = (names: readonly string[]) => names.map((name) => ({id: packageItemId('image-overwatch', name), ink: false}));
 
@@ -138,6 +143,36 @@ test.describe('phone editor', () => {
     await phone.doneButton.click();
     await expect(phone.editRowsButton).toBeVisible();
   });
+
+  test('renders the notice "Images from other sites" with Load when the page opens a list with an image from an unknown site', {tag: '@mobile'}, async () => {
+    await phone.goto(TANKS, OTHER_SITE);
+
+    await expect(phone.imageSitesNotice).toBeVisible();
+    await expect(phone.imageSitesNotice.getByRole('listitem')).toHaveText(['images.example.org']);
+    await expect(phone.imageSitesNotice.getByRole('button', {name: 'Load', exact: true})).toBeVisible();
+  });
+
+  test('renders each ranked tile as a named button beside the place button when the page opens a list being ranked', {tag: '@mobile'}, async () => {
+    await phone.goto(TANKS, RANKING);
+
+    await expect(phone.placeButton('S')).toBeVisible();
+    await expect(phone.placeButton('S').getByRole('button')).toHaveCount(0);
+    await expect(phone.rows.getByRole('button', {name: 'Winston', exact: true})).toBeVisible();
+  });
+
+  for (const [what, open] of [
+    ['a list being ranked', (p: PhoneEditor) => p.goto(TANKS, RANKING)],
+    ['a ranked list', (p: PhoneEditor) => p.goto(TANKS, RANKED)],
+    ['the See all sheet', async (p: PhoneEditor) => { await p.goto(TANKS, RANKING); await p.seeAllButton.click(); await expect(p.sheet).toBeVisible(); }],
+    ['Edit rows', async (p: PhoneEditor) => { await p.goto(TANKS, RANKING); await p.seeAllButton.click(); await p.editRowsButton.click(); }],
+    ['the pen', async (p: PhoneEditor) => { await p.goto(TANKS, RANKING); await p.penButton.click(); await expect(p.penControls).toBeVisible(); }],
+  ] as const) {
+    test(`renders no WCAG 2.1 A or AA violation when the phone editor opens ${what}`, {tag: '@mobile'}, async () => {
+      await open(phone);
+
+      expect(await scanForViolations(phone.page)).toEqual([]);
+    });
+  }
 
   test('renders "All 4 ranked" with Share and More ways to share under the rows when every item is ranked', {tag: '@mobile'}, async () => {
     await phone.goto(TANKS, RANKED);

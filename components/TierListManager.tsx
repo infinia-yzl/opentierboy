@@ -51,11 +51,13 @@ const TierListManager: React.FC<TierListManagerProps> = ({initialItemSet, title}
   <TierListProvider initialItemSet={initialItemSet} pageTitle={title ?? ''}>
     <CustomImagesProvider>
       <TierListEditor setName={initialItemSet?.packageDisplayName}/>
-      <EditorTips/>
+      <DesktopTips/>
       <SavingToast/>
     </CustomImagesProvider>
   </TierListProvider>
 );
+
+const DesktopTips: React.FC = () => usePhoneLayout() ? null : <EditorTips/>;
 
 const TierListEditor: React.FC<{setName?: string}> = ({setName}) => {
   const {title, setTitle, urlLength} = useTierContext();
@@ -82,7 +84,11 @@ const TierListEditor: React.FC<{setName?: string}> = ({setName}) => {
     return (
       <PictureListsProvider value={pictureLists}>
       <AddImagesProvider onOpenFiles={openFiles} fallbackFocusRef={openFileButtonRef} onOpenNewList={opener.openNew}>
-        <PhoneEditor layout={phone} setName={setName}/>
+        <PhoneEditor
+          layout={phone}
+          setName={setName}
+          notices={<><LinkImageNotice/><InkNotice/><UrlLengthWarning urlLength={addressLength}/></>}
+        />
         {openListDialog}
         {pictureListAnnouncer}
       </AddImagesProvider>
