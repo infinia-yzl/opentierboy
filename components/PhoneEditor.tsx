@@ -245,8 +245,8 @@ function PhoneRow({tier, index, count, fit, hero, ranking, onPlace}: {
   const rowStyle = {...style, minHeight: fit.size <= 40 ? 45 : 65};
   if (ranking && hero) {
     return (
-      <div ref={ref} data-tier-row="" className={className} style={rowStyle}>
-        <button type="button" onClick={() => onPlace(index)} aria-label={`Place ${itemName(hero)} in ${name}`} className="absolute inset-0 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring"/>
+      <div ref={ref} data-tier-row="" onClick={() => onPlace(index)} className={className} style={rowStyle}>
+        <button type="button" aria-label={`Place ${itemName(hero)} in ${name}`} className="absolute inset-0 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring"/>
         {body}
       </div>
     );

@@ -48,6 +48,28 @@ test.describe('phone editor', () => {
     await expect.poll(() => phone.sheetRowNames('S')).toEqual(['Winston', 'Mauga']);
   });
 
+  test('renders Zarya up next and Mauga in row S when the user taps Winston in row S', {tag: '@mobile'}, async () => {
+    await phone.goto(TANKS, RANKING);
+
+    await phone.tapRowTile('Winston');
+
+    await expect(phone.upNext.getByText('Zarya', {exact: true})).toBeVisible();
+    await phone.seeAllButton.click();
+    await expect.poll(() => phone.sheetRowNames('S')).toEqual(['Winston', 'Mauga']);
+  });
+
+  test('renders Winston in row A and Mauga still up next when the user drags Winston from row S to row A', {tag: '@mobile'}, async ({browserName}) => {
+    test.skip(browserName !== 'chromium', 'The test sends touch events through the Chrome DevTools Protocol.');
+    await phone.goto(TANKS, RANKING);
+
+    await phone.touchDragTo('Winston', 'A', phone.rowTile('Winston'));
+
+    await expect(phone.upNext.getByText('Mauga', {exact: true})).toBeVisible();
+    await phone.seeAllButton.click();
+    await expect.poll(() => phone.sheetRowNames('A')).toEqual(['D.Va', 'Winston']);
+    await expect.poll(() => phone.sheetRowNames('S')).toEqual([]);
+  });
+
   test('renders Mauga in row S when the user drags Mauga from Up next to row S with no pause first', {tag: '@mobile'}, async ({browserName}) => {
     test.skip(browserName !== 'chromium', 'The test sends touch events through the Chrome DevTools Protocol.');
     await phone.goto(TANKS, RANKING);

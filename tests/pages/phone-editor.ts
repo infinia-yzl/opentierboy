@@ -60,8 +60,16 @@ export class PhoneEditor {
     return this.page.getByLabel(`${name}, drag to a row`, {exact: true});
   }
 
-  async touchDragTo(name: string, row: string) {
-    const from = await centerOf(this.dragTile(name));
+  rowTile(name: string): Locator {
+    return this.rows.getByRole('button', {name, exact: true});
+  }
+
+  async tapRowTile(name: string) {
+    await changeAndWaitForLink(this.page, () => this.rowTile(name).click());
+  }
+
+  async touchDragTo(name: string, row: string, tile: Locator = this.dragTile(name)) {
+    const from = await centerOf(tile);
     const to = await centerOf(this.placeButton(row));
     const cdp = await this.page.context().newCDPSession(this.page);
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', point: {x: number; y: number} | null) =>
