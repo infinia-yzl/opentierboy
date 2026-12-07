@@ -8,7 +8,7 @@ import {test} from '../support/test';
 
 const RANKED = rankingState('image-overwatch', {S: ['Winston', 'Mauga'], A: ['D.Va'], C: ['Zarya']}, 'Tanks');
 const ITEM_NUMBERS = registryItemNumbers(registry);
-const LOADS = 40;
+const LOADS = 30;
 const MARGIN = 40;
 
 const crop = (png: PNG, top: number, height: number): string => {
@@ -31,12 +31,13 @@ test.describe('zz strip evidence', () => {
     test.skip(browserName !== 'webkit', 'The strip reading fails only in WebKit.');
     test.setTimeout(900_000);
     const phone = new PhoneEditor(page);
-    let goodShown = false;
+    let shownDamaged = 0;
     for (let load = 0; load < LOADS; load++) {
       await phone.goto('/rank/overwatch/tank', RANKED);
       let picture = await page.screenshot();
       let reading = findStripInPicture(picture, ITEM_NUMBERS);
       const first = reading.ok ? 'ok' : reading.code;
+      const firstPicture = picture;
       const until = Date.now() + 10_000;
       let attempts = 1;
       while (!reading.ok && Date.now() < until) {
@@ -60,10 +61,33 @@ test.describe('zz strip evidence', () => {
       });
       const tag = `STRIP-${testInfo.project.name}-${load}-${reading.ok ? 'ok' : reading.code}-first-${first}-attempts-${attempts}`;
       console.log(`${tag} facts ${JSON.stringify(facts)}`);
-      if (reading.ok && goodShown) continue;
-      if (reading.ok) goodShown = true;
-      if (!facts.rows) continue;
       const png = PNG.sync.read(picture);
+      if (first !== 'ok') {
+        const before = PNG.sync.read(firstPicture);
+        const sameSize = before.width === png.width && before.height === png.height;
+        let count = 0, left = Infinity, right = -1, top = Infinity, bottom = -1;
+        if (sameSize) {
+          for (let y = 0; y < png.height; y++) {
+            for (let x = 0; x < png.width; x++) {
+              const at = (y * png.width + x) * 4;
+              if (Math.abs(png.data[at] - before.data[at]) + Math.abs(png.data[at + 1] - before.data[at + 1]) + Math.abs(png.data[at + 2] - before.data[at + 2]) > 24) {
+                count++; left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+              }
+            }
+          }
+        }
+        console.log(`${tag} diff ${JSON.stringify({sameSize, count, box: [left, top, right, bottom]})}`);
+        if (shownDamaged < 2 && facts.rows) {
+          shownDamaged++;
+          const [, rowsTop, , rowsHeight] = facts.rows;
+          print(`${tag} firsttop`, crop(before, (rowsTop - MARGIN) * 3, MARGIN * 2 * 3));
+          print(`${tag} firstbottom`, crop(before, (rowsTop + rowsHeight - MARGIN) * 3, MARGIN * 2 * 3));
+          print(`${tag} top`, crop(png, (rowsTop - MARGIN) * 3, MARGIN * 2 * 3));
+          print(`${tag} bottom`, crop(png, (rowsTop + rowsHeight - MARGIN) * 3, MARGIN * 2 * 3));
+        }
+      }
+      if (reading.ok) continue;
+      if (!facts.rows) continue;
       const [, top, , height] = facts.rows;
       print(`${tag} top`, crop(png, (top - MARGIN) * 3, MARGIN * 2 * 3));
       print(`${tag} bottom`, crop(png, (top + height - MARGIN) * 3, MARGIN * 2 * 3));
