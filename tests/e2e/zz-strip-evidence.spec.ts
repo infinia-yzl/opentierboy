@@ -8,7 +8,7 @@ import {test} from '../support/test';
 
 const RANKED = rankingState('image-overwatch', {S: ['Winston', 'Mauga'], A: ['D.Va'], C: ['Zarya']}, 'Tanks');
 const ITEM_NUMBERS = registryItemNumbers(registry);
-const LOADS = 15;
+const LOADS = 40;
 const MARGIN = 40;
 
 const crop = (png: PNG, top: number, height: number): string => {
@@ -27,19 +27,23 @@ const print = (tag: string, text: string) => {
 test.describe('zz strip evidence', () => {
   test.use({viewport: {width: 390, height: 844}, deviceScaleFactor: 3, tips: false});
 
-  test('writes the strip pixels into the log when the reader returns damaged in WebKit', async ({page, browserName}, testInfo) => {
+  test('writes the strip pixels into the log when the reader returns damaged in WebKit', {tag: '@mobile'}, async ({page, browserName}, testInfo) => {
     test.skip(browserName !== 'webkit', 'The strip reading fails only in WebKit.');
-    test.setTimeout(240_000);
+    test.setTimeout(900_000);
     const phone = new PhoneEditor(page);
     let goodShown = false;
     for (let load = 0; load < LOADS; load++) {
       await phone.goto('/rank/overwatch/tank', RANKED);
       let picture = await page.screenshot();
       let reading = findStripInPicture(picture, ITEM_NUMBERS);
-      for (let attempt = 0; attempt < 20 && !reading.ok; attempt++) {
+      const first = reading.ok ? 'ok' : reading.code;
+      const until = Date.now() + 10_000;
+      let attempts = 1;
+      while (!reading.ok && Date.now() < until) {
         await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
         picture = await page.screenshot();
         reading = findStripInPicture(picture, ITEM_NUMBERS);
+        attempts++;
       }
       const facts = await page.evaluate(() => {
         const rows = document.querySelector('[role="group"][aria-label="Rows"]')?.getBoundingClientRect();
@@ -54,7 +58,7 @@ test.describe('zz strip evidence', () => {
           }),
         };
       });
-      const tag = `STRIP-${testInfo.project.name}-${load}-${reading.ok ? 'ok' : reading.code}`;
+      const tag = `STRIP-${testInfo.project.name}-${load}-${reading.ok ? 'ok' : reading.code}-first-${first}-attempts-${attempts}`;
       console.log(`${tag} facts ${JSON.stringify(facts)}`);
       if (reading.ok && goodShown) continue;
       if (reading.ok) goodShown = true;
