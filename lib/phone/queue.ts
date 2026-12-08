@@ -8,3 +8,8 @@ export function skippedLast(queue: readonly string[], skipped: readonly string[]
 export function withSkip(skipped: readonly string[], id: string): string[] {
   return [...skipped.filter(other => other !== id), id];
 }
+
+export function withFirst(queue: readonly string[], first: string | null): string[] {
+  if (first === null || !queue.includes(first)) return [...queue];
+  return [first, ...queue.filter(id => id !== first)];
+}

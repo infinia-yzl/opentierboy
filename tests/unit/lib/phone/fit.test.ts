@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {PHONE_TILES, callScale, finishedFit, listHeight, rankingFit, rowHeight, shownCount, tilesPerLine} from '@/lib/phone/fit';
+import {PHONE_TILES, callScale, finishedFit, listHeight, openRowFit, rankingFit, rowHeight, shownCount, tilesPerLine} from '@/lib/phone/fit';
 
 const WIDTH = 390;
 
@@ -58,5 +58,22 @@ describe('rankingFit', () => {
 describe('callScale', () => {
   it.each([[0, 112], [0.5, 196], [1, 280], [1, 400]])('returns the scale %s when the spare room is %i px', (scale, spare) => {
     expect(callScale(spare)).toBe(scale);
+  });
+});
+
+describe('openRowFit', () => {
+  it('returns 52 px tiles with room for every item when 12 items fit in two lines', () => {
+    expect(openRowFit(12, WIDTH, 300)).toMatchObject({size: 52, lineCap: Infinity, height: 119, scroll: false});
+  });
+
+  it('returns smaller tiles when 40 items do not fit at 52 px', () => {
+    const fit = openRowFit(40, WIDTH, 300);
+    expect(fit.size).toBeLessThan(52);
+    expect(fit.height).toBeLessThanOrEqual(300);
+    expect(fit.scroll).toBe(false);
+  });
+
+  it('returns 32 px tiles that scroll within the room when 200 items do not fit at 32 px', () => {
+    expect(openRowFit(200, WIDTH, 300)).toMatchObject({size: PHONE_TILES.smallest, height: 300, scroll: true});
   });
 });

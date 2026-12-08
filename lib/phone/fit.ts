@@ -61,3 +61,15 @@ export function shownCount(count: number, fit: PhoneFit): number {
 export function callScale(spare: number): number {
   return Math.min(1, Math.max(0, (spare - PHONE_TILES.callRoom) / 168));
 }
+
+export const COLLAPSED_ROW = 37;
+
+export function openRowFit(count: number, width: number, room: number): PhoneFit & {scroll: boolean} {
+  for (let size = PHONE_TILES.largest; size >= PHONE_TILES.smallest; size--) {
+    const perLine = tilesPerLine(width, size);
+    const height = rowHeight(Math.max(1, Math.ceil(count / perLine)), size);
+    if (height <= room) return {size, lineCap: Infinity, perLine, height, call: false, scroll: false};
+  }
+  const size = PHONE_TILES.smallest;
+  return {size, lineCap: Infinity, perLine: tilesPerLine(width, size), height: Math.max(rowHeight(1, size), room), call: false, scroll: true};
+}

@@ -64,10 +64,6 @@ export class PhoneEditor {
     return this.rows.getByRole('button', {name, exact: true});
   }
 
-  async tapRowTile(name: string) {
-    await changeAndWaitForLink(this.page, () => this.rowTile(name).click());
-  }
-
   async touchDragTo(name: string, row: string, tile: Locator = this.dragTile(name)) {
     const from = await centerOf(tile);
     const to = await centerOf(this.placeButton(row));
@@ -89,24 +85,56 @@ export class PhoneEditor {
     return this.page.getByRole('button', {name: 'Undo', exact: true});
   }
 
-  get seeAllButton(): Locator {
-    return this.page.getByRole('button', {name: /see all \d+ items$/i}).first();
+  async rowNames(row: string): Promise<string[]> {
+    const names = await this.rowGroup(row).getByRole('button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label') ?? ''));
+    return names.filter(name => !name.startsWith('Place ') && !name.startsWith('+') && !name.startsWith('Show less'));
   }
 
-  get sheet(): Locator {
-    return this.page.getByRole('dialog');
+  openRowButton(row: string): Locator {
+    return this.rows.getByRole('button', {name: new RegExp(`^\\+\\d+ more, show every item in ${row}$`)});
   }
 
-  sheetItem(name: string): Locator {
-    return this.sheet.getByRole('button', {name, exact: true});
+  showLessButton(row: string): Locator {
+    return this.rows.getByRole('button', {name: `Show less of ${row}`, exact: true});
   }
 
-  sheetRowTarget(row: string): Locator {
-    return this.sheet.getByRole('button', {name: `Move to ${row}`, exact: true});
+  get tileToolbar(): Locator {
+    return this.page.getByRole('toolbar');
   }
 
-  async sheetRowNames(row: string): Promise<(string | null)[]> {
-    return this.sheet.getByRole('list', {name: `Items in ${row}`, exact: true}).getByRole('button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label')));
+  toolbarButton(name: string): Locator {
+    return this.tileToolbar.getByRole('button', {name, exact: true});
+  }
+
+  selectionNotice(name: string): Locator {
+    return this.page.getByRole('group', {name: `${name} is selected`, exact: true});
+  }
+
+  get showAllUpNext(): Locator {
+    return this.page.getByRole('button', {name: 'Show all of Up next', exact: true});
+  }
+
+  get upNextList(): Locator {
+    return this.page.getByRole('group', {name: /^Up next, \d+ items?$/});
+  }
+
+  async upNextNames(): Promise<string[]> {
+    const names = await this.upNextList.getByRole('button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label') ?? ''));
+    return names.map(name => name.replace(/, drag to a row$/, ''));
+  }
+
+  upNextTile(name: string): Locator {
+    return this.upNextList.getByLabel(`${name}, drag to a row`, {exact: true});
+  }
+
+  get editRowsPanel(): Locator {
+    return this.page.getByRole('dialog', {name: 'Edit rows', exact: true});
+  }
+
+  async openEditRows() {
+    await this.moreButton.click();
+    await this.page.getByRole('menuitem', {name: 'Edit rows', exact: true}).click();
+    await expect(this.editRowsPanel).toBeVisible();
   }
 
   get shareButton(): Locator {
@@ -161,39 +189,27 @@ export class PhoneEditor {
   }
 
   rowOf(row: string): Locator {
-    return this.placeButton(row).or(this.rowGroup(row));
-  }
-
-  deleteButton(name: string): Locator {
-    return this.sheet.getByRole('button', {name: `Delete ${name}`, exact: true});
-  }
-
-  get sheetUndo(): Locator {
-    return this.sheet.getByRole('button', {name: 'Undo', exact: true});
-  }
-
-  get editRowsButton(): Locator {
-    return this.sheet.getByRole('button', {name: 'Edit rows', exact: true});
-  }
-
-  get doneButton(): Locator {
-    return this.sheet.getByRole('button', {name: 'Done', exact: true});
+    return this.rowGroup(row);
   }
 
   rowNameBox(row: string): Locator {
-    return this.sheet.getByRole('textbox', {name: `Name of ${row}`, exact: true});
+    return this.editRowsPanel.getByRole('textbox', {name: `Name of ${row}`, exact: true});
   }
 
   editRowButton(action: 'Move' | 'Remove', row: string, direction?: 'up' | 'down'): Locator {
-    return this.sheet.getByRole('button', {name: direction ? `${action} ${row} ${direction}` : `${action} ${row}`, exact: true});
+    return this.editRowsPanel.getByRole('button', {name: direction ? `${action} ${row} ${direction}` : `${action} ${row}`, exact: true});
   }
 
   get addRowButton(): Locator {
-    return this.sheet.getByRole('button', {name: 'Add row', exact: true});
+    return this.editRowsPanel.getByRole('button', {name: 'Add row', exact: true});
+  }
+
+  get editRowsDone(): Locator {
+    return this.editRowsPanel.getByRole('button', {name: 'Done', exact: true});
   }
 
   async editRowNames(): Promise<string[]> {
-    return this.sheet.getByRole('listitem').evaluateAll(items => items.map(item => item.getAttribute('aria-label') ?? ''));
+    return this.editRowsPanel.getByRole('listitem').evaluateAll(items => items.map(item => item.getAttribute('aria-label') ?? ''));
   }
 
   async stripFoundOnPage(): Promise<PictureReading> {

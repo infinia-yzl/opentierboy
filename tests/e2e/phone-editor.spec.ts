@@ -7,6 +7,7 @@ const TANKS = '/rank/overwatch/tank';
 const FINALS = '/rank/reachthefinals/all';
 const RANKING = rankingState('image-overwatch', {S: ['Winston'], A: ['D.Va'], '': ['Mauga', 'Zarya', 'Sigma']}, 'Tanks');
 const RANKED = rankingState('image-overwatch', {S: ['Winston', 'Mauga'], A: ['D.Va'], C: ['Zarya']}, 'Tanks');
+const FULL_ROW = rankingState('image-overwatch', {S: ['Winston', 'Mauga', 'D.Va', 'Sigma', 'Orisa', 'Roadhog', 'Reinhardt', 'Ramattra'], '': ['Zarya', 'Hazard']}, 'Tanks');
 const FINALS_ITEMS = templateItemLabels('image-reachthefinals');
 const ROW_NAMES = ['S', 'A', 'B', 'C', 'F'] as const;
 const LONG_RANKED = rankingState('image-reachthefinals', Object.fromEntries(ROW_NAMES.map((row, index) => [row, FINALS_ITEMS.filter((_, at) => at % 5 === index)])), 'All of it');
@@ -44,18 +45,19 @@ test.describe('phone editor', () => {
     await phone.placeIn('S');
 
     await expect(phone.upNext.getByText('Zarya', {exact: true})).toBeVisible();
-    await phone.seeAllButton.click();
-    await expect.poll(() => phone.sheetRowNames('S')).toEqual(['Winston', 'Mauga']);
+    await expect.poll(() => phone.rowNames('S')).toEqual(['Winston', 'Mauga']);
   });
 
-  test('renders Zarya up next and Mauga in row S when the user taps Winston in row S', {tag: '@mobile'}, async () => {
+  test('renders the tile buttons for Winston with no new link when the user taps Winston in row S', {tag: '@mobile'}, async ({page}) => {
     await phone.goto(TANKS, RANKING);
+    const before = page.url();
 
-    await phone.tapRowTile('Winston');
+    await phone.rowTile('Winston').click();
 
-    await expect(phone.upNext.getByText('Zarya', {exact: true})).toBeVisible();
-    await phone.seeAllButton.click();
-    await expect.poll(() => phone.sheetRowNames('S')).toEqual(['Winston', 'Mauga']);
+    await expect(phone.tileToolbar).toHaveAccessibleName('Winston, in S, 1 of 1');
+    await expect(phone.selectionNotice('Winston')).toBeVisible();
+    await expect.poll(() => phone.rowNames('S')).toEqual(['Winston']);
+    expect(page.url()).toBe(before);
   });
 
   test('renders Winston in row A and Mauga still up next when the user drags Winston from row S to row A', {tag: '@mobile'}, async ({browserName}) => {
@@ -65,9 +67,8 @@ test.describe('phone editor', () => {
     await phone.touchDragTo('Winston', 'A', phone.rowTile('Winston'));
 
     await expect(phone.upNext.getByText('Mauga', {exact: true})).toBeVisible();
-    await phone.seeAllButton.click();
-    await expect.poll(() => phone.sheetRowNames('A')).toEqual(['D.Va', 'Winston']);
-    await expect.poll(() => phone.sheetRowNames('S')).toEqual([]);
+    await expect.poll(() => phone.rowNames('A')).toEqual(['D.Va', 'Winston']);
+    await expect.poll(() => phone.rowNames('S')).toEqual([]);
   });
 
   test('renders Mauga in row S when the user drags Mauga from Up next to row S with no pause first', {tag: '@mobile'}, async ({browserName}) => {
@@ -77,8 +78,7 @@ test.describe('phone editor', () => {
     await phone.touchDragTo('Mauga', 'S');
 
     await expect(phone.dragTile('Zarya')).toBeVisible();
-    await phone.seeAllButton.click();
-    await expect.poll(() => phone.sheetRowNames('S')).toEqual(['Winston', 'Mauga']);
+    await expect.poll(() => phone.rowNames('S')).toEqual(['Winston', 'Mauga']);
   });
 
   test('renders Sigma in row A when the user drags Sigma from the queue to row A', {tag: '@mobile'}, async ({browserName}) => {
@@ -87,8 +87,7 @@ test.describe('phone editor', () => {
 
     await phone.touchDragTo('Sigma', 'A');
 
-    await phone.seeAllButton.click();
-    await expect.poll(() => phone.sheetRowNames('A')).toEqual(['D.Va', 'Sigma']);
+    await expect.poll(() => phone.rowNames('A')).toEqual(['D.Va', 'Sigma']);
   });
 
   test('renders Zarya up next and writes no new link when the user taps Skip', {tag: '@mobile'}, async ({page}) => {
@@ -111,15 +110,31 @@ test.describe('phone editor', () => {
     await expect(phone.upNext.getByText('Mauga', {exact: true})).toBeVisible();
   });
 
-  test('renders Sigma in row A when the user taps Sigma and then row A in the sheet', {tag: '@mobile'}, async () => {
-    await phone.goto(TANKS, RANKING);
-    await phone.seeAllButton.click();
+  test('renders Winston after Mauga and then first in row A when the user taps Winston, Move right and Move to the row below', {tag: '@mobile'}, async () => {
+    await phone.goto(TANKS, RANKED);
+    await phone.rowTile('Winston').click();
 
-    await phone.sheetItem('Sigma').click();
-    await expect(phone.sheet.getByRole('status')).toHaveText(/Tap a row to move Sigma\./);
-    await phone.sheetRowTarget('A').click();
+    await phone.changeLink(() => phone.toolbarButton('Move Winston right').click());
+    await expect.poll(() => phone.rowNames('S')).toEqual(['Mauga', 'Winston']);
+    await expect(phone.toolbarButton('Move Winston right')).toBeDisabled();
+    await phone.changeLink(() => phone.toolbarButton('Move Winston to the row below').click());
 
-    await expect.poll(() => phone.sheetRowNames('A')).toEqual(['D.Va', 'Sigma']);
+    await expect.poll(() => phone.rowNames('A')).toEqual(['Winston', 'D.Va']);
+    await expect(phone.tileToolbar).toHaveAccessibleName('Winston, in A, 1 of 2');
+    await phone.selectionNotice('Winston').getByRole('button', {name: 'Done', exact: true}).click();
+    await expect(phone.tileToolbar).toHaveCount(0);
+  });
+
+  test('renders every item of row S and slim rows for the rest when the user taps +3 in a row with eight items', {tag: '@mobile'}, async () => {
+    await phone.goto(TANKS, FULL_ROW);
+    await expect.poll(() => phone.rowNames('S')).toHaveLength(5);
+
+    await phone.openRowButton('S').click();
+
+    await expect.poll(() => phone.rowNames('S')).toEqual(['Winston', 'Mauga', 'D.Va', 'Sigma', 'Orisa', 'Roadhog', 'Reinhardt', 'Ramattra']);
+    await expect(phone.rowOf('A')).toHaveText(/0 items/);
+    await phone.showLessButton('S').click();
+    await expect(phone.openRowButton('S')).toBeVisible();
   });
 
   test('renders a note and then no note when the user turns the pen on, draws on row S and taps Remove last note', {tag: '@mobile'}, async () => {
@@ -138,23 +153,34 @@ test.describe('phone editor', () => {
     await expect(phone.removeLastNoteButton).toBeDisabled();
   });
 
-  test('renders Sigma out of the sheet and then back in Unranked when the user deletes Sigma and taps Undo', {tag: '@mobile'}, async () => {
+  test('renders Mauga out of row S and then back when the user deletes Mauga with the tile buttons and taps Undo', {tag: '@mobile'}, async () => {
+    await phone.goto(TANKS, RANKED);
+    await phone.rowTile('Mauga').click();
+
+    await phone.changeLink(() => phone.toolbarButton('Delete Mauga').click());
+
+    await expect.poll(() => phone.rowNames('S')).toEqual(['Winston']);
+    await expect(phone.tileToolbar).toHaveCount(0);
+    await phone.undoButton.click();
+    await expect.poll(() => phone.rowNames('S')).toEqual(['Winston', 'Mauga']);
+  });
+
+  test('renders Sigma up next when the user opens all of Up next, taps Sigma and taps Rank it next', {tag: '@mobile'}, async ({page}) => {
     await phone.goto(TANKS, RANKING);
-    await phone.seeAllButton.click();
-    await phone.sheetItem('Sigma').click();
+    const before = page.url();
 
-    await phone.changeLink(() => phone.deleteButton('Sigma').click());
+    await phone.showAllUpNext.click();
+    await expect.poll(() => phone.upNextNames()).toEqual(['Mauga', 'Zarya', 'Sigma']);
+    await phone.upNextTile('Sigma').click();
+    await phone.page.getByRole('button', {name: 'Rank it next', exact: true}).click();
 
-    await expect(phone.sheetItem('Sigma')).toHaveCount(0);
-    await expect(phone.sheet.getByRole('status')).toHaveText('Sigma was deleted.Undo');
-    await phone.changeLink(() => phone.sheetUndo.click());
-    await expect.poll(() => phone.sheetRowNames('Unranked')).toContain('Sigma');
+    await expect(phone.upNext.getByText('Sigma', {exact: true})).toBeVisible();
+    expect(page.url()).toBe(before);
   });
 
   test('renders the new row names and order when the user renames row A, moves it up and removes row F in Edit rows', {tag: '@mobile'}, async () => {
     await phone.goto(TANKS, RANKING);
-    await phone.seeAllButton.click();
-    await phone.editRowsButton.click();
+    await phone.openEditRows();
 
     await phone.rowNameBox('A').fill('Great');
     await phone.changeLink(() => phone.rowNameBox('A').press('Enter'));
@@ -164,8 +190,8 @@ test.describe('phone editor', () => {
     await expect.poll(() => phone.editRowNames()).toEqual(['Great', 'S', 'B', 'C']);
     await phone.changeLink(() => phone.addRowButton.click());
     await expect.poll(() => phone.editRowNames()).toHaveLength(5);
-    await phone.doneButton.click();
-    await expect(phone.editRowsButton).toBeVisible();
+    await phone.editRowsDone.click();
+    await expect(phone.editRowsPanel).toHaveCount(0);
   });
 
   test('renders the notice "Images from other sites" with Load when the page opens a list with an image from an unknown site', {tag: '@mobile'}, async () => {
@@ -187,8 +213,10 @@ test.describe('phone editor', () => {
   for (const [what, open] of [
     ['a list being ranked', (p: PhoneEditor) => p.goto(TANKS, RANKING)],
     ['a ranked list', (p: PhoneEditor) => p.goto(TANKS, RANKED)],
-    ['the See all sheet', async (p: PhoneEditor) => { await p.goto(TANKS, RANKING); await p.seeAllButton.click(); await expect(p.sheet).toBeVisible(); }],
-    ['Edit rows', async (p: PhoneEditor) => { await p.goto(TANKS, RANKING); await p.seeAllButton.click(); await p.editRowsButton.click(); }],
+    ['a selected tile', async (p: PhoneEditor) => { await p.goto(TANKS, RANKED); await p.rowTile('Winston').click(); await expect(p.tileToolbar).toBeVisible(); }],
+    ['an open row', async (p: PhoneEditor) => { await p.goto(TANKS, FULL_ROW); await p.openRowButton('S').click(); await expect(p.showLessButton('S')).toBeVisible(); }],
+    ['all of Up next', async (p: PhoneEditor) => { await p.goto(TANKS, RANKING); await p.showAllUpNext.click(); await expect(p.upNextList).toBeVisible(); }],
+    ['Edit rows', async (p: PhoneEditor) => { await p.goto(TANKS, RANKING); await p.openEditRows(); }],
     ['the pen', async (p: PhoneEditor) => { await p.goto(TANKS, RANKING); await p.penButton.click(); await expect(p.penControls).toBeVisible(); }],
   ] as const) {
     test(`renders no WCAG 2.1 A or AA violation when the phone editor opens ${what}`, {tag: '@mobile'}, async () => {
