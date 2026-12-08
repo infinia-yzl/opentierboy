@@ -93,6 +93,17 @@ test.describe('zen', () => {
   });
 
   test.describe('entering and leaving', () => {
+    test('renders the same tile pictures when the user turns Zen on and then off', async ({tierList}) => {
+      await tierList.goto(TANKS);
+      await tierList.markItemPicture('Mauga');
+
+      await tierList.zen.setZenMode(true);
+      expect(await tierList.itemPictureStillMarked('Mauga')).toBe(true);
+      await tierList.zen.setZenMode(false);
+
+      expect(await tierList.itemPictureStillMarked('Mauga')).toBe(true);
+    });
+
     test('renders the Zen bar, the title and the wordmark, and no site header or editor tools, when the user turns on Zen', {tag: '@mobile'}, async ({
       tierList, page,
     }) => {

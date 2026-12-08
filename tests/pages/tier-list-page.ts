@@ -348,6 +348,14 @@ export class TierListPage {
     return this.main.getByRole('button', {name, exact: true});
   }
 
+  async markItemPicture(name: string) {
+    await this.item(name).getByRole('img').evaluate((picture) => { (picture as HTMLElement & {marked?: boolean}).marked = true; });
+  }
+
+  async itemPictureStillMarked(name: string): Promise<boolean> {
+    return this.item(name).getByRole('img').evaluate((picture) => (picture as HTMLElement & {marked?: boolean}).marked === true);
+  }
+
   itemIn(tier: string | Locator, name: string): Locator {
     const row = typeof tier === 'string' ? this.tier(tier) : tier;
     return row.getByRole('button', {name, exact: true});
