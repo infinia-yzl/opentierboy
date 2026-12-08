@@ -102,6 +102,18 @@ export class PhoneEditor {
     return this.page.getByRole('toolbar');
   }
 
+  async markTile(name: string) {
+    await this.rowTile(name).evaluate((tile) => { (tile as HTMLElement & {marked?: boolean}).marked = true; });
+  }
+
+  async tileStillMarked(name: string): Promise<boolean> {
+    return this.rowTile(name).evaluate((tile) => (tile as HTMLElement & {marked?: boolean}).marked === true);
+  }
+
+  async toolbarButtonNames(): Promise<string[]> {
+    return this.tileToolbar.getByRole('button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label') ?? ''));
+  }
+
   toolbarButton(name: string): Locator {
     return this.tileToolbar.getByRole('button', {name, exact: true});
   }

@@ -110,6 +110,29 @@ test.describe('phone editor', () => {
     await expect(phone.upNext.getByText('Mauga', {exact: true})).toBeVisible();
   });
 
+  test('renders the same tile elements in every row when the user taps Winston in row S of a list being ranked', {tag: '@mobile'}, async () => {
+    await phone.goto(TANKS, RANKING);
+    await phone.markTile('Winston');
+    await phone.markTile('D.Va');
+
+    await phone.rowTile('Winston').click();
+
+    await expect(phone.tileToolbar).toBeVisible();
+    expect(await phone.tileStillMarked('Winston')).toBe(true);
+    expect(await phone.tileStillMarked('D.Va')).toBe(true);
+  });
+
+  test('renders More actions first, Done last and no Delete button in the tile buttons when the user taps Winston', {tag: '@mobile'}, async () => {
+    await phone.goto(TANKS, RANKED);
+
+    await phone.rowTile('Winston').click();
+
+    const names = await phone.toolbarButtonNames();
+    expect(names[0]).toBe('More actions for Winston');
+    expect(names.at(-1)).toBe('Done');
+    expect(names).not.toContain('Delete Winston');
+  });
+
   test('renders Winston after Mauga and then first in row A when the user taps Winston, Move right and Move to the row below', {tag: '@mobile'}, async () => {
     await phone.goto(TANKS, RANKED);
     await phone.rowTile('Winston').click();
@@ -153,11 +176,12 @@ test.describe('phone editor', () => {
     await expect(phone.removeLastNoteButton).toBeDisabled();
   });
 
-  test('renders Mauga out of row S and then back when the user deletes Mauga with the tile buttons and taps Undo', {tag: '@mobile'}, async () => {
+  test('renders Mauga out of row S and then back when the user deletes Mauga from More actions and taps Undo', {tag: '@mobile'}, async () => {
     await phone.goto(TANKS, RANKED);
     await phone.rowTile('Mauga').click();
 
-    await phone.changeLink(() => phone.toolbarButton('Delete Mauga').click());
+    await phone.toolbarButton('More actions for Mauga').click();
+    await phone.changeLink(() => phone.page.getByRole('menuitem', {name: 'Delete Mauga', exact: true}).click());
 
     await expect.poll(() => phone.rowNames('S')).toEqual(['Winston']);
     await expect(phone.tileToolbar).toHaveCount(0);

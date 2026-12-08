@@ -281,16 +281,13 @@ function PhoneRow({tier, index, count, fit, hero, ranking, mode, selected, onPla
   );
   const className = cn('relative flex w-full shrink-0 items-stretch border-b border-black/10 text-left text-[#0c1143] dark:border-white/10 dark:text-white', isDropTarget && 'ring-[3px] ring-inset ring-ring');
   const rowStyle = {...style, minHeight: collapsed ? COLLAPSED_ROW - 1 : fit.size <= 40 ? 45 : 65};
-  if (ranking && hero && selected === null) {
-    return (
-      <div ref={ref} role="group" data-tier-row="" aria-label={`${name}, ${itemCount}`} onClick={() => onPlace(index)} className={className} style={rowStyle}>
-        <button type="button" aria-label={`Place ${itemName(hero)} in ${name}`} className="absolute inset-0 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring"/>
-        {body}
-      </div>
-    );
-  }
+  const placing = ranking && hero !== undefined && selected === null;
+  const onClick = placing ? () => onPlace(index) : selected === null ? undefined : onClearSelection;
   return (
-    <div ref={ref} role="group" data-tier-row="" aria-label={`${name}, ${itemCount}`} onClick={selected === null ? undefined : onClearSelection} className={className} style={rowStyle}>
+    <div ref={ref} role="group" data-tier-row="" aria-label={`${name}, ${itemCount}`} onClick={onClick} className={className} style={rowStyle}>
+      {placing ? (
+        <button type="button" aria-label={`Place ${itemName(hero)} in ${name}`} className="absolute inset-0 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring"/>
+      ) : null}
       {body}
     </div>
   );
@@ -427,6 +424,24 @@ function useElementRect(element: Element | null, key: unknown): DOMRect | null {
 
 const POPOVER_EDGE = 8;
 
+function MoreActions({name, onDelete, className}: {name: string; onDelete: () => void; className: string}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={`More actions for ${name}`} className={className}>
+          <DotsHorizontalIcon aria-hidden="true" className="h-5 w-5"/>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="z-[60]">
+        <DropdownMenuItem onSelect={onDelete} className="gap-2 text-destructive focus:text-destructive">
+          <TrashIcon aria-hidden="true" className="h-4 w-4"/>
+          Delete {name}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function SelectionPopover({item, place, moves, onMove, onDelete, onDone, tiers}: {
   item: Item;
   place: string;
@@ -453,14 +468,13 @@ function SelectionPopover({item, place, moves, onMove, onDelete, onDone, tiers}:
   return (
     <div ref={own} role="toolbar" aria-label={`${name}, ${place}`} className="fixed z-[46] flex items-center gap-0.5 rounded-xl bg-background p-1 shadow-[0_0_0_1px_var(--color-border),0_12px_28px_-8px_rgba(0,0,0,0.45)]" style={{left, top: tileRect.bottom + 10}}>
       <span aria-hidden="true" className="absolute -top-[7px] size-3.5 rotate-45 bg-background shadow-[-1px_-1px_0_0_var(--color-border)]" style={{left: centre - left - 7}}/>
+      <MoreActions name={name} onDelete={onDelete} className={button}/>
+      <span aria-hidden="true" className="mx-0.5 h-7 w-px bg-border"/>
       {move(moves.left, `Move ${name} left`, <ChevronLeftIcon aria-hidden="true" className="h-5 w-5"/>)}
       {move(moves.right, `Move ${name} right`, <ChevronRightIcon aria-hidden="true" className="h-5 w-5"/>)}
       {move(moves.up, `Move ${name} to the row above`, <ChevronUpIcon aria-hidden="true" className="h-5 w-5"/>)}
       {move(moves.down, `Move ${name} to the row below`, <ChevronDownIcon aria-hidden="true" className="h-5 w-5"/>)}
       <span aria-hidden="true" className="mx-0.5 h-7 w-px bg-border"/>
-      <Button variant="ghost" size="icon" aria-label={`Delete ${name}`} onClick={onDelete} className={cn(button, 'text-destructive')}>
-        <TrashIcon aria-hidden="true" className="h-5 w-5"/>
-      </Button>
       <Button size="icon" aria-label="Done" onClick={onDone} className={button}>
         <CheckIcon aria-hidden="true" className="h-5 w-5"/>
       </Button>
@@ -588,11 +602,9 @@ function QueueSelectionBar({item, onRankNext, onDelete, onDone}: {item: Item; on
         <span className="grow"><strong className="text-foreground">{name}</strong> · in Up next</span>
       </div>
       <div className="flex items-center gap-1.5">
+        <MoreActions name={name} onDelete={onDelete} className="size-11 rounded-md border"/>
         <Button variant="outline" className="h-11 px-3.5" onClick={onRankNext}>Rank it next</Button>
         <span className="grow"/>
-        <Button variant="outline" size="icon" aria-label={`Delete ${name}`} onClick={onDelete} className="size-11 text-destructive">
-          <TrashIcon aria-hidden="true" className="h-4 w-4"/>
-        </Button>
         <Button size="icon" aria-label="Done" onClick={onDone} className="size-11">
           <CheckIcon aria-hidden="true" className="h-4 w-4"/>
         </Button>
