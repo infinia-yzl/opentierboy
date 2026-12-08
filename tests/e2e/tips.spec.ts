@@ -34,7 +34,7 @@ test.describe('tips', () => {
       await expect(tips.hideTipsButton()).toBeVisible();
     });
 
-    test('renders the touch wording of the first-drag tip when the page opens a template on a touch screen', {tag: '@mobile'}, async ({tierList, isMobile}) => {
+    test('renders the touch wording of the first-drag tip when the page opens a template on a touch screen', async ({tierList, isMobile}) => {
       test.skip(!isMobile, 'The touch wording shows on touch screens.');
       const tips = new Tips(tierList.page);
       await tierList.goto(TANKS);
@@ -157,7 +157,7 @@ test.describe('tips', () => {
   });
 
   test.describe('shared list', () => {
-    test('renders the shared-list tip under the title when the page opens a shared link', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the shared-list tip under the title when the page opens a shared link', async ({tierList}) => {
       const tips = new Tips(tierList.page);
       await tierList.goto(TANKS, SHARED);
 

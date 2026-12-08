@@ -18,6 +18,11 @@ For contributors and agents: two ways to keep lists on this device, the snapshot
 - **The toast** after each action says what happened: "Image copied" (or "Image shared") and
   "Image saved" with a thumbnail of the image and its size, its ratio and its pixel size as small
   tags; "Link copied". Each toast has the button "More options", which opens the menu.
+- **Unranked in the image:** the image shows the ranked rows. When nothing is ranked and
+  Unranked has items, as in a template to rank, it shows Unranked as a last row too. When both
+  have items, the toast of a copied or shared image has the main button "Include unranked
+  (+N)" before "More options", and the "Fit to list" tag reads "all rows". The button draws the
+  image again with Unranked and copies or shares it again, in place of the first one.
 - **Save image** saves the image as a PNG file with the list inside: the link Share hands out,
   the editor page, and the device images the list uses, all as they were when the image was
   drawn. Each device image is drawn again at most 512 pixels on its longest side (256 when all

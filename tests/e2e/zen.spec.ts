@@ -18,7 +18,7 @@ const ALL_RANKED_ROWS = ['S', 'A', 'B', 'C', 'F'];
 const RANKED_ROWS = ALL_RANKED_ROWS.slice(0, TRAY.length);
 
 test.describe('zen', () => {
-  test('renders no button "Add row", "Row options", "Add images" or "Share" when the user turns on Zen', {tag: '@mobile'}, async ({
+  test('renders no button "Add row", "Row options", "Add images" or "Share" when the user turns on Zen', async ({
     tierList,
   }) => {
     await tierList.goto(TANKS);
@@ -93,7 +93,7 @@ test.describe('zen', () => {
   });
 
   test.describe('entering and leaving', () => {
-    test('renders the Zen bar, the title and the wordmark, and no site header or editor tools, when the user turns on Zen', {tag: '@mobile'}, async ({
+    test('renders the Zen bar, the title and the wordmark, and no site header or editor tools, when the user turns on Zen', async ({
       tierList, page,
     }) => {
       await tierList.goto(TANKS);
@@ -112,7 +112,7 @@ test.describe('zen', () => {
       await expect(tierList.zen.rankingOrderButton).toHaveAccessibleName('Ranking order: Pick freely');
     });
 
-    test('renders the site header and the editor tools, and no Zen bar, when the user clicks button "Exit Zen"', {tag: '@mobile'}, async ({
+    test('renders the site header and the editor tools, and no Zen bar, when the user clicks button "Exit Zen"', async ({
       tierList, page,
     }) => {
       await tierList.goto(TANKS);
@@ -188,7 +188,7 @@ test.describe('zen', () => {
       await expect(tierList.zen.zenBarButton('Back')).toBeEnabled();
     });
 
-    test('renders the step count 1 / 1 with buttons "Back" and "Forward" off when the page opens a link and the user turns on Zen', {tag: '@mobile'}, async ({
+    test('renders the step count 1 / 1 with buttons "Back" and "Forward" off when the page opens a link and the user turns on Zen', async ({
       tierList,
     }) => {
       await tierList.goto(TANKS, TRAY_STATE);
@@ -200,7 +200,7 @@ test.describe('zen', () => {
       await expect(tierList.zen.zenBarButton('Forward')).toBeDisabled();
     });
 
-    test('renders the Zen bar above the title at the top centre, overlapping no title, row or item, when the user turns on Zen', {tag: '@mobile'}, async ({
+    test('renders the Zen bar above the title at the top centre, overlapping no title, row or item, when the user turns on Zen', async ({
       tierList,
     }) => {
       await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], '': ['Winston', 'Sigma']}, LONG_TITLE));
@@ -227,7 +227,7 @@ test.describe('zen', () => {
   });
 
   test.describe('ranking order', () => {
-    test('renders "· 4 left" beside heading "Unranked" when the user turns on Zen', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders "· 4 left" beside heading "Unranked" when the user turns on Zen', async ({tierList}) => {
       await tierList.goto(TANKS, TRAY_STATE);
       await expect(tierList.unranked.getByText('4 left')).toHaveCount(0);
 
@@ -238,7 +238,7 @@ test.describe('zen', () => {
       await expect(tierList.itemsIn(tierList.unranked)).toHaveText(TRAY);
     });
 
-    test('renders the first Unranked item up next and the others in the queue in tray order when the user chooses In order', {tag: '@mobile'}, async ({
+    test('renders the first Unranked item up next and the others in the queue in tray order when the user chooses In order', async ({
       tierList,
     }) => {
       await tierList.goto(TANKS, TRAY_STATE);

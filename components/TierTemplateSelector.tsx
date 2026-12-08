@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import {Button} from "@/components/ui/button";
-import {GearIcon, MinusIcon, PlusIcon} from "@radix-ui/react-icons";
+import {ChevronDownIcon, GearIcon, MinusIcon, PlusIcon} from "@radix-ui/react-icons";
 import {useTierContext} from '@/contexts/TierContext';
 import {LabelPosition, TierTemplate, tierTemplates} from "@/models/Tier";
 import {canAddTier, canRemoveTier} from "@/lib/dnd/moves";
@@ -22,7 +22,7 @@ import {tierLabel} from "@/lib/dnd/labels";
 import {useTileSizeChoice} from "@/components/useAppearance";
 import type {TileSizeChoice} from "@/lib/appearance";
 
-const TierTemplateSelector: React.FC = () => {
+const TierTemplateSelector: React.FC<{label?: string}> = ({label}) => {
   const {
     tiers,
     labelPosition,
@@ -63,10 +63,17 @@ const TierTemplateSelector: React.FC = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" title="Row options">
-          <GearIcon className="h-4 w-4"/>
-          <span className="sr-only">Row options</span>
-        </Button>
+        {label ? (
+          <Button variant="outline" className="h-11 flex-1 gap-1.5">
+            {label}
+            <ChevronDownIcon aria-hidden="true" className="h-3.5 w-3.5"/>
+          </Button>
+        ) : (
+          <Button variant="outline" size="icon" title="Row options">
+            <GearIcon className="h-4 w-4"/>
+            <span className="sr-only">Row options</span>
+          </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56">
         <DropdownMenuLabel>Number of Rows</DropdownMenuLabel>

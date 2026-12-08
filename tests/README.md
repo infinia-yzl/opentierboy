@@ -101,6 +101,7 @@ tests/
   | `device-images` | uploaded and pasted pictures kept in this browser |
   | `appearance` | Mode, Game colours, Font, and the toasts in each mode |
   | `magic-border` | Magic Border: the strip around the rows in each look, read back from a screenshot; the reader of the app finds it in a screenshot of the whole page and in the Freeze Frame picture; the Off warning |
+  | `phone-editor` | the editor on a phone: Up next, Skip, Undo, open rows, the tile buttons, all of Up next, Edit rows, the finished list, long lists, the sideways layout, and the Magic Border bands read back from a screenshot |
   | `zen` | Zen mode |
   | `zen-layouts` | Zen's creator layouts: 16:9, 9:16 and the stream overlay (green key) |
 | `scribble` | Scribble, the pen of Zen: the toggle, the pen controls, notes and their anchors, the ink supply, ink in the address, history runs, ink that cannot be read |

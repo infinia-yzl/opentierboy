@@ -123,7 +123,7 @@ test.describe('editor items', () => {
       await expect(tierList.items.dropOverlay).toHaveCount(0);
     });
 
-    test('renders the drop area with Template, Upload and Link and no tile or hints when the page opens an empty list', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the drop area with Template, Upload and Link and no tile or hints when the page opens an empty list', async ({tierList}) => {
       await tierList.goto('/rank');
 
       await expect(tierList.items.emptyListDropArea).toBeVisible();
@@ -134,7 +134,7 @@ test.describe('editor items', () => {
       await expect(tierList.hints).toHaveCount(0);
     });
 
-    test('renders the tile and no drop area when the page opens a list with items', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the tile and no drop area when the page opens a list with items', async ({tierList}) => {
       await tierList.goto(TANKS);
 
       await expect(tierList.addImagesTile).toBeVisible();
@@ -160,14 +160,14 @@ test.describe('editor items', () => {
     test.describe('touch wording', () => {
       test.skip(({isMobile}) => !isMobile, 'The touch wording shows on touch screens.');
 
-      test('renders no "drop or paste" on the tile when the page opens a list with items', {tag: '@mobile'}, async ({tierList}) => {
+      test('renders no "drop or paste" on the tile when the page opens a list with items', async ({tierList}) => {
         await tierList.goto(TANKS);
 
         await expect(tierList.addImagesTile).toBeVisible();
         await expect(tierList.items.addImagesTileHint).toBeHidden();
       });
 
-      test('renders the heading "Add images here" with Template, Upload and Link when the page opens an empty list', {tag: '@mobile'}, async ({tierList}) => {
+      test('renders the heading "Add images here" with Template, Upload and Link when the page opens an empty list', async ({tierList}) => {
         await tierList.goto('/rank');
 
         await expect(tierList.items.emptyListDropArea).toHaveText('Add images here');
@@ -176,7 +176,7 @@ test.describe('editor items', () => {
         await expect(tierList.items.emptyListAction('Link')).toBeVisible();
       });
 
-      test('renders no hints "or drop" and "or paste" when the user opens the Add images menu', {tag: '@mobile'}, async ({tierList}) => {
+      test('renders no hints "or drop" and "or paste" when the user opens the Add images menu', async ({tierList}) => {
         await tierList.goto(TANKS);
 
         await tierList.items.openManageItemsMenu();

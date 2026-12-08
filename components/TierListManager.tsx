@@ -38,6 +38,8 @@ import {EditorTips} from "@/components/EditorTips";
 import {SavingToast} from "@/components/SavingToast";
 import {useIdlePreload} from "@/components/useIdlePreload";
 import {SECONDARY_MODULES} from "@/components/secondaryModules";
+import {usePhoneLayout} from "@/components/usePhoneLayout";
+import {PhoneEditor} from "@/components/PhoneEditor";
 
 interface TierListManagerProps {
   initialItemSet?: ItemSet;
@@ -48,14 +50,16 @@ interface TierListManagerProps {
 const TierListManager: React.FC<TierListManagerProps> = ({initialItemSet, title}) => (
   <TierListProvider initialItemSet={initialItemSet} pageTitle={title ?? ''}>
     <CustomImagesProvider>
-      <TierListEditor/>
-      <EditorTips/>
+      <TierListEditor setName={initialItemSet?.packageDisplayName}/>
+      <DesktopTips/>
       <SavingToast/>
     </CustomImagesProvider>
   </TierListProvider>
 );
 
-const TierListEditor: React.FC = () => {
+const DesktopTips: React.FC = () => usePhoneLayout() ? null : <EditorTips/>;
+
+const TierListEditor: React.FC<{setName?: string}> = ({setName}) => {
   const {title, setTitle, urlLength} = useTierContext();
   const opener = useOpenList();
   const {lists: pictureLists, announcer: pictureListAnnouncer} = usePictureLists(opener);
@@ -74,6 +78,23 @@ const TierListEditor: React.FC = () => {
   const pathname = usePathname();
   const inkLength = inkAddressLength(useScribble().shownInk);
   const addressLength = urlLength > 0 ? urlLength + inkLength : inkLength > 0 ? pathname.length + inkLength : 0;
+  const phone = usePhoneLayout();
+
+  if (phone) {
+    return (
+      <PictureListsProvider value={pictureLists}>
+      <AddImagesProvider onOpenFiles={openFiles} fallbackFocusRef={openFileButtonRef} onOpenNewList={opener.openNew}>
+        <PhoneEditor
+          layout={phone}
+          setName={setName}
+          notices={<><LinkImageNotice/><InkNotice/><UrlLengthWarning urlLength={addressLength}/></>}
+        />
+        {openListDialog}
+        {pictureListAnnouncer}
+      </AddImagesProvider>
+      </PictureListsProvider>
+    );
+  }
 
   return (
     <PictureListsProvider value={pictureLists}>

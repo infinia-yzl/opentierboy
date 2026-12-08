@@ -1,11 +1,11 @@
 import {describe, expect, it} from 'vitest';
-import {type StripList, type StripLook, STRIP_LOOKS, STRIP_MASK, codeShape, readStripInPicture, stripCellCount, writeStrip} from '@/lib/strip';
+import {type StripList, type StripLook, STRIP_LOOKS, STRIP_MASK, codeShape, readStripInPicture, stripBandCellCount, stripCellCount, writeStrip} from '@/lib/strip';
 import {crc16} from '@/lib/strip/crc16';
 import {lightMapOf} from '@/lib/strip/picture';
 import {FINDER_LIMITS, splitOf, stripCandidates} from '@/lib/strip/readPicture';
 import {addCheckBytes} from '@/lib/strip/reedSolomon';
 import {bandsOf, lineRhythms} from '@/lib/strip/rhythm';
-import {type DrawnPicture, blankPicture, blurred, drawStrip, fillBox} from '../../../support/strip-drawn';
+import {type DrawnPicture, blankPicture, blurred, drawBands, drawStrip, fillBox} from '../../../support/strip-drawn';
 import {seededRandom} from '../../support/random-states';
 
 const LIST: StripList = {
@@ -126,16 +126,19 @@ describe('readStripInPicture', () => {
     expect(readStripInPicture(picture)).toMatchObject({ok: true, look: 'screentone', list: {title: 'Large'}});
   });
 
-  it('returns no-strip when the picture has one colour, random pixels, or a strip with two sides', () => {
+  it('returns no-strip when the picture has one colour or random pixels', () => {
     expect(readStripInPicture(blankPicture(300, 200, 250))).toEqual({ok: false, code: 'no-strip'});
     const random = seededRandom(3);
     const noise = blankPicture(300, 200, 0);
     for (let at = 0; at < noise.data.length; at++) noise.data[at] = at % 4 === 3 ? 255 : random() * 255;
     expect(readStripInPicture(noise)).toEqual({ok: false, code: 'no-strip'});
+  });
+
+  it('returns damaged when a ring strip has lost its left and right sides', () => {
     const sides = drawn({look: 'starry'});
     fillBox(sides, 60, 62, 82, 302, 250);
     fillBox(sides, 574, 62, 600, 302, 250);
-    expect(readStripInPicture(sides)).toEqual({ok: false, code: 'no-strip'});
+    expect(readStripInPicture(sides)).toEqual({ok: false, code: 'damaged'});
   });
 
   it('returns picture-size when a side of the picture is 47 pixels', () => {
@@ -148,9 +151,9 @@ describe('readStripInPicture', () => {
     expect(readStripInPicture(drawn({look: 'starry', cells}))).toEqual({ok: false, code: 'damaged'});
   });
 
-  it('returns the version code with version 2 when the strip has a right checksum and the version bits 010', () => {
-    const cells = cellsOfData([0x40, 0, 0, 0], stripCellCount('screentone', WIDTH, HEIGHT));
-    expect(readStripInPicture(drawn({look: 'screentone', cells}))).toEqual({ok: false, code: 'version', version: 2});
+  it('returns the version code with version 3 when the strip has a right checksum and the version bits 011', () => {
+    const cells = cellsOfData([0x60, 0, 0, 0], stripCellCount('screentone', WIDTH, HEIGHT));
+    expect(readStripInPicture(drawn({look: 'screentone', cells}))).toEqual({ok: false, code: 'version', version: 3});
   });
 
   it('returns malformed when the strip has a right checksum and a byte after its last field', () => {
@@ -172,6 +175,26 @@ function writeStripCells(look: StripLook, width: number, height: number, title: 
 }
 
 describe('stripCandidates', () => {
+  it('returns the strip first when stronger patterns with other rhythms across and down lie inside it', () => {
+    const width = 968;
+    const height = 404;
+    const left = 70;
+    const top = 50;
+    const written = writeStrip({title: 'Tanks', rows: [{name: 'S', items: []}, {name: 'A', items: []}], unranked: []}, stripCellCount('speed', width, height));
+    const picture = blankPicture(width + 200, height + 200, 250);
+    drawStrip(picture, {look: 'speed', left, top, width, height, scale: 1, cells: written.ok ? written.cells : new Uint8Array()}, 20);
+    for (let band = 0; band < 6; band++) {
+      const y = top + 30 + band * 60;
+      for (let x = left + 120; x < left + width - 40; x += 23) fillBox(picture, x, y, x + 11, y + 30, 0);
+    }
+    for (let band = 0; band < 6; band++) {
+      const x = left + 140 + band * 140;
+      for (let y = top + 40; y < top + height - 30; y += 24) fillBox(picture, x, y, x + 30, y + 12, 0);
+    }
+    expect(stripCandidates(lightMapOf(picture))[0]).toMatchObject({left: expect.closeTo(left, -1), top: expect.closeTo(top, -1)});
+    expect(readStripInPicture(picture)).toMatchObject({ok: true, list: {title: 'Tanks'}});
+  });
+
   it('returns the box of the strip and the period of its marks when a picture has one screentone strip', () => {
     const map = lightMapOf(drawn({look: 'screentone'}));
     const candidates = stripCandidates(map);
@@ -253,4 +276,65 @@ describe('splitOf', () => {
     expect(splitOf([7, 7, 7]).clearness).toBe(0);
     expect(splitOf([])).toEqual({middle: 0, clearness: 0});
   });
+});
+
+interface BandScene {
+  readonly look: StripLook;
+  readonly lines: number;
+  readonly turned?: boolean;
+  readonly scale?: number;
+  readonly page?: number;
+  readonly ink?: number;
+}
+
+const BAND_LEFT = 30;
+const BAND_TOP = 60;
+
+function bandSize(): {width: number; height: number} {
+  return {width: 780, height: 660};
+}
+
+function drawnBands(scene: BandScene): DrawnPicture {
+  const scale = scene.scale ?? 1.5;
+  const {width, height} = bandSize();
+  const outer = height + 2 * scene.lines * 12;
+  const [pictureWidth, pictureHeight] = scene.turned ? [outer * scale + 2 * BAND_LEFT, width * scale + 2 * BAND_TOP] : [width * scale + 2 * BAND_LEFT, outer * scale + 2 * BAND_TOP];
+  const picture = blankPicture(Math.ceil(pictureWidth), Math.ceil(pictureHeight), scene.page ?? 250);
+  const written = writeStrip(LIST, stripBandCellCount(scene.look, width, scene.lines));
+  if (!written.ok) throw new Error(`The list was refused: ${written.code}`);
+  drawBands(picture, {look: scene.look, left: BAND_LEFT, top: BAND_TOP, width, height, lines: scene.lines, scale, turned: scene.turned, cells: written.cells}, scene.ink ?? 20);
+  return picture;
+}
+
+function expectInner(found: {left: number; top: number; right: number; bottom: number}, scene: BandScene): void {
+  const scale = scene.scale ?? 1.5;
+  const {width, height} = bandSize();
+  const band = scene.lines * 12 * scale;
+  const expected = scene.turned
+    ? {left: BAND_LEFT + band, top: BAND_TOP, right: BAND_LEFT + band + height * scale, bottom: BAND_TOP + width * scale}
+    : {left: BAND_LEFT, top: BAND_TOP + band, right: BAND_LEFT + width * scale, bottom: BAND_TOP + band + height * scale};
+  const reach = 3 * scale;
+  for (const edge of ['left', 'top', 'right', 'bottom'] as const) expect(Math.abs(found[edge] - expected[edge]), edge).toBeLessThanOrEqual(reach);
+}
+
+describe('readStripInPicture with bands', () => {
+  for (const look of STRIP_LOOKS) {
+    it.each([1, 2, 3])(`returns the list, and the list box within 3 units, when a ${look} strip lies in bands of %i lines above and below it`, lines => {
+      const scene = {look, lines};
+      const reading = readStripInPicture(drawnBands(scene));
+      expect(reading).toMatchObject({ok: true, list: READ_LIST, look, shape: 'bands'});
+      if (reading.ok) expectInner(reading.inner, scene);
+    });
+
+    it(`returns the list, and the list box within 3 units, when a ${look} strip lies in two bands left and right of the list`, () => {
+      const scene = {look, lines: 3, turned: true};
+      const reading = readStripInPicture(drawnBands(scene));
+      expect(reading).toMatchObject({ok: true, list: READ_LIST, look, shape: 'sideways bands'});
+      if (reading.ok) expectInner(reading.inner, scene);
+    });
+
+    it(`returns the list when ${look} bands of bright ink lie on a dark page and are blurred`, () => {
+      expect(readStripInPicture(blurred(drawnBands({look, lines: 3, page: 15, ink: 245})))).toMatchObject({ok: true, list: READ_LIST, look, shape: 'bands'});
+    });
+  }
 });

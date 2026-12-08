@@ -4,6 +4,7 @@ import React, {memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, u
 import {flushSync} from 'react-dom';
 import {useTierContext} from '@/contexts/TierContext';
 import {useZenMode} from '@/components/usePageState';
+import {usePhoneLayout} from '@/components/usePhoneLayout';
 import {useActiveStage} from '@/components/useZenLayout';
 import {useRankingOrder} from '@/components/useRankingOrder';
 import {getInkNotes, setInkBeingDrawn, useScribble, writeScribbleNotes} from '@/components/useScribble';
@@ -96,14 +97,18 @@ function capturePointer(layer: Element, pointerId: number) {
 
 export function ScribbleLayer() {
   const isZenMode = useZenMode();
+  const phone = usePhoneLayout();
+  const drawable = isZenMode || phone !== null;
   const {on, notes} = useScribble();
-  return notes.length > 0 || (isZenMode && on) ? <ScribbleInk/> : null;
+  return notes.length > 0 || (drawable && on) ? <ScribbleInk/> : null;
 }
 
 function ScribbleInk() {
   const isZenMode = useZenMode();
+  const phone = usePhoneLayout();
+  const drawable = isZenMode || phone !== null;
   const {on: penOn, colour, notes, spent} = useScribble();
-  const on = penOn && isZenMode;
+  const on = penOn && drawable;
   const {tiers, labelPosition, showLabels} = useTierContext();
   const stage = useActiveStage();
   const rankingOrder = useRankingOrder();

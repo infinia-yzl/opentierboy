@@ -11,7 +11,11 @@ import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuPortal,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -40,7 +44,7 @@ const stayOpen = (event: Event) => event.preventDefault();
  * The site header's Appearance menu (owner decision, 2026-10-28): Mode, Game colours and Font.
  * The button's icon shows the mode the page is in: a sun in light, a moon in dark.
  */
-export function AppearanceMenu() {
+export function AppearanceMenu({variant = 'button'}: {variant?: 'button' | 'submenu'}) {
   // The mode is known only in the browser: render the plain button on the server and while
   // hydrating, then the real menu.
   const mounted = useSyncExternalStore(subscribeToNothing, () => true, () => false);
@@ -72,7 +76,43 @@ export function AppearanceMenu() {
     </>
   );
 
-  if (!mounted) {
+  const items = (
+    <>
+    <DropdownMenuLabel>Mode</DropdownMenuLabel>
+    <DropdownMenuRadioGroup value={modeOf(theme)} onValueChange={(value) => setTheme(value)}>
+      {(Object.keys(MODE_LABELS) as Mode[]).map((mode) => (
+        <DropdownMenuRadioItem key={mode} value={mode} onSelect={stayOpen}>
+          {MODE_LABELS[mode]}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+    <DropdownMenuSeparator/>
+    <DropdownMenuCheckboxItem checked={gameColours} onCheckedChange={setGameColours} onSelect={stayOpen}>
+      Game colours
+    </DropdownMenuCheckboxItem>
+    <DropdownMenuSeparator/>
+    <DropdownMenuLabel>Font</DropdownMenuLabel>
+    <DropdownMenuRadioGroup value={font} onValueChange={(value) => setFont(value as FontChoice)}>
+      <DropdownMenuRadioItem value="modern" onSelect={stayOpen} style={{fontFamily: 'var(--font-geologica)'}}>
+        Modern
+      </DropdownMenuRadioItem>
+      <DropdownMenuRadioItem value="classic" onSelect={stayOpen} style={{fontFamily: 'var(--font-nunito)'}}>
+        Classic
+      </DropdownMenuRadioItem>
+    </DropdownMenuRadioGroup>
+    <DropdownMenuSeparator/>
+    <DropdownMenuLabel>Magic Border</DropdownMenuLabel>
+    <DropdownMenuRadioGroup value={magicBorder} onValueChange={(value) => chooseMagicBorder(value as MagicBorderChoice)}>
+      {(Object.keys(MAGIC_BORDER_LABELS) as MagicBorderChoice[]).map((choice) => (
+        <DropdownMenuRadioItem key={choice} value={choice} onSelect={choice === 'off' && variant === 'button' ? undefined : stayOpen}>
+          {MAGIC_BORDER_LABELS[choice]}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+    </>
+  );
+
+  if (!mounted && variant === 'button') {
     return (
       <Button variant="outline" size="icon" aria-label="Appearance">
         {icon(false)}
@@ -82,6 +122,14 @@ export function AppearanceMenu() {
 
   return (
     <>
+    {variant === 'submenu' ? (
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger>Appearance</DropdownMenuSubTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuSubContent className="w-56">{items}</DropdownMenuSubContent>
+        </DropdownMenuPortal>
+      </DropdownMenuSub>
+    ) : (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="icon" aria-label="Appearance">
@@ -89,39 +137,10 @@ export function AppearanceMenu() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>Mode</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={modeOf(theme)} onValueChange={(value) => setTheme(value)}>
-          {(Object.keys(MODE_LABELS) as Mode[]).map((mode) => (
-            <DropdownMenuRadioItem key={mode} value={mode} onSelect={stayOpen}>
-              {MODE_LABELS[mode]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator/>
-        <DropdownMenuCheckboxItem checked={gameColours} onCheckedChange={setGameColours} onSelect={stayOpen}>
-          Game colours
-        </DropdownMenuCheckboxItem>
-        <DropdownMenuSeparator/>
-        <DropdownMenuLabel>Font</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={font} onValueChange={(value) => setFont(value as FontChoice)}>
-          <DropdownMenuRadioItem value="modern" onSelect={stayOpen} style={{fontFamily: 'var(--font-geologica)'}}>
-            Modern
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="classic" onSelect={stayOpen} style={{fontFamily: 'var(--font-nunito)'}}>
-            Classic
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator/>
-        <DropdownMenuLabel>Magic Border</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={magicBorder} onValueChange={(value) => chooseMagicBorder(value as MagicBorderChoice)}>
-          {(Object.keys(MAGIC_BORDER_LABELS) as MagicBorderChoice[]).map((choice) => (
-            <DropdownMenuRadioItem key={choice} value={choice} onSelect={choice === 'off' ? undefined : stayOpen}>
-              {MAGIC_BORDER_LABELS[choice]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        {items}
       </DropdownMenuContent>
     </DropdownMenu>
+    )}
     <AlertDialog open={offWarningOpen} onOpenChange={setOffWarningOpen}>
       <AlertDialogContent>
         <AlertDialogHeader>
