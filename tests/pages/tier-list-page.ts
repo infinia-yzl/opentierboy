@@ -520,6 +520,10 @@ export class TierListPage {
     return this.page.getByRole('menu', {includeHidden: true});
   }
 
+  async renderedFrames() {
+    await this.page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  }
+
   async closeMenus() {
     await expect(this.openMenus.first(), 'a menu should be open to close').toBeVisible();
     await this.page.keyboard.press('Escape');

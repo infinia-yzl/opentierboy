@@ -1,5 +1,5 @@
 import {expect, type Locator, type Page} from '@playwright/test';
-import {TOUCH_HOLD_TOLERANCE} from '@/lib/dnd/activation';
+import {CONTEXT_MENU_LONG_PRESS_MS, TOUCH_HOLD_TOLERANCE} from '@/lib/dnd/activation';
 import {escapeRegExp} from '../support/regexp';
 import {boxOf, centerOf, centerOfBox, changeAndWaitForLink, rowPhrase, scrollPosition, type Box, type Point} from './helpers';
 import type {TierListPage} from './tier-list-page';
@@ -323,6 +323,22 @@ export class DragAndDrop {
     await expect(menu.getByRole('menuitem', {name: 'Delete'})).toBeVisible();
     await touch('touchEnd', null);
     return menu;
+  }
+
+  async holdItemPastMenuDelay(itemName: string) {
+    const touch = await this.touchscreen();
+    const item = this.tierList.item(itemName);
+    await item.scrollIntoViewIfNeeded();
+    const point = await centerOf(item);
+    expect(await item.evaluate((tile, {x, y}) => tile.contains(document.elementFromPoint(x, y)), point), 'the finger should land on the tile').toBe(true);
+    const pressed = await this.page.evaluate(() => performance.now());
+    await touch('touchStart', point);
+    await expect.poll(async () => {
+      if (await this.tierList.openMenus.count() > 0) return 'the item menu opened';
+      const held = await this.page.evaluate(() => performance.now()) - pressed;
+      return held > CONTEXT_MENU_LONG_PRESS_MS * 2 ? 'held' : 'holding';
+    }, {message: 'the finger should stay on the tile for twice the menu delay with no menu open', intervals: [50]}).toBe('held');
+    await touch('touchEnd', null);
   }
 
   async swipeUpFromItem(itemName: string, distance: number): Promise<number> {
