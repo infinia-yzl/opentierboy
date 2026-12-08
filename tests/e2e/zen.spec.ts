@@ -39,15 +39,32 @@ test.describe('zen', () => {
     }
   });
 
-  test('renders no menu item "Delete" in the item menu when the user turns on Zen', async ({tierList}) => {
+  test('renders no item menu when the user right-clicks an item in Zen, and menu item "Delete" after Zen', async ({tierList}) => {
     await tierList.goto(TANKS);
     await tierList.zen.setZenMode(true);
 
     await tierList.item('Mauga').click({button: 'right'});
-    await expect(tierList.menuItem('Delete')).toHaveCount(0);
+    await tierList.renderedFrames();
+    await expect(tierList.openMenus).toHaveCount(0);
 
     await tierList.zen.setZenMode(false);
     await tierList.item('Mauga').click({button: 'right'});
+    await expect(tierList.menuItem('Delete')).toBeVisible();
+  });
+
+  test('renders no item menu when the user long-presses an item in Zen, and menu item "Delete" after Zen', {tag: '@mobile'}, async ({
+    tierList, browserName, isMobile,
+  }) => {
+    test.skip(browserName !== 'chromium' || !isMobile, 'Touch events go through the Chrome DevTools Protocol, on a phone.');
+    await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga']}));
+    await tierList.zen.setZenMode(true);
+
+    await tierList.drag.holdItemPastMenuDelay('Mauga');
+    await tierList.renderedFrames();
+    await expect(tierList.openMenus).toHaveCount(0);
+
+    await tierList.zen.setZenMode(false);
+    await tierList.drag.longPressItem('Mauga');
     await expect(tierList.menuItem('Delete')).toBeVisible();
   });
 
@@ -93,6 +110,17 @@ test.describe('zen', () => {
   });
 
   test.describe('entering and leaving', () => {
+    test('renders the same tile pictures when the user turns Zen on and then off', async ({tierList}) => {
+      await tierList.goto(TANKS);
+      await tierList.markItemPicture('Mauga');
+
+      await tierList.zen.setZenMode(true);
+      expect(await tierList.itemPictureStillMarked('Mauga')).toBe(true);
+      await tierList.zen.setZenMode(false);
+
+      expect(await tierList.itemPictureStillMarked('Mauga')).toBe(true);
+    });
+
     test('renders the Zen bar, the title and the wordmark, and no site header or editor tools, when the user turns on Zen', {tag: '@mobile'}, async ({
       tierList, page,
     }) => {

@@ -158,13 +158,9 @@ const ItemTile: React.FC<ItemTileProps> = memo(({
     </div>
   ) : box;
 
-  if (isZenMode) {
-    return tileContent;
-  }
-
   return (
     <ContextMenu>
-      <ContextMenuTrigger>{tileContent}</ContextMenuTrigger>
+      <ContextMenuTrigger disabled={isZenMode}>{tileContent}</ContextMenuTrigger>
       <ContextMenuContent>
         {domain && (
           <>
