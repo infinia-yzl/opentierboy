@@ -51,4 +51,10 @@ describe('createItemNumbers', () => {
   it('returns undefined for every lookup when NO_ITEM_NUMBERS is used', () => {
     expect([NO_ITEM_NUMBERS.numberOf('image-a-one.webp'), NO_ITEM_NUMBERS.idOf(0, 0)]).toEqual([undefined, undefined]);
   });
+
+  it('returns each set number by first appearance, and the set of each number, when sets are looked up', () => {
+    const numbers = createItemNumbers(ENTRIES);
+    expect([numbers.setNumberOf('image-a'), numbers.setNumberOf('image-b'), numbers.setNumberOf('image-c')]).toEqual([0, 1, undefined]);
+    expect([numbers.setOf(0), numbers.setOf(1), numbers.setOf(2)]).toEqual(['image-a', 'image-b', undefined]);
+  });
 });

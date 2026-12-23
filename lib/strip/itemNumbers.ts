@@ -6,6 +6,8 @@ export interface ItemNumber {
 export interface ItemNumbers {
   readonly numberOf: (id: string) => ItemNumber | undefined;
   readonly idOf: (set: number, item: number) => string | undefined;
+  readonly setNumberOf: (set: string) => number | undefined;
+  readonly setOf: (set: number) => string | undefined;
 }
 
 export interface NumberedItem {
@@ -16,6 +18,7 @@ export interface NumberedItem {
 export function createItemNumbers(entries: readonly NumberedItem[]): ItemNumbers {
   const setNumbers = new Map<string, number>();
   const idsBySet: string[][] = [];
+  const setNames: string[] = [];
   const numbers = new Map<string, ItemNumber>();
   for (const entry of entries) {
     if (numbers.has(entry.id)) continue;
@@ -24,6 +27,7 @@ export function createItemNumbers(entries: readonly NumberedItem[]): ItemNumbers
       set = idsBySet.length;
       setNumbers.set(entry.set, set);
       idsBySet.push([]);
+      setNames.push(entry.set);
     }
     numbers.set(entry.id, {set, item: idsBySet[set].length});
     idsBySet[set].push(entry.id);
@@ -31,6 +35,8 @@ export function createItemNumbers(entries: readonly NumberedItem[]): ItemNumbers
   return {
     numberOf: id => numbers.get(id),
     idOf: (set, item) => idsBySet[set]?.[item],
+    setNumberOf: set => setNumbers.get(set),
+    setOf: set => setNames[set],
   };
 }
 

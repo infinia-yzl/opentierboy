@@ -1,4 +1,4 @@
-import {type StripLook, stripLayout} from '@/lib/strip';
+import {type StripLook, stripBandLayout, stripLayout} from '@/lib/strip';
 import type {StripPicture} from '@/lib/strip';
 
 export interface DrawnPicture extends StripPicture {
@@ -45,25 +45,47 @@ const MARK_SIZES: Readonly<Record<StripLook, {one: number; zero: number}>> = {
   speed: {one: 0.9, zero: 0.4},
 };
 
-export function drawStrip(picture: DrawnPicture, strip: DrawnStrip, ink: number): void {
-  const layout = stripLayout(strip.look, strip.width, strip.height);
-  const sizes = MARK_SIZES[strip.look];
+interface DrawnLayout {
+  readonly width: number;
+  readonly height: number;
+  readonly corners: readonly {x: number; y: number; width: number; height: number}[];
+  readonly cells: readonly {x: number; y: number; width: number; height: number}[];
+}
+
+function drawLayout(picture: DrawnPicture, layout: DrawnLayout, look: StripLook, place: {left: number; top: number; scale: number; turned: boolean}, cells: ArrayLike<number | undefined>, ink: number): void {
+  const sizes = MARK_SIZES[look];
+  const centreOf = (x: number, y: number): [number, number] => (place.turned
+    ? [place.left + (layout.height - y) * place.scale, place.top + x * place.scale]
+    : [place.left + x * place.scale, place.top + y * place.scale]);
   layout.cells.forEach((cell, index) => {
-    const value = strip.cells[index];
+    const value = cells[index];
     if (value === undefined) return;
     const size = value === 1 ? sizes.one : sizes.zero;
-    const centreX = strip.left + (cell.x + cell.width / 2) * strip.scale;
-    const centreY = strip.top + (cell.y + cell.height / 2) * strip.scale;
-    const reachX = (cell.width / 2) * strip.scale * (strip.look === 'speed' ? 0.6 : size);
-    const reachY = (cell.height / 2) * strip.scale * size;
+    const [centreX, centreY] = centreOf(cell.x + cell.width / 2, cell.y + cell.height / 2);
+    const [width, height] = place.turned ? [cell.height, cell.width] : [cell.width, cell.height];
+    const alongIsX = place.turned ? false : true;
+    const reachX = (width / 2) * place.scale * (look === 'speed' && alongIsX ? 0.6 : size);
+    const reachY = (height / 2) * place.scale * (look === 'speed' && !alongIsX ? 0.6 : size);
     paint(picture, centreX - reachX, centreY - reachY, centreX + reachX, centreY + reachY, ink, (x, y) => Math.abs(x - centreX) / reachX + Math.abs(y - centreY) / reachY <= 1);
   });
   for (const corner of layout.corners) {
-    const centreX = strip.left + (corner.x + corner.width / 2) * strip.scale;
-    const centreY = strip.top + (corner.y + corner.height / 2) * strip.scale;
-    const reach = (corner.width / 2) * strip.scale * 0.85;
+    const [centreX, centreY] = centreOf(corner.x + corner.width / 2, corner.y + corner.height / 2);
+    const reach = (corner.width / 2) * place.scale * 0.85;
     paint(picture, centreX - reach, centreY - reach, centreX + reach, centreY + reach, ink, (x, y) => Math.abs(x - centreX) + Math.abs(y - centreY) <= reach);
   }
+}
+
+export function drawStrip(picture: DrawnPicture, strip: DrawnStrip, ink: number): void {
+  drawLayout(picture, stripLayout(strip.look, strip.width, strip.height), strip.look, {left: strip.left, top: strip.top, scale: strip.scale, turned: false}, strip.cells, ink);
+}
+
+export interface DrawnBands extends DrawnStrip {
+  readonly lines: number;
+  readonly turned?: boolean;
+}
+
+export function drawBands(picture: DrawnPicture, strip: DrawnBands, ink: number): void {
+  drawLayout(picture, stripBandLayout(strip.look, strip.width, strip.height, strip.lines), strip.look, {left: strip.left, top: strip.top, scale: strip.scale, turned: strip.turned ?? false}, strip.cells, ink);
 }
 
 export function fillBox(picture: DrawnPicture, left: number, top: number, right: number, bottom: number, colour: number): void {

@@ -38,6 +38,10 @@ export class SharePanel {
     return this.menu.getByRole('menuitemradio', {name: new RegExp(`^${name}`)});
   }
 
+  get includeUnrankedButton(): Locator {
+    return this.page.getByRole('region', {name: /^Notifications\b/}).getByRole('button', {name: /^Include unranked \(\+\d+\)$/});
+  }
+
   get moreOptionsButton(): Locator {
     return this.page.getByRole('region', {name: /^Notifications\b/}).getByRole('button', {name: 'More options'});
   }

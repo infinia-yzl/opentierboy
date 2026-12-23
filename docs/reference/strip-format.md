@@ -8,8 +8,12 @@ screenshot or a video frame of the list can open as a list again. This doc cover
 only. The drawing of the marks and the reading of a picture are separate steps.
 
 The format is a contract, like the link format: a picture that exists must keep opening.
-Format version 1 never changes its meaning. The golden codes in `tests/fixtures/strip/` are
-append-only.
+Format versions 1 and 2 never change their meaning. The golden codes in `tests/fixtures/strip/`
+are append-only.
+
+Version 2 is version 1 with one more field: the template of the list (see "The template"). The
+writer uses version 2 only when it writes that field, so a list without a template gives the same
+bytes as before. The reader reads both versions.
 
 ## From a list to cells
 
@@ -52,6 +56,24 @@ corner mark of 12 by 12 units in each corner.
 
 A list of 1,176 by 648 units is a card of 1,200 by 672: 912 cells are a code of 114 bytes with
 57 data bytes, and 1,216 cells are a code of 152 bytes with 76 data bytes.
+
+## The band layout, for phones
+
+`stripBandLayout(look, width, height, lines)` (`lib/strip/layout.ts`) places the cells of a
+strip that lies in two bands, above and below a list of the given size, with no strip on its
+left and right sides. Each band holds 1 to 3 lines, and each line is one side of the usual
+strip: 12 units thick, with the columns of the look between a corner box of 12 by 12 units at
+each end. The cells run line by line: the top band's lines from the outer line inward, each
+from left to right, then the bottom band's lines from the outer line inward, each from right
+to left. The bottom band is the top band turned around the list. `stripBandCellCount` counts
+the cells, and `stripBandDrawing` (`lib/strip/marks.ts`) draws them with the marks below.
+
+A list of 780 by 660 units in bands of 3 lines holds 1,134 starry or speed cells (a code of
+141 bytes with 70 data bytes) and 1,512 screentone cells.
+
+The phone editor turns the bands around when the phone lies sideways: the bands then sit left
+and right of the rows, and the drawing is the upright one turned a quarter turn clockwise, so
+the top band lies on the right.
 
 ## The marks
 
@@ -114,13 +136,17 @@ UTF-8 bytes, then the bytes.
 | 4 | Unranked items | always | one number |
 | 5 | Item numbers | flag 0x10 | the set number, then 1 byte with the bits per item (1 to 14), then one value per item, packed without gaps. 0 means that the item has no number; any other value is the item number plus 1 |
 | 6 | Ink map | flag 0x01 | 1 bit per item, 1 for an item with scribbles over it |
+| 6a | Template | version 2 | the set number, then the tag as a text (see "The template") |
 | 7 | Title | always | a text. Flag 0x04 says that the title was cut to fit |
 | 8 | Row names | when flags 0x08 and 0x02 are both off | one text per ranked row |
 | 9 | Tile measures | when its first byte is not 0 | where each tile of the ranked rows sits, in whole CSS pixels (see "Tile measures") |
 | 10 | Checksum | always | 2 bytes |
 
 Items are in reading order everywhere: the rows from top to bottom, each from its first item
-to its last, then the unranked items. Bits are packed from the highest bit of each byte. Bytes
+to its last, then the unranked items. The app writes Unranked only when the picture shows it; otherwise field 4
+is 0, because those items are not in the picture and their numbers would take the room that the
+ranked items need (`stripListOf` in `components/magicBorderList.ts`). A reader still reads unranked items when a
+strip holds them. Bits are packed from the highest bit of each byte. Bytes
 between the last field and the checksum are 0.
 
 | Flag | Meaning |
@@ -155,6 +181,23 @@ fields:
 
 `writeStripData` reports what it wrote in `written`.
 
+### The template
+
+A list on a template page (`/rank/<set>/<tag>`, `pageTemplate` in `lib/listTemplate.ts`) records
+that page: the set by its set number (the same number as in field 5), and the tag by its name,
+such as `all` or `weapon`. A tag name stays right when an image set adds tags. The writer adds
+the field after field 6 when it fits, before the title, so on a crowded strip the title is cut
+first. It leaves the field out, and writes version 1, when the set has no number or the field does
+not fit. An empty tag (the bytes 0 and 0) means no template: the writer uses it when it writes
+version 2 for the tile measures of Unranked alone. A set number that the reader does not know
+gives the list without a template.
+
+In version 2, field 9 also measures Unranked when Unranked has items: one more row of measures
+after the ranked rows. The image of the Share button draws Unranked when it has no ranked items,
+or when the person chooses "Include unranked", and the strip then holds the Unranked items too
+(`stripListOf` in `components/magicBorderList.ts`). When the tiles do not measure Unranked, a
+version 2 strip with unranked items has no field 9.
+
 ### Item numbers
 
 An item of an image set is written as a number. `registryItemNumbers` (`lib/strip/itemNumbers.ts`)
@@ -175,7 +218,8 @@ Field 9 is a list of numbers: the tiles on one line of a row, the width of the r
 edge of the first tile, the distance from one tile to the next across and down, the box of the
 picture inside a tile (left, top, width, height), and the top of the first row. All values are
 CSS pixels from the top-left corner of the rows. The picture box ends where the highest caption
-of a tile starts, so a cut picture has no label in it.
+of a tile starts, so a cut picture has no label in it. The list card draws picture tiles without
+captions, so a picture cut from Freeze Frame or a link preview is whole.
 
 The last number says how the other rows follow:
 
@@ -223,12 +267,22 @@ any pixels.
 | --- | --- | --- |
 | 1 | `picture.ts` | checks the size (each side 48 to 4,096 px, 12,000,000 px at most) and makes the light of every pixel, with sums that give the mean light of any box in one step |
 | 2 | `rhythm.ts` | finds, for every row and every column of pixels, the strongest rhythm between 2.2 and 40 px (a Fourier transform of the line), and joins neighbouring lines of one rhythm into bands. A side of a strip shows as a band, because its marks repeat at one distance |
-| 3 | `stripCandidates` | pairs a top band and a bottom band with a left band and a right band of the same rhythm. Their outer edges are the box of a candidate. The 12 candidates with the strongest rhythm go on |
+| 3 | `stripCandidates` | pairs a top band and a bottom band with a left band and a right band of the same rhythm. Their outer edges are the box of a candidate. The 12 best candidates go on: a candidate ranks by the strength of its rhythm, divided by 1 plus how far its rhythm across and its rhythm down differ, in steps of 1 %. The marks of a strip repeat at the same distance both ways, and other patterns in a screenshot, such as rows of tiles, often do not |
 | 4 | `readStripInPicture` | tries each look. The rhythm tells the width of a column, and the box tells the number of columns (the nearest numbers are tried). For each direction it moves both edges until the cells split most clearly into two groups of light |
 | 5 | `readStripInPicture` | reads every cell as the lighter or the darker group, with ink as the bright side and as the dark side, and gives the cells to `readStrip`. The checksum decides. It also tries the box one whole column to each side, because a strip of equal columns looks the same there |
 
-The result is the list, the look, the box of the strip in the picture and its columns, or one
-of the codes below.
+When no ring of four sides gives a list, the reader looks for the band layout:
+
+| Step | Code | What it does |
+| --- | --- | --- |
+| 6 | `bandCandidates` | pairs two row bands of the same rhythm and of similar thickness, one above the other |
+| 7 | `activeSpan` | finds where the marks of each band start and end from the change of light along it, then the first and last ink, which is the corner mark at each end |
+| 8 | `readStripInPicture` | tries each look and the line count that the band thickness gives (and one more and one fewer), and column counts near the length; for each it moves the left edge, then the right edge and the outer edges of the bands, until the cells split most clearly. Among fits that split about as clearly, the one whose ends lie nearest the corner marks goes first, because a strip of equal columns splits as clearly at a wrong column count |
+| 9 | `readStripInPicture` | turns the picture a quarter turn and reads it again, for a strip with its bands left and right of the list |
+
+The result is the list, the look, the shape (`ring`, `bands` or `sideways bands`), the box of the
+strip in the picture, the box of the list inside it and the columns, or one of the codes below.
+The boxes of the tiles are measured from the box of the list (`tileBoxes`).
 
 | Code | Meaning |
 | --- | --- |
@@ -271,6 +325,11 @@ photo), and marks that are narrower than about 2.5 px (a video of low definition
   the paths onto the captured canvas, so both capture methods give the same strip. The strip holds
   the whole list, also when the card shows a part of it ("+2 more rows"). Link previews have no
   strip. With Off the picture has none either.
+- **Phones.** `components/PhoneMagicBorder.tsx` draws the band layout around the rows of the
+  phone editor: above and below them upright, left and right of them sideways. The bands have 3
+  lines at 2.5 device pixels per CSS pixel or more (a unit of 0.5 CSS pixels, so a band is 18
+  pixels thick), 3 lines of 0.75 pixels from 1.5 device pixels, and 2 lines of 1 pixel below
+  that. A unit is then about 1.5 device pixels or more.
 - Items of an image set are written by their numbers. Scribbles are not in the ink map yet.
 - The strip holds the tile measures of the rows it surrounds. `components/stripTiles.ts`
   measures the elements marked `data-tier-row`, `data-strip-tiles` (the tiles of a row),
@@ -294,8 +353,14 @@ the reader:
    picture at its tile box and becomes a picture from this device with an empty label. Screen
    readers name such a tile by its place ("Picture 2 of 3 in row S", `unlabelledTileName` in
    `lib/dnd/labels.ts`). A title that the strip cut opens with "..." at its end. The
-   strip measures only the ranked rows, so an unranked item without a number is left out, and
-   so is a ranked item whose tile the picture hides.
+   strip holds only the ranked rows, and a ranked item whose tile the picture hides is left out.
+   When the list comes from a template, it opens on the template's page. When the strip also
+   holds no unranked items, Unranked is rebuilt: every item of the template that the list does
+   not hold goes there, in the template's order (`withTemplateItems`). A strip with unranked
+   items keeps its own Unranked, so a hand-picked part of a template stays that part. The template is the one the strip names (version 2), or, for a
+   strip without one, the template page whose title equals the list's whole title
+   (`readTemplate` in `lib/listTemplate.ts`). Without a template, Unranked opens empty. Items
+   that someone removed from the template before sharing come back in Unranked.
 3. **In the editor** the picture is added to Unranked at once, as any picture, and the reader
    runs after it (`components/usePictureLists.tsx`, its store in `components/pictureLists.ts`).
    While the reader runs, the tile is `aria-busy` and a scan line moves down it: a band of the
@@ -305,12 +370,12 @@ the reader:
    tile is a button for dragging, and it hides during a drag. A status message for screen
    readers says that the picture has a tier list. "Open list" stores the cut pictures like the
    images of a Freeze Frame file (`importDeviceImages`: drawn again, at most 512 pixels,
-   content-addressed ids) and opens the list on the current page through the shared opener,
-   with one Back step. Back shows the list with the screenshot tile and its button. When
+   content-addressed ids) and opens the list through the shared opener, with one Back step: on
+   the template's page when the list comes from a template, else on the current page. Back shows the list with the screenshot tile and its button. When
    items are left out, a message says how many.
 4. **On the landing page** the page asks "Open the list in this picture?", with the count of
    items left out, because the page has no list to add the picture to. "Open list" opens the
-   list at `/rank`, because the strip holds no path.
+   list on the template's page when it comes from a template, else at `/rank`.
 
 A picture without a readable strip stays an ordinary item.
 
@@ -328,6 +393,8 @@ writer.
   codes from a reference encoder.
 - `tests/unit/fixtures/strip.test.ts`: every golden code of `tests/fixtures/strip/v1.json`
   opens as its recorded list, also with half of the code lost.
+- `tests/e2e/phone-editor.spec.ts`: a screenshot of the phone editor, upright and sideways, is
+  read back by the reader of the app.
 - `tests/e2e/magic-border.spec.ts`: a screenshot of the editor is read back by
   `tests/support/strip-pictures.ts` in each look, and the list equals the list on the page. The
   same reader opens the downloaded Freeze Frame picture, whole and in each picture frame. The

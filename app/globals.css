@@ -14,6 +14,7 @@
 @custom-variant stage-wide ([data-zen-stage='wide'] &);
 @custom-variant stage-tall ([data-zen-stage='tall'] &);
 @custom-variant stage-overlay ([data-zen-stage='overlay'] &);
+@custom-variant phone ([data-phone-editor] &);
 /* Tailwind 3 behaviour: hover styles apply on touch screens too (Tailwind 4 limits them to
    devices that can hover). */
 @custom-variant hover (&:hover);
@@ -600,5 +601,51 @@ html[data-zen-layout] body {
   }
   to {
     transform: translateY(433%);
+  }
+}
+
+.phone-up-next {
+  container-type: size;
+}
+
+.phone-up-next-tight {
+  display: none;
+}
+
+.phone-up-next-body {
+  --phone-tile: min(160px, max(56px, calc(100cqh - 150px)));
+}
+
+@container (max-height: 199px) {
+  .phone-up-next-head,
+  .phone-up-next-roomy {
+    display: none;
+  }
+
+  .phone-up-next-tight {
+    display: block;
+  }
+
+  .phone-up-next-body {
+    --phone-tile: 56px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+
+  .phone-up-next-text {
+    flex-grow: 1;
+    min-width: 0;
+    align-items: flex-start;
+  }
+
+  .phone-up-next-name {
+    font-size: 20px;
+  }
+}
+
+@container (min-height: 200px) {
+  .phone-up-next-order-tight {
+    display: none;
   }
 }

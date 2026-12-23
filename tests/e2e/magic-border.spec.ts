@@ -6,18 +6,23 @@ import {
 import type {SitePage} from '../pages/site-page';
 import type {TierListPage} from '../pages/tier-list-page';
 import {imageFile} from '../support/image-sites';
-import {packageItemId, rankingState} from '../support/links';
+import {packageItemId, rankingState, templateItemLabels} from '../support/links';
 import {attachCoverage, MODEL_PART_TIMEOUT, walkModel, walkParts} from '../support/machines';
 import {modelSut} from '../support/model-sut';
+import {pngFile, pngWithoutSnapshot} from '../support/snapshot-files';
 import {expect, test} from '../support/test';
 
 const TANKS = '/rank/overwatch/tank';
+const FINALS = '/rank/reachthefinals/all';
+const BLANK_LIST = '/rank';
 const TITLE = 'Tanks, season 9';
 const RANKED = {S: ['Winston', 'D.Va'], A: ['Zarya'], C: ['Roadhog', 'Orisa', 'Sigma']};
 const UNRANKED = ['Ramattra', 'Mauga'];
 const LIST = rankingState('image-overwatch', {...RANKED, '': UNRANKED}, TITLE);
 const OTHER_RANKED = {S: ['Mauga'], A: ['Sigma', 'Winston']};
 const OTHER_LIST = rankingState('image-overwatch', {...OTHER_RANKED, '': ['Zarya']}, 'Tanks, season 10');
+const RANKED_NAMES = [...RANKED.S, ...RANKED.A, ...RANKED.C];
+const TANKS_NOT_RANKED = templateItemLabels('image-overwatch', 'tank').filter((label) => !RANKED_NAMES.includes(label));
 const LOOKS: MagicBorderLook[] = ['starry', 'screentone', 'speed'];
 
 const items = (names: readonly string[]) => names.map((name) => ({id: packageItemId('image-overwatch', name), ink: false}));
@@ -34,7 +39,8 @@ const HELD_LIST: StripReading = {
       {name: 'C', items: items(RANKED.C)},
       {name: 'F', items: []},
     ],
-    unranked: items(UNRANKED),
+    unranked: [],
+    template: {set: 'image-overwatch', tag: 'tank'},
   },
 };
 
@@ -95,13 +101,14 @@ test.describe('magic border', () => {
       await tierList.magicBorder.expectList('starry', {ok: true, list: {...(HELD_LIST.ok ? HELD_LIST.list : null)!, title: 'Tanks, season 10'}});
     });
 
-    test('renders a strip with the list in it at its new size when the window becomes 900 px wide', async ({page, tierList}) => {
+    test('renders a strip with the rows and the template in it at its new size when the window becomes 900 px wide', async ({page, tierList}) => {
       await tierList.goto(TANKS, LIST);
       await tierList.magicBorder.expectList('starry', HELD_LIST);
       const before = await tierList.magicBorder.stripBox();
       await page.setViewportSize({width: 900, height: 720});
       await expect.poll(async () => (await tierList.magicBorder.stripBox()).width).toBeLessThan(before.width);
-      await tierList.magicBorder.expectList('starry', HELD_LIST);
+      const {title: _title, titleCut: _titleCut, ...rest} = HELD_LIST.ok ? HELD_LIST.list : {title: '', titleCut: false, rows: [], unranked: []};
+      await tierList.magicBorder.expectListWithoutTitle('starry', rest);
     });
   });
 
@@ -201,10 +208,34 @@ test.describe('magic border', () => {
       await tierList.magicBorder.dropScreenshot(screenshot);
       await expect(tierList.magicBorder.foundListAnnouncement).toBeVisible();
       await tierList.magicBorder.openListOfPicture();
-      expect(await Promise.all(['S', 'A', 'C', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([RANKED.S, RANKED.A, RANKED.C, UNRANKED]);
+      expect(await Promise.all(['S', 'A', 'C', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([RANKED.S, RANKED.A, RANKED.C, TANKS_NOT_RANKED]);
       await tierList.goBack();
       expect(await Promise.all(['S', 'A', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([OTHER_RANKED.S, OTHER_RANKED.A, ['Zarya', 'screenshot']]);
       await expect(tierList.magicBorder.openListButton('screenshot')).toBeVisible();
+    });
+
+    test('renders the ranked items by name and the rest of the template in Unranked when a shared 77-item list opens', async ({site, tierList}) => {
+      const ranked = {S: ['AKM'], A: ['ARN-220', 'BREACH CHARGE', 'CL-40']};
+      const pool = templateItemLabels('image-reachthefinals').filter((label) => ![...ranked.S, ...ranked.A].includes(label)).slice(0, 73);
+      await tierList.goto(FINALS, rankingState('image-reachthefinals', {...ranked, '': pool}, 'THE FINALS - All Items'));
+      await site.appearanceMenuReady();
+      const {buffer} = await tierList.share.downloadCapturedImage();
+      await tierList.goto(BLANK_LIST);
+      await tierList.magicBorder.dropScreenshot(pngFile('screenshot.png', pngWithoutSnapshot(buffer)));
+      await tierList.magicBorder.openListOfPicture();
+      expect(await Promise.all(['S', 'A', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([ranked.S, ranked.A, pool]);
+      expect(new URL(tierList.page.url()).pathname).toBe('/rank/the-finals/all');
+    });
+
+    test('renders the shared Unranked items, without the rest of the template, when an image of a list with nothing ranked opens', async ({site, tierList}) => {
+      const pool = ['Zarya', 'Sigma', 'Mauga'];
+      await tierList.goto(TANKS, rankingState('image-overwatch', {'': pool}, 'Rank these tanks'));
+      await site.appearanceMenuReady();
+      const {buffer} = await tierList.share.downloadCapturedImage();
+      await tierList.goto(BLANK_LIST);
+      await tierList.magicBorder.dropScreenshot(pngFile('screenshot.png', pngWithoutSnapshot(buffer)));
+      await tierList.magicBorder.openListOfPicture();
+      expect(await Promise.all(['S', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([[], pool]);
     });
 
     test('renders the picture as an item without "Open list" when the user drops a picture without a border', async ({tierList}) => {
@@ -220,7 +251,7 @@ test.describe('magic border', () => {
       await site.gotoHome();
       await site.openListOfPicture(screenshot);
       await tierList.ready();
-      expect(await Promise.all(['S', 'A', 'C', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([RANKED.S, RANKED.A, RANKED.C, UNRANKED]);
+      expect(await Promise.all(['S', 'A', 'C', 'Unranked'].map((row) => tierList.itemNamesIn(row)))).toEqual([RANKED.S, RANKED.A, RANKED.C, TANKS_NOT_RANKED]);
       await tierList.goBack();
       await expect(site.openFreezeFrameButton).toBeVisible();
     });

@@ -23,7 +23,7 @@ import {
 } from '../models/shared-link';
 
 test.describe('shared links', () => {
-  test.describe('golden links', {tag: '@mobile'}, () => {
+  test.describe('golden links', () => {
     for (const link of SHARED_LINKS) {
       test(`renders "${link.expected.title}" and its rows when the page opens ${link.id} (${link.format})`, async ({tierList}) => {
         await tierList.goto(link.path, link.state);
@@ -46,7 +46,7 @@ test.describe('shared links', () => {
   });
 
   test.describe('unknown items', () => {
-    test('renders the label and the placeholder image when the page opens a link with an unknown item id', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the label and the placeholder image when the page opens a link with an unknown item id', async ({tierList}) => {
       await tierList.goto('/rank/overwatch/tank', rawState({
         tiers: [{i: 'tier-s', n: 'S', t: [{i: 'unknown-item-x', c: 'Mystery'}]}, {i: 'uncategorized', n: '', t: []}],
       }));
@@ -143,7 +143,7 @@ test.describe('shared links', () => {
       await expect(tierList.itemsIn(tierList.unranked)).toHaveCount(templateItemCount('image-overwatch', 'tank'));
     });
 
-    test('renders the template when the page opens a link with a state parameter that does not decode', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the template when the page opens a link with a state parameter that does not decode', async ({tierList}) => {
       await tierList.goto('/rank/overwatch/tank', 'this-is-not-a-valid-state');
 
       await expect(tierList.title).toHaveText('OVERWATCH - Tank');

@@ -257,7 +257,7 @@ export class SitePage {
   async openListOfPicture(file: {name: string; mimeType: string; buffer: Buffer}) {
     await this.dropOnDropArea(file);
     await this.openPictureListDialog.getByRole('button', {name: 'Open list'}).click();
-    await expect(this.page, 'the list of the picture should open in the editor').toHaveURL(/\/rank\?state=/);
+    await expect(this.page, 'the list of the picture should open in the editor').toHaveURL(/\/rank(\/[^?]+)?\?state=/);
   }
 
   async confirmOpenList() {

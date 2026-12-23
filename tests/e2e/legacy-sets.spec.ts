@@ -7,7 +7,7 @@ import {LEGACY_SETS, legacyItems, packageItemId, rawState} from '../support/link
  * the sitemap, but their pages, old links and previews keep working.
  */
 test.describe('legacy sets', () => {
-  test.describe('rank pages', {tag: '@mobile'}, () => {
+  test.describe('rank pages', () => {
     for (const set of LEGACY_SETS) {
       test(`renders all items of ${set.displayName} in Unranked when the page opens its package name path`, async ({tierList}) => {
         await tierList.goto(`/rank/${set.packageName}/all`);

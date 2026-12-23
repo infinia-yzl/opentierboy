@@ -327,6 +327,15 @@ Decisions in the adapter:
   starts the browser's own drag (`components/ItemTile.tsx`: `draggable={false}`,
   `-webkit-user-drag: none`, and a `dragstart` handler that cancels the event), also during a
   drop animation, when a press starts no drag of the editor.
+- **Phone editor.** The phone editor never scrolls, so its tiles drag at once: a finger that
+  moves 5 px starts the drag, with no hold (`'loose item'` in `activation.ts`). The sensor
+  takes this rule for any item inside an element with `data-loose-drag`, and those tiles set
+  `touch-action: none`. A row's "+N" opens that row in place, so every item in it can be
+  dragged, and the other rows shrink to slim bars that still take drops. A tap on a tile
+  selects it: a popover under the tile moves it left or right, to the end of the row above or
+  the start of the row below (`lib/phone/select.ts`), or deletes it, and Up next dims until
+  Done. The drawer opens to all of Up next, where a tapped item can go first in line. "Edit
+  rows" in the "⋯" menu renames, moves and removes rows, and adds rows or a row template.
 - **Drop animation:** 300 ms, `cubic-bezier(0.2, 0, 0, 1)`, the editor's values before, for
   pointer drops. dnd-kit skips it when the user prefers reduced motion. Keyboard drops have no
   animation (each arrow key already put the element on its place), so focus comes back to the

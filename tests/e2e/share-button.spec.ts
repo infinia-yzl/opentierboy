@@ -14,7 +14,7 @@ const TANKS = '/rank/overwatch/tank';
 
 test.describe('share button', () => {
   test.describe('one click', () => {
-    test('renders the menu with 4 sizes, Save image and Copy link, and Fit to list ticked, when the user opens it', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the menu with 4 sizes, Save image and Copy link, and Fit to list ticked, when the user opens it', async ({tierList}) => {
       await tierList.goto(TANKS);
 
       await tierList.share.openMenu();
@@ -25,7 +25,7 @@ test.describe('share button', () => {
       await expect(tierList.share.menuItem('Fit to list')).toHaveAttribute('aria-checked', 'true');
     });
 
-    test('writes the image to the clipboard and renders "Image copied" with the size when the user clicks Share', {tag: '@mobile'}, async ({tierList}) => {
+    test('writes the image to the clipboard and renders "Image copied" with the size when the user clicks Share', async ({tierList}) => {
       await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga']}));
 
       await tierList.share.shareWithMainButton('Image copied');
@@ -46,6 +46,36 @@ test.describe('share button', () => {
       await expect(tierList.share.menuItem('Landscape')).toHaveAttribute('aria-checked', 'true');
     });
 
+    test('renders the button "Include unranked (+2)" and the tag "all rows" when the user shares a list with 2 items in Unranked', async ({tierList}) => {
+      await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], '': ['Zarya', 'Sigma']}));
+
+      await tierList.share.shareWithMainButton('Image copied');
+
+      await expect(tierList.share.includeUnrankedButton).toHaveText('Include unranked (+2)');
+      await expect(tierList.share.shareToast('Image copied')).toContainText('Fit to listall rows');
+    });
+
+    test('writes a new image to the clipboard and renders the tag "every item" when the user clicks "Include unranked (+2)"', async ({tierList}) => {
+      await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], '': ['Zarya', 'Sigma']}));
+      await tierList.share.shareWithMainButton('Image copied');
+      await tierList.share.emptyClipboard();
+
+      await tierList.share.includeUnrankedButton.click();
+
+      await expect.poll(() => tierList.share.copiedImageCount(), {message: 'an image on the clipboard'}).toBe(1);
+      await expect(tierList.share.shareToast('Image copied')).toContainText('Fit to listevery item');
+      await expect(tierList.share.includeUnrankedButton).toBeHidden();
+    });
+
+    test('renders the toast without "Include unranked" when the user shares a list with nothing ranked', async ({tierList}) => {
+      await tierList.goto(TANKS);
+
+      await tierList.share.shareWithMainButton('Image copied');
+
+      await expect(tierList.share.shareToast('Image copied')).toContainText('Fit to listevery item');
+      await expect(tierList.share.includeUnrankedButton).toBeHidden();
+    });
+
     test('renders the share menu when the user clicks More options in the toast', async ({tierList}) => {
       await tierList.goto(TANKS);
       await tierList.share.shareWithMainButton('Image copied');
@@ -58,7 +88,7 @@ test.describe('share button', () => {
   });
 
   test.describe('share link', () => {
-    test('writes the v3 link of the list to the clipboard when the user chooses Copy link', {tag: '@mobile'}, async ({
+    test('writes the v3 link of the list to the clipboard when the user chooses Copy link', async ({
       tierList,
       openAsVisitor,
     }) => {
@@ -124,7 +154,7 @@ test.describe('share button', () => {
       await expect(friend.item('Mauga')).toHaveText('');
     });
 
-    test('renders row labels on top when the page opens a v3 link with lp top', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders row labels on top when the page opens a v3 link with lp top', async ({tierList}) => {
       const mauga = packageItemId('image-overwatch', 'Mauga');
       await tierList.goto(TANKS, v3State({tp: 5, lp: 'top', r: [['S', [mauga]], ['A', []], ['B', []], ['C', []], ['F', []], ['', []]]}));
 
@@ -137,7 +167,7 @@ test.describe('share button', () => {
       await expect(tierList.item('Mauga')).toHaveText('Mauga');
     });
 
-    test('renders the label settings of the link, also after a reload, when the page opens /rank/?state= with lp and sl', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the label settings of the link, also after a reload, when the page opens /rank/?state= with lp and sl', async ({tierList}) => {
       const mauga = packageItemId('image-overwatch', 'Mauga');
       await tierList.goto('/rank/', v3State({t: 'Blank list', tp: 5, lp: 'top', sl: false, r: [['S', [mauga]], ['A', []], ['B', []], ['C', []], ['F', []], ['', []]]}));
 
@@ -158,7 +188,7 @@ test.describe('share button', () => {
   });
 
   test.describe('your own images', () => {
-    test('renders the toast "Link copied" without a note when the user chooses Copy link on a list with only image-set items', {tag: '@mobile'}, async ({tierList}) => {
+    test('renders the toast "Link copied" without a note when the user chooses Copy link on a list with only image-set items', async ({tierList}) => {
       await tierList.share.readCopiedText();
       await tierList.goto(TANKS, rankingState('image-overwatch', {S: ['Mauga'], A: ['Winston']}));
 
@@ -177,7 +207,7 @@ test.describe('share button', () => {
       await expect(tierList.share.linkToast).toContainText('One of your images shows only as a label. Save the image to keep it.');
     });
 
-    test('renders the note for 3 images in the toast when the user chooses Copy link with 3 device images and 1 link image', {tag: '@mobile'}, async ({tierList, page}) => {
+    test('renders the note for 3 images in the toast when the user chooses Copy link with 3 device images and 1 link image', async ({tierList, page}) => {
       await tierList.share.readCopiedText();
       await serveImageSite(page, 'i.imgur.com');
       await tierList.goto(TANKS, v3State({t: 'Both', tp: 3, r: [

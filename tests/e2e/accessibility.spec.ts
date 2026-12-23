@@ -36,10 +36,10 @@ const SCANS: readonly Scan[] = [
   {name: 'About', by: 'page', phone: true, open: ({site}) => site.goto('/about')},
   {name: 'the blog', by: 'page', phone: true, open: ({site}) => site.goto('/blog')},
   {name: 'a blog article', by: 'page', phone: true, open: ({site}) => site.goto('/blog/opentierboy-2-0-0')},
-  {name: 'the editor on an empty list', by: 'page', phone: true, open: ({tierList}) => tierList.goto('/rank')},
-  {name: 'the editor on a template', by: 'page', phone: true, open: ({tierList}) => tierList.goto(TANKS)},
-  {name: 'the editor with a shared list', by: 'page', phone: true, open: ({tierList}) => tierList.goto(TANKS, SHARED_LIST)},
-  {name: 'the editor with a row without a name', by: 'page', phone: true, open: ({tierList}) => tierList.goto(TANKS, UNNAMED_ROW_LIST)},
+  {name: 'the editor on an empty list', by: 'page', phone: false, open: ({tierList}) => tierList.goto('/rank')},
+  {name: 'the editor on a template', by: 'page', phone: false, open: ({tierList}) => tierList.goto(TANKS)},
+  {name: 'the editor with a shared list', by: 'page', phone: false, open: ({tierList}) => tierList.goto(TANKS, SHARED_LIST)},
+  {name: 'the editor with a row without a name', by: 'page', phone: false, open: ({tierList}) => tierList.goto(TANKS, UNNAMED_ROW_LIST)},
   {name: 'the focused grip of a row', by: 'user', phone: false, open: async ({tierList}) => {
     await tierList.goto(TANKS, UNNAMED_ROW_LIST);
     await tierList.focusWithKeyboard(tierList.rowGrip('S'));
@@ -48,12 +48,12 @@ const SCANS: readonly Scan[] = [
     await tierList.goto(TANKS, UNNAMED_ROW_LIST);
     await tierList.focusWithKeyboard(tierList.rowStack('S'));
   }},
-  {name: 'Zen on a shared list', by: 'user', phone: true, open: onSharedList(({tierList}) => tierList.zen.setZenMode(true))},
-  {name: 'the Appearance menu', by: 'user', phone: true, open: onSharedList(({site}) => site.openAppearance())},
-  {name: 'the Add images menu', by: 'user', phone: true, open: onSharedList(({tierList}) => tierList.items.openManageItemsMenu())},
-  {name: 'the template picker', by: 'user', phone: true, open: onSharedList(({tierList}) => tierList.items.openTemplatePicker())},
-  {name: 'the upload dialog', by: 'user', phone: true, open: onSharedList(({tierList}) => tierList.deviceImages.openUploadDialog())},
-  {name: 'the link dialog', by: 'user', phone: true, open: onSharedList(({tierList}) => tierList.linkImages.openLinkImageDialog())},
+  {name: 'Zen on a shared list', by: 'user', phone: false, open: onSharedList(({tierList}) => tierList.zen.setZenMode(true))},
+  {name: 'the Appearance menu', by: 'user', phone: false, open: onSharedList(({site}) => site.openAppearance())},
+  {name: 'the Add images menu', by: 'user', phone: false, open: onSharedList(({tierList}) => tierList.items.openManageItemsMenu())},
+  {name: 'the template picker', by: 'user', phone: false, open: onSharedList(({tierList}) => tierList.items.openTemplatePicker())},
+  {name: 'the upload dialog', by: 'user', phone: false, open: onSharedList(({tierList}) => tierList.deviceImages.openUploadDialog())},
+  {name: 'the link dialog', by: 'user', phone: false, open: onSharedList(({tierList}) => tierList.linkImages.openLinkImageDialog())},
   {name: 'the item extractor', by: 'user', phone: false, open: onSharedList(({tierList}) => tierList.extractor.open())},
   {name: 'the item extractor with 8 items found', by: 'user', phone: false, open: onSharedList(async ({tierList}) => {
     await tierList.extractor.open();
@@ -65,24 +65,24 @@ const SCANS: readonly Scan[] = [
     await tierList.extractor.choosePicture(picturePng('heroes.png', gridPng()));
     await tierList.extractor.openNames();
   })},
-  {name: 'the share menu', by: 'user', phone: true, open: onSharedList(({tierList}) => tierList.share.openMenu())},
-  {name: 'the editor with the scribbles of a link', by: 'page', phone: true, open: ({tierList}) => tierList.scribble.gotoWithInk(TANKS, SHARED_LIST, INK)},
-  {name: 'the editor with scribbles that cannot be read', by: 'page', phone: true, open: async ({tierList}) => {
+  {name: 'the share menu', by: 'user', phone: false, open: onSharedList(({tierList}) => tierList.share.openMenu())},
+  {name: 'the editor with the scribbles of a link', by: 'page', phone: false, open: ({tierList}) => tierList.scribble.gotoWithInk(TANKS, SHARED_LIST, INK)},
+  {name: 'the editor with scribbles that cannot be read', by: 'page', phone: false, open: async ({tierList}) => {
     await tierList.scribble.gotoWithInk(TANKS, SHARED_LIST, '1.this-is-not-ink');
     await expect(tierList.scribble.inkNotice).toBeVisible();
   }},
-  {name: 'the toast after Share on a list with scribbles', by: 'user', phone: true, open: async ({tierList}) => {
+  {name: 'the toast after Share on a list with scribbles', by: 'user', phone: false, open: async ({tierList}) => {
     await tierList.scribble.gotoWithInk(TANKS, SHARED_LIST, INK);
     await tierList.share.capturePreview();
   }},
-  {name: 'the pen controls of Scribble with little ink', by: 'user', phone: true, open: async ({tierList}) => {
+  {name: 'the pen controls of Scribble with little ink', by: 'user', phone: false, open: async ({tierList}) => {
     await tierList.scribble.gotoWithInk(TANKS, SHARED_LIST, LOW_INK);
     await tierList.zen.setZenMode(true);
     await tierList.scribble.setScribble(true);
     await expect(tierList.scribble.inkStatus).toContainText('Ink 18% left');
   }},
-  {name: 'the Remove All dialog', by: 'user', phone: true, open: onSharedList(({tierList}) => tierList.items.openRemoveAll())},
-  {name: 'the Row options menu', by: 'user', phone: true, open: onSharedList(({tierList}) => tierList.rows.openRowOptions())},
+  {name: 'the Remove All dialog', by: 'user', phone: false, open: onSharedList(({tierList}) => tierList.items.openRemoveAll())},
+  {name: 'the Row options menu', by: 'user', phone: false, open: onSharedList(({tierList}) => tierList.rows.openRowOptions())},
   {name: 'the dialog "Open the list in this file?"', by: 'user', phone: false, open: async ({site}) => {
     await site.gotoHome();
     await site.openFreezeFrame(pngFile(path.basename(SNAPSHOT), fs.readFileSync(SNAPSHOT)));

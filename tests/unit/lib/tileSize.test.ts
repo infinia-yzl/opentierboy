@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {COMPACT_TILE_CLASSES, STAGE_TILE_CLASSES, TILE_SIZES, tileClassName, tileSize} from '@/lib/tileSize';
+import {COMPACT_TILE_CLASSES, PHONE_TILE_CLASSES, STAGE_TILE_CLASSES, TILE_SIZES, tileClassName, tileSize} from '@/lib/tileSize';
 import {ITEM_SHAPES} from '@/models/Item';
 
 /** Tile sizes by shape (lib/tileSize.ts, used by components/ItemTile.tsx). */
@@ -63,9 +63,9 @@ describe('STAGE_TILE_CLASSES', () => {
 });
 
 describe('tileClassName', () => {
-  it('returns the editor, compact and frame classes of the shape when the item has one', () => {
+  it('returns the editor, compact, frame and phone classes of the shape when the item has one', () => {
     expect(tileClassName({shape: 'landscape'})).toBe(
-      `${TILE_SIZES.landscape.className} ${COMPACT_TILE_CLASSES.landscape} ${STAGE_TILE_CLASSES.landscape}`,
+      `${TILE_SIZES.landscape.className} ${COMPACT_TILE_CLASSES.landscape} ${STAGE_TILE_CLASSES.landscape} ${PHONE_TILE_CLASSES.landscape}`,
     );
     expect(tileClassName({})).toContain(TILE_SIZES.square.className);
   });

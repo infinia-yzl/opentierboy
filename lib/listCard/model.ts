@@ -23,8 +23,6 @@ export const LIST_CARD = Object.freeze({
   rowBorder: 1,
   /** Tallest Freeze Frame picture, before the pixel ratio. */
   maxCanvasHeight: 8000,
-  /** Item names show on tiles at least this large. */
-  labelTileMin: 64,
   logoWidth: 720,
   logoHeight: 194,
   logoDrawnHeight: 88,

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import {Button} from "@/components/ui/button";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
-import {CheckIcon, ChevronDownIcon, DownloadIcon, Link2Icon, Share2Icon, UpdateIcon} from '@radix-ui/react-icons';
+import {CheckIcon, ChevronDownIcon, DownloadIcon, ImageIcon, Link2Icon, Share2Icon, UpdateIcon} from '@radix-ui/react-icons';
 import {toast} from 'sonner';
 import {useTierContext} from "@/contexts/TierContext";
 import {useCustomImages} from "@/contexts/CustomImagesContext";
@@ -27,6 +27,9 @@ import {drawStripOnCanvas, rowsBoxOf} from "@/components/magicBorderCanvas";
 import {useMagicBorder} from "@/components/useAppearance";
 import {useShareChoice} from "@/components/useShareChoice";
 import {actionOf, IMAGE_SIZE_INFO, IMAGE_SIZES, type ImageSize, type ShareChoice} from "@/lib/share/shareChoice";
+import {pageTemplate} from "@/lib/listTemplate";
+import imagesetConfig from "@/imageset.config.json";
+import type ImageSetConfig from "@/models/ImageSet";
 
 async function prepareLinkImagesForCapture(): Promise<(clonedDocument: Document) => void> {
   const urls = Array.from(new Set(Array.from(document.querySelectorAll<HTMLImageElement>('img[data-link-image]'))
@@ -169,11 +172,13 @@ interface ShareToastProps {
   size?: ImageSize;
   detail?: string;
   preview?: string;
+  include?: {readonly count: number; readonly onClick: () => void};
   onMore: () => void;
 }
 
-function ShareToast({title, size, detail, preview, onMore}: ShareToastProps) {
+function ShareToast({title, size, detail, preview, include, onMore}: ShareToastProps) {
   const info = size ? IMAGE_SIZE_INFO[size] : null;
+  const ratio = info && size === 'whole' && include ? 'all rows' : info?.ratio;
   return (
     <div className="flex w-(--width) items-start gap-3 rounded-lg border bg-background p-3 text-foreground shadow-lg">
       {preview ? (
@@ -188,14 +193,21 @@ function ShareToast({title, size, detail, preview, onMore}: ShareToastProps) {
         {info && (
           <p className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
             {info.label}
-            <SizeTag>{info.ratio}</SizeTag>
+            <SizeTag>{ratio}</SizeTag>
             {info.resolution && <SizeTag>{info.resolution}</SizeTag>}
           </p>
         )}
         {detail && <p className="text-[13px] leading-snug text-muted-foreground">{detail}</p>}
-        <Button variant="outline" size="sm" data-dismissible="false" className="mt-1.5 h-7 self-start px-2 text-xs" onClick={onMore}>
-          More options
-        </Button>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {include && (
+            <Button size="sm" data-dismissible="false" className="h-7 bg-foreground px-2 text-xs text-background hover:bg-foreground/90" onClick={include.onClick}>
+              {`Include unranked (+${include.count})`}
+            </Button>
+          )}
+          <Button variant="outline" size="sm" data-dismissible="false" className="h-7 px-2 text-xs" onClick={onMore}>
+            More options
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -209,9 +221,11 @@ const MAIN_BUTTON = {
 
 interface ShareButtonProps {
   title: string;
+  variant?: 'split' | 'call';
+  className?: string;
 }
 
-const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
+const ShareButton: React.FC<ShareButtonProps> = ({title, variant = 'split', className}) => {
   const {shareLink, tiers} = useTierContext();
   const {ink} = useScribble();
   const {isPackageItem, readDeviceImages} = useCustomImages();
@@ -231,17 +245,20 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
   const sharesImages = useSyncExternalStore(subscribeToCoarsePointer, browserSharesImages, () => false);
   const downloadSnapshot = useSnapshotDownload();
 
-  const drawImage = useCallback(async (size: ImageSize): Promise<Capture> => {
-    const key = [shareLink, pathname, title, size, magicBorder].join('\n');
+  const rankedCount = tiers.slice(0, -1).reduce((sum, tier) => sum + tier.items.length, 0);
+  const unrankedCount = tiers.at(-1)?.items.length ?? 0;
+
+  const drawImage = useCallback(async (size: ImageSize, withUnranked: boolean): Promise<Capture> => {
+    const key = [shareLink, pathname, title, size, magicBorder, withUnranked].join('\n');
     if (drawn.current?.key === key) return drawn.current.image;
     const shown = {state: shareLink, path: pathname, title};
-    const data = listCard(size === 'whole' ? undefined : size);
+    const data = listCard(size === 'whole' ? undefined : size, withUnranked);
     try {
       flushSync(() => setCard(data));
       const element = cardRef.current;
       if (!element) throw new Error('The list card did not render');
       const [prepareLinkImages] = await Promise.all([prepareLinkImagesForCapture(), cardSettled(element)]);
-      const rowsBox = rowsBoxOf(element, Math.max(0, tiers.length - 1));
+      const rowsBox = rowsBoxOf(element, Math.max(0, tiers.length - 1) + (withUnranked ? 1 : 0));
       const onclone = async (clonedDocument: Document) => {
         prepareLinkImages(clonedDocument);
         const clonedCard = clonedDocument.querySelector<HTMLElement>('[data-list-card]');
@@ -264,7 +281,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
         }
       }
       if (!canvas) throw new Error('No drawing method could draw the image');
-      if (magicBorder !== 'off' && rowsBox) drawStripOnCanvas(canvas, scale, magicBorder, rowsBox, title, tiers);
+      if (magicBorder !== 'off' && rowsBox) drawStripOnCanvas(canvas, scale, magicBorder, rowsBox, title, tiers, pageTemplate(imagesetConfig as ImageSetConfig, pathname), withUnranked);
       const blob = await pngOf(canvas);
       if (!blob) throw new Error('The browser could not encode the image');
       const image = {picture: blob, ...shown};
@@ -292,8 +309,9 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
     toast.error('The image could not be drawn', {action: {label: 'Try again', onClick: retry}});
   }, []);
 
-  const shareImage = useCallback(async (size: ImageSize, retry: () => void) => {
-    const drawing = drawImage(size);
+  const shareImage = useCallback(async (size: ImageSize, retry: () => void, withUnranked: boolean, includeUnranked: () => void) => {
+    const drawing = drawImage(size, withUnranked);
+    const include = withUnranked || unrankedCount === 0 ? undefined : {count: unrankedCount, onClick: includeUnranked};
     if (sharesImages) {
       let image: Capture;
       try {
@@ -308,7 +326,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
       const share = async () => {
         try {
           await navigator.share({files: [file], title});
-          showToast({title: 'Image shared', size}, image);
+          showToast({title: 'Image shared', size, include}, image);
         } catch (error) {
           if ((error as Error).name === 'AbortError') return;
           if ((error as Error).name === 'NotAllowedError') {
@@ -334,17 +352,17 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
     }
     try {
       await written;
-      showToast({title: 'Image copied', size}, image);
+      showToast({title: 'Image copied', size, include}, image);
     } catch (error) {
       console.error('Error copying the image:', error);
       toast.error('The image could not be copied', {action: {label: 'Save image', onClick: () => void downloadSnapshot(image)}});
     }
-  }, [drawImage, sharesImages, readDeviceImages, title, showToast, drawingFailed, downloadSnapshot]);
+  }, [drawImage, unrankedCount, sharesImages, readDeviceImages, title, showToast, drawingFailed, downloadSnapshot]);
 
-  const saveImage = useCallback(async (size: ImageSize, retry: () => void) => {
+  const saveImage = useCallback(async (size: ImageSize, retry: () => void, withUnranked: boolean) => {
     let image: Capture;
     try {
-      image = await drawImage(size);
+      image = await drawImage(size, withUnranked);
     } catch (error) {
       console.error('Error drawing the image:', error);
       drawingFailed(retry);
@@ -367,21 +385,23 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
     }
   }, [shareLink, ink, ownImages, showToast]);
 
-  const runRef = useRef<(choice: ShareChoice, size: ImageSize) => void>(() => undefined);
+  const runRef = useRef<(choice: ShareChoice, size: ImageSize, withUnranked?: boolean) => void>(() => undefined);
 
-  const run = useCallback((choice: ShareChoice, size: ImageSize) => {
+  const run = useCallback((choice: ShareChoice, size: ImageSize, include = false) => {
     if (busyRef.current) return;
     busyRef.current = true;
     const action = actionOf(choice);
-    const retry = () => runRef.current(choice, size);
+    const withUnranked = include || (rankedCount === 0 && unrankedCount > 0);
+    const retry = () => runRef.current(choice, size, withUnranked);
+    const includeUnranked = () => runRef.current(choice, size, true);
     if (action !== 'link') flushSync(() => setBusy(true));
-    const work = action === 'image' ? shareImage(size, retry) : action === 'save' ? saveImage(size, retry) : copyLink();
+    const work = action === 'image' ? shareImage(size, retry, withUnranked, includeUnranked) : action === 'save' ? saveImage(size, retry, withUnranked) : copyLink();
     const painted = action === 'link' ? Promise.resolve() : framePainted(document, window);
     void painted.then(() => work).finally(() => {
       busyRef.current = false;
       setBusy(false);
     });
-  }, [shareImage, saveImage, copyLink]);
+  }, [rankedCount, unrankedCount, shareImage, saveImage, copyLink]);
 
   useEffect(() => {
     runRef.current = run;
@@ -391,6 +411,32 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
     const next = choose(choice);
     run(next.choice, next.size);
   };
+
+  const menuContent = (
+    <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">
+        {sharesImages ? 'Share the image' : 'Copy the image'}
+      </DropdownMenuLabel>
+      <DropdownMenuPrimitive.RadioGroup value={stored.choice}>
+        {IMAGE_SIZES.map((size) => (
+          <ShareMenuItem key={size} value={size} onSelect={() => pick(size)}>
+            <SizeGlyph size={size}/>
+            <span className="grow">{IMAGE_SIZE_INFO[size].label}</span>
+            <span className="text-xs text-muted-foreground">{IMAGE_SIZE_INFO[size].ratio}</span>
+          </ShareMenuItem>
+        ))}
+        <DropdownMenuSeparator/>
+        <ShareMenuItem value="save" onSelect={() => pick('save')}>
+          <DownloadIcon aria-hidden="true" className="h-4 w-4 shrink-0"/>
+          <span className="grow">Save image</span>
+        </ShareMenuItem>
+        <ShareMenuItem value="link" onSelect={() => pick('link')}>
+          <Link2Icon aria-hidden="true" className="h-4 w-4 shrink-0"/>
+          <span className="grow">Copy link</span>
+        </ShareMenuItem>
+      </DropdownMenuPrimitive.RadioGroup>
+    </DropdownMenuContent>
+  );
 
   const main = MAIN_BUTTON[actionOf(stored.choice)];
   const MainIcon = busy ? UpdateIcon : main.Icon;
@@ -405,6 +451,24 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
       </div>,
       document.body,
     )}
+    {variant === 'call' ? (
+      <div role="group" aria-label="Share" className={cn('flex flex-wrap justify-center gap-2', className)}>
+        <Button
+          className="h-11 gap-2 rounded-lg bg-foreground px-4 text-[15px] text-background hover:bg-foreground/90"
+          aria-busy={busy}
+          onClick={() => run(stored.size, stored.size)}
+        >
+          {busy ? <UpdateIcon aria-hidden="true" className="h-4 w-4 animate-spin"/> : <ImageIcon aria-hidden="true" className="h-4 w-4"/>}
+          Share
+        </Button>
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="h-11 rounded-lg px-3.5">More ways to share</Button>
+          </DropdownMenuTrigger>
+          {menuContent}
+        </DropdownMenu>
+      </div>
+    ) : (
     <div role="group" aria-label="Share" className={cn('flex rounded-md shadow-sm', tipRing && 'ring-2 ring-ring ring-offset-2 ring-offset-background')}>
       <Button
         className="gap-2 rounded-r-none bg-foreground text-background shadow-none hover:bg-foreground/90"
@@ -423,31 +487,10 @@ const ShareButton: React.FC<ShareButtonProps> = ({title}) => {
             <ChevronDownIcon aria-hidden="true" className="h-4 w-4"/>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64">
-          <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">
-            {sharesImages ? 'Share the image' : 'Copy the image'}
-          </DropdownMenuLabel>
-          <DropdownMenuPrimitive.RadioGroup value={stored.choice}>
-            {IMAGE_SIZES.map((size) => (
-              <ShareMenuItem key={size} value={size} onSelect={() => pick(size)}>
-                <SizeGlyph size={size}/>
-                <span className="grow">{IMAGE_SIZE_INFO[size].label}</span>
-                <span className="text-xs text-muted-foreground">{IMAGE_SIZE_INFO[size].ratio}</span>
-              </ShareMenuItem>
-            ))}
-            <DropdownMenuSeparator/>
-            <ShareMenuItem value="save" onSelect={() => pick('save')}>
-              <DownloadIcon aria-hidden="true" className="h-4 w-4 shrink-0"/>
-              <span className="grow">Save image</span>
-            </ShareMenuItem>
-            <ShareMenuItem value="link" onSelect={() => pick('link')}>
-              <Link2Icon aria-hidden="true" className="h-4 w-4 shrink-0"/>
-              <span className="grow">Copy link</span>
-            </ShareMenuItem>
-          </DropdownMenuPrimitive.RadioGroup>
-        </DropdownMenuContent>
+        {menuContent}
       </DropdownMenu>
     </div>
+    )}
     <span role="status" className="sr-only">{busy ? 'Drawing the image' : ''}</span>
     </>
   );

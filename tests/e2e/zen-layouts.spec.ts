@@ -115,7 +115,7 @@ test.describe('zen layouts', () => {
   });
 
   test.describe('Layout menu', () => {
-    test('renders menu items Editor, 16:9, 9:16 and Overlay · green key, and no other, when the user opens menu Layout', {tag: '@mobile'}, async ({
+    test('renders menu items Editor, 16:9, 9:16 and Overlay · green key, and no other, when the user opens menu Layout', async ({
       tierList,
     }) => {
       await tierList.goto(TANKS, LIST);
@@ -365,7 +365,7 @@ test.describe('zen layouts', () => {
   });
 
   test.describe('phones', () => {
-    test('renders the 9:16 frame and the strip above it as large as the phone allows when the user chooses 9:16', {tag: '@mobile'}, async ({
+    test('renders the 9:16 frame and the strip above it as large as the phone allows when the user chooses 9:16', async ({
       tierList, page,
     }) => {
       await tierList.zen.gotoInLayout(TANKS, LIST, '9:16');

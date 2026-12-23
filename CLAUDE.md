@@ -122,8 +122,8 @@ lib/linkPreview.ts    preview helpers for the OG route: row gradients, preview i
 lib/listCard/         the list card that link previews and Freeze Frame both draw: fit rules (fit.ts),
                       its data (model.ts) and the load state of the card's fonts, style sheets and
                       images (resources.ts); components/ListCard.tsx renders it (LIST_CARD_COLORS)
-lib/framePainted.ts   waits until the browser has rendered a frame, for the steps of a Freeze Frame
-                      capture (components/CaptureSteps.tsx)
+lib/framePainted.ts   waits until the browser has rendered a frame, before the Share button draws
+                      the image (components/ShareButton.tsx)
 lib/appearance.ts     modes, retired themes, fonts, game colours and the head script (see "Appearance")
 lib/fonts.ts          the game fonts of the image-set cards
 lib/legacyLinkLimits.ts   limits and type checks for v0-v2 links (JSON size, rows, items, types)

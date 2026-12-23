@@ -164,9 +164,9 @@ test.describe('scribble', () => {
     });
 
     test.describe('narrow window', () => {
-      test.use({viewport: {width: 480, height: 900}});
+      test.use({viewport: {width: 640, height: 900}});
 
-      test('renders the pen controls under the Zen bar, inside the window, and the list where it was, when the window is 480 px wide', async ({tierList}) => {
+      test('renders the pen controls under the Zen bar, inside the window, and the list where it was, when the window is 640 px wide', async ({tierList}) => {
         const {scribble} = tierList;
         await tierList.goto(TANKS, LIST);
         await tierList.zen.setZenMode(true);
@@ -178,7 +178,7 @@ test.describe('scribble', () => {
         const [bar, controls] = await scribble.boxes(tierList.zen.zenBar, scribble.controls);
         expect(controls.y).toBeGreaterThanOrEqual(bar.y + bar.height);
         expect(controls.x).toBeGreaterThanOrEqual(0);
-        expect(controls.x + controls.width).toBeLessThanOrEqual(480);
+        expect(controls.x + controls.width).toBeLessThanOrEqual(640);
       });
     });
   });

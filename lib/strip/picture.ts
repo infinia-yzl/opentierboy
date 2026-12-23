@@ -52,3 +52,20 @@ export function meanLight(map: LightMap, left: number, top: number, right: numbe
   const total = map.sums[bottom * stride + right] - map.sums[top * stride + right] - map.sums[bottom * stride + left] + map.sums[top * stride + left];
   return total / ((right - left) * (bottom - top));
 }
+
+export function turnedLightMap(map: LightMap): LightMap {
+  const width = map.height;
+  const height = map.width;
+  const light = new Float32Array(width * height);
+  const sums = new Float64Array((width + 1) * (height + 1));
+  for (let y = 0; y < height; y++) {
+    let line = 0;
+    for (let x = 0; x < width; x++) {
+      const value = map.light[x * map.width + (map.width - 1 - y)];
+      light[y * width + x] = value;
+      line += value;
+      sums[(y + 1) * (width + 1) + x + 1] = sums[y * (width + 1) + x + 1] + line;
+    }
+  }
+  return {width, height, light, sums};
+}

@@ -51,6 +51,12 @@ export function snapshotTextOf(png: Buffer): string | null {
   return null;
 }
 
+/** A copy of a PNG without its snapshot chunk, as a clipboard or a chat app passes it on. */
+export function pngWithoutSnapshot(png: Buffer): Buffer {
+  const kept = chunks(png).filter(([type]) => type !== 'iTXt').map(([type, data]) => chunk(type, data));
+  return Buffer.concat([png.subarray(0, 8), ...kept]);
+}
+
 /** A copy of a PNG whose IHDR declares another size (the picture data stays as it was). */
 export function pngDeclaring(png: Buffer, width: number, height: number): Buffer {
   const copy = Buffer.from(png);

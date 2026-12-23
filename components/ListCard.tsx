@@ -42,7 +42,6 @@ export const LIST_CARD_COLORS = Object.freeze({
   rowLine: 'rgba(0, 0, 0, 0.35)',
   labelTile: '#e5e7eb',
   labelTileText: '#374151',
-  nameStrip: 'rgba(0, 0, 0, 0.55)',
 });
 
 export interface ListCardProps {
@@ -61,7 +60,7 @@ function rowNameSize(name: string, tile: number, max: number): number {
   return Math.round(Math.max(12, Math.min(max, size)));
 }
 
-function Tile({tile, size, showName}: {tile: ListCardTile; size: number; showName: boolean}) {
+function Tile({tile, size}: {tile: ListCardTile; size: number}) {
   if (!tile.src) {
     return (
       <div data-strip-tile="" style={{
@@ -87,16 +86,6 @@ function Tile({tile, size, showName}: {tile: ListCardTile; size: number; showNam
         crossOrigin={tile.linkImage ? 'anonymous' : undefined}
         style={{width: size, height: size, objectFit: 'contain'}}
       />
-      {showName && (
-        <div data-strip-caption="" style={{
-          display: 'block', position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center',
-          padding: '2px 3px', background: LIST_CARD_COLORS.nameStrip, color: LIST_CARD_COLORS.text,
-          fontSize: Math.round(size * 0.13), fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden',
-          textOverflow: 'ellipsis',
-        }}>
-          {tile.label}
-        </div>
-      )}
     </div>
   );
 }
@@ -120,10 +109,9 @@ const CARD_ROWS: RowsLayout = {
 
 function Rows({card, layout}: {card: ListCardData; layout: RowsLayout}) {
   const {tile} = card;
-  const showNames = tile >= LIST_CARD.labelTileMin;
   return (
     <div data-list-card-rows="" style={{display: 'flex', flexDirection: 'column'}}>
-      {card.rows.map((row) => <Row key={row.key} row={row} tile={tile} showNames={showNames} layout={layout}/>)}
+      {card.rows.map((row) => <Row key={row.key} row={row} tile={tile} layout={layout}/>)}
       {card.extraRows > 0 && (
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center', height: layout.extraBarHeight,
@@ -136,7 +124,7 @@ function Rows({card, layout}: {card: ListCardData; layout: RowsLayout}) {
   );
 }
 
-function Row({row, tile, showNames, layout}: {row: ListCardRow; tile: number; showNames: boolean; layout: RowsLayout}) {
+function Row({row, tile, layout}: {row: ListCardRow; tile: number; layout: RowsLayout}) {
   return (
     <div data-tier-row="" style={{
       display: 'flex', width: '100%', backgroundImage: row.background,
@@ -151,7 +139,7 @@ function Row({row, tile, showNames, layout}: {row: ListCardRow; tile: number; sh
         {row.name}
       </div>
       <div data-strip-tiles="" style={{display: 'flex', flexWrap: 'wrap', width: layout.contentWidth}}>
-        {row.tiles.map((item) => <Tile key={item.key} tile={item} size={tile} showName={showNames}/>)}
+        {row.tiles.map((item) => <Tile key={item.key} tile={item} size={tile}/>)}
         {row.more > 0 && (
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', width: tile, height: tile, flexShrink: 0,

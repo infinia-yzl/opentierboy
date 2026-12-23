@@ -764,7 +764,7 @@ test.describe('snapshot files', () => {
     test.describe(`Freeze Frame in ${colorScheme} mode`, () => {
       test.use({colorScheme});
 
-      test('renders a 1200 px wide image of the list when the user clicks Share', {tag: '@mobile'}, async ({
+      test('renders a 1200 px wide image of the list when the user clicks Share', async ({
         tierList,
         consoleErrors,
       }) => {
@@ -794,7 +794,7 @@ test.describe('snapshot files', () => {
       test.slow();
 
       for (const {frame, width, height} of FRAMES) {
-        test(`writes a ${width}×${height} PNG that opens as the list when the user chooses the size ${frame}`, {tag: '@mobile'}, async ({
+        test(`writes a ${width}×${height} PNG that opens as the list when the user chooses the size ${frame}`, async ({
           tierList,
           openAsVisitor,
           consoleErrors,

@@ -1,6 +1,6 @@
 import {CARD_INK, ITEM_NUMBERS, stripListOf} from '@/components/magicBorderList';
 import {measureStripTiles} from '@/components/stripTiles';
-import {type StripLook, type StripTiles, STRIP_THICKNESS, stripCellCount, stripDrawing, writeStrip} from '@/lib/strip';
+import {type StripLook, type StripTemplate, type StripTiles, STRIP_THICKNESS, stripCellCount, stripDrawing, writeStrip} from '@/lib/strip';
 import type Tier from '@/models/Tier';
 
 export interface CardRowsBox {
@@ -21,10 +21,10 @@ export function rowsBoxOf(card: Element, rankedRows: number): CardRowsBox | null
   return {x: inner.x - outer.x, y: inner.y - outer.y, width: inner.width, height: inner.height, ...(tiles ? {tiles} : {})};
 }
 
-export function drawStripOnCanvas(canvas: HTMLCanvasElement, scale: number, look: StripLook, rows: CardRowsBox, title: string, tiers: readonly Tier[]): void {
+export function drawStripOnCanvas(canvas: HTMLCanvasElement, scale: number, look: StripLook, rows: CardRowsBox, title: string, tiers: readonly Tier[], template?: StripTemplate, withUnranked = false): void {
   const context = canvas.getContext('2d');
   if (!context) return;
-  const cells = writeStrip(stripListOf(title, tiers, rows.tiles), stripCellCount(look, rows.width, rows.height), ITEM_NUMBERS);
+  const cells = writeStrip(stripListOf(title, tiers, rows.tiles, template, withUnranked), stripCellCount(look, rows.width, rows.height), ITEM_NUMBERS);
   const drawing = stripDrawing(look, rows.width, rows.height, cells.ok ? cells.cells : []);
   const ink = CARD_INK[look];
   context.save();

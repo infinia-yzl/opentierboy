@@ -18,6 +18,7 @@ import {
   gestureArmed,
   holdThenMoveGesture,
   holdThenMoveReducer,
+  LOOSE_DRAG_ATTRIBUTE,
   type ActivationRule,
   type HoldThenMoveGesture,
   type HoldThenMoveRule,
@@ -134,7 +135,8 @@ export function createPointerSensor() {
   return PointerSensor.configure({
     activationConstraints(event, source) {
       const kind = parseDndId(source.id)?.kind;
-      const target = kind === 'row' || kind === 'stack' ? 'row' : 'item';
+      const loose = source.element?.closest(`[${LOOSE_DRAG_ATTRIBUTE}]`) !== null && source.element !== undefined;
+      const target = kind === 'row' || kind === 'stack' ? 'row' : loose ? 'loose item' : 'item';
       return activationConstraintsFor(activationRule(event.pointerType, target));
     },
   });

@@ -32,6 +32,13 @@ describe('activationRule', () => {
     }
   });
 
+  it('returns a distance rule of TOUCH_DRAG_DISTANCE when touch or pen presses a loose item', () => {
+    for (const pointer of ['touch', 'pen']) {
+      expect(activationRule(pointer, 'loose item')).toEqual({kind: 'distance', distance: TOUCH_DRAG_DISTANCE});
+    }
+    expect(activationRule('mouse', 'loose item')).toEqual({kind: 'distance', distance: MOUSE_DRAG_DISTANCE});
+  });
+
   it('returns {kind: \'hold\', holdMs: TOUCH_HOLD_MS} when the pointer is touch or pen on a row handle', () => {
     expect(activationRule('touch', 'row')).toEqual({kind: 'hold', holdMs: TOUCH_HOLD_MS, tolerance: TOUCH_HOLD_TOLERANCE});
     expect(activationRule('pen', 'row')).toEqual({kind: 'hold', holdMs: TOUCH_HOLD_MS, tolerance: TOUCH_HOLD_TOLERANCE});

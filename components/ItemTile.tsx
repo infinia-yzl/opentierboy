@@ -117,7 +117,7 @@ const ItemTile: React.FC<ItemTileProps> = memo(({
               <span className="absolute inset-0 hidden items-center justify-center text-[10px] font-semibold text-white motion-reduce:flex">Checking…</span>
             </span>
           )}
-          {showLabel && !isCompact && (
+          {showLabel && !isCompact && label !== '' && (
             // The label background is a plain rgb() value: "Original html2canvas" (Freeze Frame)
             // cannot read the oklab() colour that Tailwind 4 writes for bg-black/30.
             <div
