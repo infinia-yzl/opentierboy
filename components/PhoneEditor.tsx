@@ -212,7 +212,7 @@ function DragTile({item, tierId, index, label, selected, outlineInside, onSelect
           aria-label={label}
           aria-roledescription={roleDescription}
           onClick={onSelect ? (event) => { event.stopPropagation(); onSelect(); } : undefined}
-          className={cn('select-none touch-none [-webkit-touch-callout:none]', isDragging && 'shadow-md ring-2 ring-ring', selected && 'relative z-[1]', selected && (outlineInside ? 'outline-[3px] -outline-offset-[3px] outline-ring' : 'ring-[3px] ring-ring ring-offset-2 ring-offset-background'))}
+          className={cn('select-none touch-none [-webkit-touch-callout:none]', isDragging && 'shadow-md ring-2 ring-ring', selected && 'relative z-[1]', selected && (outlineInside ? "after:pointer-events-none after:absolute after:inset-0 after:z-10 after:ring-[3px] after:ring-inset after:ring-ring after:content-['']" : 'ring-[3px] ring-ring ring-offset-2 ring-offset-background'))}
         >
           <ItemTile {...item} onDelete={noDelete} showLabel={false}/>
         </div>
