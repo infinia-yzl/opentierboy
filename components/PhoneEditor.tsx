@@ -194,12 +194,13 @@ function OrderMenu() {
   );
 }
 
-function DragTile({item, tierId, index, label, selected, onSelect}: {
+function DragTile({item, tierId, index, label, selected, outlineInside, onSelect}: {
   item: Item;
   tierId: string;
   index: number;
   label: string;
   selected?: boolean;
+  outlineInside?: boolean;
   onSelect?: () => void;
 }) {
   return (
@@ -211,7 +212,7 @@ function DragTile({item, tierId, index, label, selected, onSelect}: {
           aria-label={label}
           aria-roledescription={roleDescription}
           onClick={onSelect ? (event) => { event.stopPropagation(); onSelect(); } : undefined}
-          className={cn('select-none touch-none [-webkit-touch-callout:none]', isDragging && 'shadow-md ring-2 ring-ring', selected && 'relative z-[1] ring-[3px] ring-ring ring-offset-2 ring-offset-background')}
+          className={cn('select-none touch-none [-webkit-touch-callout:none]', isDragging && 'shadow-md ring-2 ring-ring', selected && 'relative z-[1]', selected && (outlineInside ? 'outline-[3px] -outline-offset-[3px] outline-ring' : 'ring-[3px] ring-ring ring-offset-2 ring-offset-background'))}
         >
           <ItemTile {...item} onDelete={noDelete} showLabel={false}/>
         </div>
@@ -260,10 +261,10 @@ function PhoneRow({tier, index, count, fit, hero, ranking, mode, selected, onPla
           data-strip-tiles=""
           data-scribble-area=""
           style={{minHeight: fit.size, maxHeight: open && fit.scroll ? fit.height - 1 : undefined}}
-          className={cn('pointer-events-none relative flex min-w-0 grow content-center items-center gap-0.5 py-1.5 *:pointer-events-auto', ranking && !open ? 'flex-nowrap overflow-hidden' : 'flex-wrap', open && fit.scroll ? 'content-start overflow-y-auto overscroll-contain pointer-events-auto' : 'overflow-hidden')}
+          className={cn('pointer-events-none relative flex min-w-0 grow content-center items-center gap-0.5 py-1.5 *:pointer-events-auto', ranking && !open ? 'flex-nowrap' : 'flex-wrap', open && fit.scroll ? 'content-start overflow-y-auto overscroll-contain pointer-events-auto' : '[clip-path:inset(0_-5px)]')}
         >
           {tiles.map((item, place) => (
-            <DragTile key={item.id} item={item} tierId={tier.id} index={first + place} label={itemName(item)} selected={selected === item.id} onSelect={() => onSelect(item.id)}/>
+            <DragTile key={item.id} item={item} tierId={tier.id} index={first + place} label={itemName(item)} selected={selected === item.id} outlineInside={open && fit.scroll} onSelect={() => onSelect(item.id)}/>
           ))}
           {hidden > 0 && (
             <button type="button" onClick={(event) => { event.stopPropagation(); onOpen(); }} aria-expanded={false} aria-label={`+${hidden} more, show every item in ${name}`} className={controlTile} style={{fontSize: fit.size < 44 ? 12 : 15}}>
@@ -761,7 +762,7 @@ function PhoneBody({tiers, stageRef, stage, sideways, band, scale, order, shuffl
           <p className="text-[13px] text-muted-foreground">Drag an item to a row, or tap it to pick what to do.</p>
         </>
       )}
-      <div role="group" aria-label={`Up next, ${queue.length} items`} className="flex min-h-0 flex-wrap content-start gap-0.5 overflow-y-auto overscroll-contain [--phone-tile:52px]">
+      <div role="group" aria-label={`Up next, ${queue.length} items`} className="-m-[5px] flex min-h-0 flex-wrap content-start gap-0.5 overflow-y-auto overscroll-contain p-[5px] [--phone-tile:52px]">
         {queue.flatMap(id => byId.get(id) ?? []).map(({item, index}) => (
           <DragTile key={item.id} item={item} tierId={unranked.id} index={index} label={`${itemName(item)}, drag to a row`} selected={selected === item.id} onSelect={() => onSelect(item.id)}/>
         ))}
